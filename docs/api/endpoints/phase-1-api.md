@@ -44,10 +44,10 @@ The parser cannot tell which field a `number` answer is for, so it always uses `
 | --- | --- | --- | --- |
 | `intent` | enum | no | See intent list |
 | `customer` | string | yes | Name as the speaker said it. If it matches a `context.customers` entry (same name or alias, any script or spelling the parser can map), the context spelling is returned; otherwise as heard, possibly native script. The web does the matching |
-| `item` | string | yes | Lower-case item. A `context.items` key when it matches (script or romanised); if no item is spoken and `context.items` has exactly one key, that key; otherwise as heard or `null` |
+| `item` | string | yes | Lower-case item. A `context.items` key when it matches (script or romanised); if no item is spoken and `context.items` has exactly one key, that key (except a bare amount, below); otherwise as heard or `null` |
 | `quantity` | number | yes | Decimal allowed (1.5). Number words converted to digits. `null` when not spoken |
 | `unit` | string | yes | `L`, `kg`, `cup`, `pc` when spoken or implied by the item; else `null` |
-| `amount` | integer | yes | Rupees, only when spoken. The web computes quantity x price otherwise |
+| `amount` | integer | yes | Rupees, only when spoken. The web computes quantity x price otherwise. A customer with a bare number and no item, no unit and no payment word ("Kumar 840", "குமாருக்கு 840") is an amount when N is at least the cheapest `context.items` price (any N when `items` is empty): `entry` with `amount` N, `quantity` and `item` null, `paid:false`; the web then asks "paid or credit?". Below that price it is a quantity, with the usual item rule ("Door 12 rendu", milk 60 → 2 L milk) |
 | `paid` | boolean | no | `true` when paid now ("cash", "paid") and always for `payment`; default `false` (credit) |
 | `date` | string `YYYY-MM-DD` | yes | `context.today` for `entry` and `payment` unless another date is spoken; `null` for every other intent |
 | `due_date` | string `YYYY-MM-DD` | yes | Delivery or due date. A bare weekday means its next occurrence after `today` |
@@ -272,5 +272,7 @@ Context for each unless noted: `customers ["Kumar","Door 12","Door 5","Selvi","R
 | 15 | answer, script | `ஆமா`, ta, `{"kind":"yes_no"}` | Same as 14 |
 | 16 | similar names | `Door 18`, en, `{"kind":"choice","options":["Selvi (Door 5)","Selvi (Door 18)"]}` | `intent:"choice"`, `choice_index:1`, `confidence:0.9` |
 | 17 | noise | `hmm okay then`, en, null | `intent:"unclear"`, `confidence:0.0` |
+| 18 | bare amount | `குமாருக்கு 840`, ta, null; items `{milk:60}` | `intent:"entry"`, `customer:"Kumar"`, `amount:840`, `date:"2026-11-28"`, `paid:false`, `confidence:0.9` (`item` and `quantity` null; web asks paid or credit). With a payment word (`Kumar 840 paid`) it is example 7 |
+| 19 | bare number below the cheapest price | `Door 12 rendu`, ta, null; items `{milk:60}` | `intent:"entry"`, `customer:"Door 12"`, `item:"milk"`, `quantity:2`, `unit:"L"`, `date:"2026-11-28"`, `confidence:0.9` (2 < 60, so a quantity, not rupees) |
 
 Example 9 returns count and amounts only after the web runs the filter on IndexedDB; the API sees no balances.

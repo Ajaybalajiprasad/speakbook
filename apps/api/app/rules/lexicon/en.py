@@ -10,9 +10,13 @@ NUMBERS: dict[str, float] = {
 }  # fmt: skip
 
 WORDS: dict[str, list[str]] = {
-    "unit:L": ["litre", "litres", "liter", "liters", "ltr", "ltrs", "l"],
+    # Recognizer misspellings of units and items are listed here, never matched by sound.
+    "unit:L": [
+        "litre", "litres", "liter", "liters", "ltr", "ltrs", "l", "litter", "litters", "leter",
+        "leters", "leeter", "lighter", "letre",
+    ],
     "unit:ml": ["ml"],
-    "unit:kg": ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms"],
+    "unit:kg": ["kg", "kgs", "kilo", "kilos", "kilogram", "kilograms", "kilow", "keylo"],
     "unit:g": ["gram", "grams", "gm", "gms"],
     "unit:cup": ["cup", "cups", "glass", "glasses"],
     "unit:pc": ["piece", "pieces", "pc", "pcs", "packet", "packets"],
@@ -40,7 +44,9 @@ WORDS: dict[str, list[str]] = {
     ],
     "kw:q": ["who", "whom", "which", "what", "when", "how", "show", "list", "tell", "whose"],
     "kw:neg": ["hasn", "haven", "didn", "not", "never", "yet", "isn", "don", "doesn", "t"],
-    "kw:unpaid": ["unpaid", "pending", "owe", "owes", "owing", "balance", "balances", "dues"],
+    "kw:unpaid": [
+        "unpaid", "pending", "owe", "owes", "owing", "balance", "balances", "dues", "outstanding",
+    ],
     "kw:latest": [
         "last", "latest", "recent", "previous", "measurement", "measurements", "measure", "sizes",
     ],
@@ -83,9 +89,9 @@ WORDS: dict[str, list[str]] = {
     "work:tyre": ["tyre", "tire", "tyres", "tires"],
     "work:wash": ["wash", "washing"],
     "work:clutch": ["clutch"],
-    "item:tea": ["tea", "chai"],
-    "item:coffee": ["coffee"],
-    "item:milk": ["milk"],
+    "item:tea": ["tea", "chai", "teas", "chais", "tee"],
+    "item:coffee": ["coffee", "coffees", "coffe", "cofee", "kaapi"],
+    "item:milk": ["milk", "milks"],
     "item:curd": ["curd", "yogurt"],
     "item:ghee": ["ghee"],
     "item:butter": ["butter"],

@@ -220,6 +220,27 @@ def _merge_items(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> list[T
     return out
 
 
+_HOMOPHONES = {"to": 2.0, "too": 2.0, "for": 4.0}
+
+
+def _homophone_numbers(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> None:
+    """The recognizer writes "two" as "to" and "four" as "for": "Door 18 ku to litre", "Raja
+    for tea". Only directly before a unit or an item, and not after a number ("50 for tea"),
+    so "send bill to Door 12" keeps its "to"."""
+    for i, t in enumerate(toks[:-1]):
+        value = _HOMOPHONES.get(t.raw.lower())
+        if value is None or t.used:
+            continue
+        nxt = toks[i + 1]
+        before_item = bool(_pref(nxt.cats, "unit:")) or _is_item(nxt, lex, items)
+        if i > 0 and toks[i - 1].num is not None and not toks[i - 1].used:
+            if value == 4.0 and _is_item(nxt, lex, items):
+                t.cats = {"amount_marker"}  # "paid 50 for tea": 50 is the price
+            continue
+        if before_item:
+            t.num, t.cats = value, set()
+
+
 def _merge_numbers(toks: list[Tok]) -> list[Tok]:
     """Collapse runs of number words into one number token. Digits stay single."""
     out: list[Tok] = []
@@ -613,6 +634,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     toks = _tokenize(text, lex)
     customer = _mark_customers(toks, ctx.customers)
     toks = _merge_items(toks, lex, ctx.items)
+    _homophone_numbers(toks, lex, ctx.items)
     toks = _merge_numbers(toks)
     # "GPay panninaanga", "cash pannitaar": a pay method with "did" is a payment verb.
     if _has(toks, "kw:cash"):
@@ -753,7 +775,12 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         f.evidence = True
 
     spoken_item = f.item is not None and not _has(toks, "kw:advance")  # "blouse advance paid"
-    is_payment = bool(f.paid) and _paid_word(toks, lex) and not spoken_item and f.unit is None
+    # "Ganesh 50 rupai GPay": a pay method with money and nothing bought is a payment.
+    method_only = any("kw:cash" in t.cats for t in toks) and (
+        f.amount is not None or f.quantity is not None
+    )
+    paid_word = _paid_word(toks, lex) or method_only
+    is_payment = bool(f.paid) and paid_word and not spoken_item and f.unit is None
     guessed = None
     if customer is None and door is None and (f.evidence or is_payment):
         guessed = _guess_customer(toks)
@@ -786,7 +813,24 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         return _unclear()
 
     item = f.item
-    if item is None and len(ctx.items) == 1:
+    quantity, amount = f.quantity, f.amount
+    bare_amount = (
+        who is not None
+        and item is None
+        and f.unit is None
+        and amount is None
+        and quantity is not None
+        and not f.extra
+        and not _has(toks, "kw:advance")
+    )
+    # Rupees only from the cheapest item's price up: "Door 12 rendu" (milk 60) is 2 L.
+    cheapest = min(ctx.items.values(), default=None)
+    if bare_amount and cheapest is not None and (quantity or 0) < cheapest:
+        bare_amount = False
+    if bare_amount:
+        # "Kumar 840": a sum of money, not a count; the web asks paid or credit.
+        quantity, amount = None, int(round(quantity or 0))
+    elif item is None and len(ctx.items) == 1:
         item = next(iter(ctx.items))
     unit = f.unit or _implied_unit(item, lex)
     if not f.evidence:
@@ -796,10 +840,10 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         confidence,
         customer=who,
         item=item,
-        quantity=tidy(f.quantity) if f.quantity is not None else None,
+        quantity=tidy(quantity) if quantity is not None else None,
         unit=unit,
-        amount=f.amount,
-        paid=bool(f.paid),
+        amount=amount,
+        paid=bool(f.paid) and not bare_amount,
         date=f.date or ctx.today,
         due_date=f.due_date,
         notes=notes,
