@@ -9,7 +9,8 @@ import re
 from dataclasses import dataclass, field
 
 from app.rules.lexicon import Lexicon, for_language
-from app.rules.normalize import key
+from app.rules.lexicon.en import NUMBERS as EN_NUMBERS
+from app.rules.normalize import is_tamil, key
 from app.rules.numbers import combine, parse_digits, tidy
 from app.understand.schemas import (
     ChoiceAwaiting,
@@ -28,14 +29,42 @@ _STATES = (
     "AN AP AR AS BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ NL OD OR PB "
     "PY RJ SK TN TR TS UK UP WB BH"
 ).split()
+# Letters and digits may come one by one ("T N 22 A B 1 2 3 4").
 _VEHICLE = re.compile(
-    r"(?<![A-Za-z0-9])([A-Za-z]{2})[\s-]*(\d{1,2})[\s-]*([A-Za-z]{0,3})[\s-]*(\d{3,4})(?![0-9])"
+    r"(?<![A-Za-z0-9])([A-Za-z][\s-]?[A-Za-z])[\s-]*(\d(?:[\s-]?\d)?)[\s-]*"
+    r"((?:[A-Za-z][\s-]?){0,3}?)[\s-]*(\d(?:[\s-]?\d){2,3})(?![0-9A-Za-z])"
 )
+# English letter names in Tamil script (plates read aloud: "டிஎன் 37 பிஇசட் 9090"). டி and
+# பி are D/T and B/P; the state code decides, otherwise the first spelling wins.
+_TA_LETTERS = {
+    "ஏ": "A", "பி": "BP", "பீ": "PB", "சி": "C", "சீ": "C", "டி": "TD", "டீ": "TD", "ஈ": "E",
+    "இ": "E", "எஃப்": "F", "ஜி": "G", "ஜீ": "G", "ஹெச்": "H", "எச்": "H", "ஐ": "I", "ஜே": "J",
+    "கே": "K", "எல்": "L", "எம்": "M", "என்": "N", "ஓ": "O", "க்யூ": "Q", "ஆர்": "R",
+    "எஸ்": "S", "யூ": "U", "வி": "V", "வீ": "V", "டபிள்யூ": "W", "எக்ஸ்": "X", "ஒய்": "Y",
+    "இசட்": "Z", "ஜெட்": "Z", "செட்": "Z", "சட்": "Z",
+}  # fmt: skip
+_TA_LETTER_NAMES = sorted(_TA_LETTERS, key=len, reverse=True)
+_TA_WORD = re.compile(r"[\u0B80-\u0BFF]+")
 _TOKEN = re.compile(r"₹|\d+(?:\.\d+)?|[^\s\d,.!?;:\"'()\[\]/\-–—₹]+")
-_SUFFIXES = ("ukita", "kita", "uku", "ku", "uta", "ota", "ukum", "um", "ai", "e")
+# Case endings on a name, longest first; "v" is the glide after a vowel (Priya-vukku).
+_SUFFIXES = (
+    "vukita", "ukita", "kita", "vukum", "ukum", "vuku", "uku", "ku", "vuta", "uta", "ota",
+    "vum", "um", "vai", "ai", "e",
+)  # fmt: skip
 _IMPLIED_UNIT = {
     "tea": "cup", "coffee": "cup", "milk": "L", "curd": "L", "rice": "kg", "sugar": "kg",
+    "vada": "pc", "idli": "pc", "dosa": "pc", "samosa": "pc", "bun": "pc", "biscuit": "pc",
+    "egg": "pc",
 }  # fmt: skip
+_UNDO_PHRASE = re.compile(
+    r"\b(?:take|took)\s+(?:that|it|this|the last one)?\s*out\b|\bscratch that\b"
+)
+# "vehicle number is ...", "amount should be ...": restating one field of the last entry.
+_FIELD_IS = re.compile(
+    r"^\W*(?:the\s+)?(?:vehicle|vandi|bike|car|scooter)?\s*(?:number|no|amount|price|rate|"
+    r"quantity|qty|chest|waist|shoulder|length|hip|sleeve|neck)\s+(?:is|was|should be)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -52,11 +81,42 @@ class Tok:
 # --------------------------------------------------------------------------- tokens
 
 
+def _ta_letters(word: str) -> list[str] | None:
+    """Letter options of a Tamil-script word made only of letter names, else None."""
+    out: list[str] = []
+    i = 0
+    while i < len(word):
+        name = next((n for n in _TA_LETTER_NAMES if word.startswith(n, i)), None)
+        if name is None:
+            return None
+        out.append(_TA_LETTERS[name])
+        i += len(name)
+    return out if 0 < len(out) <= 3 else None
+
+
+def _latin_plate_letters(text: str) -> str:
+    """Rewrite Tamil letter-name words that sit next to digits as Latin letters."""
+
+    def sub(m: re.Match[str]) -> str:
+        opts = _ta_letters(m.group(0))
+        if opts is None:
+            return m.group(0)
+        if len(opts) == 2:
+            for a in opts[0]:
+                for b in opts[1]:
+                    if a + b in _STATES:
+                        return a + b
+        return "".join(o[0] for o in opts)
+
+    return _TA_WORD.sub(sub, text)
+
+
 def _extract_vehicle(text: str) -> tuple[str | None, str]:
-    for m in _VEHICLE.finditer(text):
-        if m.group(1).upper() in _STATES:
-            plate = "".join(g for g in m.groups() if g).upper()
-            return plate, text[: m.start()] + " " + text[m.end() :]
+    for source in (text, _latin_plate_letters(text)):
+        for m in _VEHICLE.finditer(source):
+            if re.sub(r"[\s-]", "", m.group(1)).upper() in _STATES:
+                plate = re.sub(r"[\s-]", "", "".join(g for g in m.groups() if g)).upper()
+                return plate, source[: m.start()] + " " + source[m.end() :]
     return None, text
 
 
@@ -86,12 +146,26 @@ def _name_keys(name: str) -> list[str]:
     return [k for k in out if k]
 
 
+def _loose(k: str) -> str:
+    """Name key that ignores vowel length and the vowel Tamil script puts inside consonant
+    clusters: பிரியா (piriyaa) = Priya, ரமேஷ் (rameesh) = Ramesh, லட்சுமி = Lakshmi."""
+    k = k.replace("e", "i").replace("o", "u")
+    return re.sub(r"(?<=[^aiu\d])[iu](?=[^aiu\d])", "", k)
+
+
 def _tok_match(tok: Tok, k: str, last: bool) -> bool:
+    if tok.num is not None and k.isdigit():
+        return str(tidy(tok.num)) == k  # "Door twelve", "Door pannendu" = Door 12
     tk = str(tidy(tok.num)) if tok.digit and tok.num is not None else tok.key
     if tk == k:
         return True
-    if last and not tok.digit:
-        return any(tk.endswith(s) and tk[: -len(s)] == k for s in _SUFFIXES)
+    if tok.digit:
+        return False
+    stems = [tk] + ([tk[: -len(s)] for s in _SUFFIXES if tk.endswith(s)] if last else [])
+    if k in stems:
+        return True
+    if is_tamil(tok.raw) and len(k) >= 3:
+        return _loose(k) in {_loose(x) for x in stems}
     return False
 
 
@@ -117,6 +191,35 @@ def _mark_customers(toks: list[Tok], customers: list[str]) -> str | None:
     return name
 
 
+def _merge_items(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> list[Tok]:
+    """Join a multi-word context item ("oil change", "brake shoe") into one item token, and
+    keep "change" after a job word ("oil change") from reading as a correction."""
+    spans = [(name, _name_keys(name)) for name in items]
+    spans = sorted((x for x in spans if len(x[1]) > 1), key=lambda x: -len(x[1]))
+    out: list[Tok] = []
+    i = 0
+    while i < len(toks):
+        for name, keys in spans:
+            part = toks[i : i + len(keys)]
+            if len(part) == len(keys) and all(
+                not t.used and t.key == k for t, k in zip(part, keys, strict=True)
+            ):
+                raw = " ".join(t.raw for t in part)
+                out.append(Tok(raw, key(name.replace(" ", "")), {f"item:{name}"}))
+                i += len(keys)
+                break
+        else:
+            t = toks[i]
+            prev = out[-1] if out else None
+            job = prev is not None and any(c.startswith("work:") for c in prev.cats)
+            if job and t.raw.lower() == "change" and prev is not None:
+                prev.raw += " change"
+                t.cats = {"stop"}
+            out.append(t)
+            i += 1
+    return out
+
+
 def _merge_numbers(toks: list[Tok]) -> list[Tok]:
     """Collapse runs of number words into one number token. Digits stay single."""
     out: list[Tok] = []
@@ -125,7 +228,13 @@ def _merge_numbers(toks: list[Tok]) -> list[Tok]:
     def flush() -> None:
         if not run:
             return
-        values = combine([t.num for t in run if t.num is not None])
+        nums = [t.num for t in run if t.num is not None]
+        # English prices said in pairs: "seven fifty" = 750, "one twenty five" = 125.
+        english = all(t.raw.lower() in EN_NUMBERS for t in run)
+        if english and len(nums) >= 2 and 1 <= nums[0] <= 9 and nums[1] in _TENS:
+            if 100 not in nums and 1000 not in nums:
+                nums = [nums[0] * 100, *nums[1:]]
+        values = combine(nums)
         raw = " ".join(t.raw for t in run)
         for v in values:
             out.append(Tok(raw, str(tidy(v)), num=v))
@@ -142,6 +251,10 @@ def _merge_numbers(toks: list[Tok]) -> list[Tok]:
     flush()
     return out
 
+
+_TENS = (20, 30, 40, 50, 60, 70, 80, 90)
+_WITHIN = {"in", "within", "after", "la", "le", "il", "kulla", "ல", "குள்ள", "ல்ல"}
+_AGO = {"ago", "back", "before", "munnadi", "munnaadi", "munnaala", "முன்னாடி", "முன்பு"}
 
 # --------------------------------------------------------------------------- helpers
 
@@ -176,10 +289,14 @@ def _unclear() -> ParsedResult:
 
 def _match_item(tok: Tok, lex: Lexicon, items: dict[str, int]) -> str | None:
     canon = _pref(tok.cats, "item:")
+    job = _pref(tok.cats, "work:")  # சர்வீஸ், பஞ்சர் when the vendor sells them as items
     for name in items:
-        if key(name) == tok.key:
+        k = key(name.replace(" ", ""))
+        if k == tok.key or (tok.key.endswith("s") and tok.key[:-1] == k):  # "teas"
             return name
         if canon and (name.lower() == canon or _pref(lex.lookup(name)[2], "item:") == canon):
+            return name
+        if job and name.lower() == job:
             return name
     return canon
 
@@ -320,6 +437,22 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         t.used = True
         f.evidence = True
 
+    # "naalu naal la delivery", "in 4 days": due that many days from today. Needs a "within"
+    # word or a delivery word, so "rendu naal paal" (two days' milk) stays a quantity.
+    due_cue = any("kw:due" in t.cats for t in toks)
+    for i, t in enumerate(toks):
+        if t.used or "date:days" not in t.cats:
+            continue
+        before = toks[i - 2].raw.lower() if i >= 2 else ""
+        after = toks[i + 1].raw.lower() if i + 1 < n else ""
+        if after in _AGO or not (due_cue or before in _WITHIN or after in _WITHIN):
+            continue
+        num = free_num(i - 1)
+        if num is not None and num.num is not None and 0 < num.num <= 60:
+            f.due_date = today + dt.timedelta(days=int(num.num))
+            num.used = t.used = True
+            f.evidence = True
+
     # Paid now or credit.
     for t in toks:
         if t.used:
@@ -331,7 +464,16 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         elif "kw:due" in t.cats:
             t.used = True
 
-    # Bare numbers: first is the quantity, a second one the amount.
+    # Bare numbers: first is the quantity, a second one the amount. A job (service, oil
+    # change) is not counted, so a lone number with it is the price ("rendu tyre" stays a count:
+    # no job costs under 20 rupees).
+    bare = [t for t in toks if not t.used and t.num is not None]
+    job = req.context.trade == "mechanic" or "work" in f.extra
+    price = bare[0].num if len(bare) == 1 else None
+    if job and f.unit is None and f.amount is None and price is not None and price >= 20:
+        f.amount = int(round(price))
+        bare[0].used = True
+        f.evidence = True
     for t in toks:
         if t.used or t.num is None:
             continue
@@ -381,7 +523,8 @@ def _question(
     content = _content(toks)
     has = lambda c: any(c in t.cats for t in content)  # noqa: E731
     neg_paid = has("kw:paid") and has("kw:neg")
-    unpaid = has("kw:unpaid") or has("kw:unpaid_verb") or neg_paid
+    # "Ravi ku evlo kadan", "Priya kadan irukka": credit asked about = what is owed.
+    unpaid = has("kw:unpaid") or has("kw:unpaid_verb") or neg_paid or has("kw:credit")
 
     # Period words.
     date_from = date_to = None
@@ -417,7 +560,11 @@ def _question(
             break
 
     latest = has("kw:latest")
-    history = has("kw:history")
+    # "enna enna", "what all": a list of what was done.
+    repeated_q = any(
+        "kw:q" in a.cats and a.key == b.key for a, b in zip(content, content[1:], strict=False)
+    )
+    history = has("kw:history") or (repeated_q and not unpaid)  # "yaar yaar baaki" = who owes
     total = has("kw:total")
     count = has("kw:count") and not total
 
@@ -426,7 +573,9 @@ def _question(
         extra["vehicle_number"] = vehicle
 
     if unpaid and not (latest or history):
-        target, sort, answer = "balances", "amount_desc", "total" if total else "unpaid_list"
+        # One named customer's balance is a sum, not a list.
+        target, sort = "balances", "amount_desc"
+        answer = "total" if total or customer else "unpaid_list"
     else:
         target = "entries"
         if latest:
@@ -440,8 +589,8 @@ def _question(
 
     cue = unpaid or latest or history or total or count or customer or vehicle or item
     cue = cue or date_from is not None
-    if not cue and not has("kw:q"):
-        return _unclear()
+    if not cue:
+        return _unclear()  # a bare "enna?" / "what?" asks nothing
     flt = Filter(
         target=target,
         customer=customer,
@@ -454,7 +603,7 @@ def _question(
         limit=None,
         answer=answer,
     )
-    return _blank("question", CLEAR if cue else GUESSED, filter=flt)
+    return _blank("question", filter=flt)
 
 
 def parse(req: UnderstandRequest) -> ParsedResult:
@@ -463,7 +612,13 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     vehicle, text = _extract_vehicle(req.text)
     toks = _tokenize(text, lex)
     customer = _mark_customers(toks, ctx.customers)
+    toks = _merge_items(toks, lex, ctx.items)
     toks = _merge_numbers(toks)
+    # "GPay panninaanga", "cash pannitaar": a pay method with "did" is a payment verb.
+    if _has(toks, "kw:cash"):
+        for t in toks:
+            if "kw:did" in t.cats:
+                t.cats = t.cats | {"kw:paid"}
     content = _content(toks)
     awaiting = req.awaiting
 
@@ -476,14 +631,18 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         if picked is not None:
             return picked
 
-    if _has(toks, "kw:undo"):
+    undo = _has(toks, "kw:undo") or bool(_UNDO_PHRASE.search(req.text))
+    if undo and isinstance(awaiting, YesNoAwaiting):
+        if all(t.cats & {"kw:undo", "kw:no"} for t in content):
+            return _blank("no")  # "cancel" answers "save this?"
+    if undo:
         return _blank("undo")
 
     if _has(toks, "kw:bill"):
         # "send bill", "show the bills", "bill anuppu", "send bill to Door 12", "Door 12 bill".
         # Any other word ("unpaid", an amount, an item) means it is not a bill request.
         who = customer or _door_customer(toks)
-        loose = {"kw:bill", "kw:send", "kw:q"}
+        loose = {"kw:bill", "kw:send", "kw:q", "kw:all"}
         if all(t.used or t.cats & loose for t in _content(toks)):
             return _blank("bills", customer=who)
 
@@ -496,7 +655,8 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     lead_no = lead > 0 and "kw:no" in content[0].cats
     asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q")
     corr = [t for t in content if "kw:corr" in t.cats] if not asking else []
-    if lead_no or corr:
+    restate = not asking and customer is None and bool(_FIELD_IS.search(req.text))
+    if lead_no or corr or restate:
         fresh = (
             not lead_no
             and customer is not None
@@ -507,15 +667,22 @@ def parse(req: UnderstandRequest) -> ParsedResult:
             for t in signal:
                 t.used = True
             rest = [t for t in content if not t.used]
-            if rest or customer:
+            # "Not puncture, service": the item right after the "not" is the old value.
+            items_said = [t for t in rest if _is_item(t, lex, ctx.items)]
+            if lead_no and len(items_said) > 1 and items_said[0] is rest[0]:
+                rest[0].used = True
+            if rest or customer or vehicle:
                 f = _extract_fields(toks, lex, req)
+                if vehicle:
+                    f.extra["vehicle_number"] = vehicle
+                    f.evidence = True
                 if f.evidence or customer:
                     return _blank(
                         "correction",
                         customer=customer,
                         item=f.item,
                         quantity=tidy(f.quantity) if f.quantity is not None else None,
-                        unit=f.unit,
+                        unit=f.unit or _implied_unit(f.item, lex),
                         amount=f.amount,
                         paid=bool(f.paid),
                         date=f.date,
@@ -525,7 +692,9 @@ def parse(req: UnderstandRequest) -> ParsedResult:
             if lead_no and not rest:
                 return _blank("no")
 
-    only_yes = bool(content) and all("kw:yes" in t.cats for t in content)
+    # "hmm okay then" with nothing asked is thinking aloud, not an answer.
+    musing = not isinstance(awaiting, YesNoAwaiting) and _has(toks, "kw:filler")
+    only_yes = bool(content) and all("kw:yes" in t.cats for t in content) and not musing
     if only_yes or (isinstance(awaiting, YesNoAwaiting) and _has(toks, "kw:yes")):
         return _blank("yes")
     if isinstance(awaiting, YesNoAwaiting) and _has(toks, "kw:no"):
@@ -538,9 +707,20 @@ def parse(req: UnderstandRequest) -> ParsedResult:
             return _blank("entry", quantity=tidy(nums[0].num))
 
     if isinstance(awaiting, FieldAwaiting) and not blocking:
+        name = awaiting.field
+        if vehicle and name == "vehicle_number":
+            return _blank("entry", extra={name: vehicle})
+        if not any(t.num is not None for t in toks) and not vehicle:
+            # A worded answer ("oil change and brake shoe") is kept as said.
+            words = [t for t in _TOKEN.findall(req.text) if t != "₹"]
+            while words and "stop" in lex.lookup(words[0])[2]:
+                words.pop(0)
+            while words and "stop" in lex.lookup(words[-1])[2]:
+                words.pop()
+            if words and name not in _pref_all(toks, "field:"):
+                return _blank("entry", extra={name: " ".join(words)})
         f = _extract_fields(toks, lex, req)
         extra = dict(f.extra)
-        name = awaiting.field
         if name not in extra:
             if f.quantity is not None:
                 extra[name] = tidy(f.quantity)
@@ -553,8 +733,15 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         if extra:
             return _blank("entry", extra=extra)
 
+    # "Vijay rendu tea baaki" is a credit sale; "baaki" alone asks who owes.
+    sale = any(_is_item(t, lex, ctx.items) for t in content) and any(
+        t.num is not None for t in content
+    )
     is_question = (
-        req.screen == "ask" or "?" in req.text or _has(toks, "kw:q") or _has(toks, "kw:unpaid")
+        req.screen == "ask"
+        or "?" in req.text
+        or _has(toks, "kw:q")
+        or (_has(toks, "kw:unpaid") and not sale)
     )
     if is_question:
         return _question(toks, lex, req, customer, vehicle)
@@ -565,7 +752,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         f.extra["vehicle_number"] = vehicle
         f.evidence = True
 
-    spoken_item = f.item is not None
+    spoken_item = f.item is not None and not _has(toks, "kw:advance")  # "blouse advance paid"
     is_payment = bool(f.paid) and _paid_word(toks, lex) and not spoken_item and f.unit is None
     guessed = None
     if customer is None and door is None and (f.evidence or is_payment):
@@ -601,10 +788,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     item = f.item
     if item is None and len(ctx.items) == 1:
         item = next(iter(ctx.items))
-    unit = f.unit
-    if unit is None and item is not None:
-        canon = _pref(lex.lookup(item)[2], "item:") or item
-        unit = _IMPLIED_UNIT.get(canon)
+    unit = f.unit or _implied_unit(item, lex)
     if not f.evidence:
         confidence = GUESSED
     return _blank(
@@ -621,6 +805,16 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         notes=notes,
         extra=f.extra,
     )
+
+
+def _implied_unit(item: str | None, lex: Lexicon) -> str | None:
+    if item is None:
+        return None
+    return _IMPLIED_UNIT.get(_pref(lex.lookup(item)[2], "item:") or item)
+
+
+def _pref_all(toks: list[Tok], prefix: str) -> set[str]:
+    return {c[len(prefix) :] for t in toks for c in t.cats if c.startswith(prefix)}
 
 
 def _paid_word(toks: list[Tok], lex: Lexicon) -> bool:

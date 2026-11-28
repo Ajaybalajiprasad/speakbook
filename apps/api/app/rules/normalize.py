@@ -32,6 +32,7 @@ def is_tamil(text: str) -> bool:
 
 def transliterate_tamil(word: str) -> str:
     word = word.replace("ற்ற", "ட்ட")  # spoken "tr": nootri, kaatru
+    word = word.replace("ட்ச", "க்ஷ")  # loan "ksh": லட்சுமி = Lakshmi
     out: list[str] = []
     chars = list(word)
     i = 0

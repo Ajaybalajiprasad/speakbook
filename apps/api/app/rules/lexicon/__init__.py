@@ -18,6 +18,9 @@ _ALL: dict[str, tuple[dict[str, float], dict[str, list[str]]]] = {
 }
 
 
+_SUFFIXES = ("ukum", "kum", "ukku", "uku", "ku", "um", "ula", "la", "le", "ile", "il")
+
+
 def _exact(word: str) -> str:
     return unicodedata.normalize("NFC", word.strip().lower())
 
@@ -31,12 +34,17 @@ class Lexicon:
         self.exact_categories: dict[str, set[str]] = {}
         for lang in languages:
             numbers, words = _ALL[lang]
+            # English comes out of the recognizer in standard spelling, so its words match
+            # exactly; folding them would turn names into keywords ("Mani" -> "many").
+            folded = lang != "en"
             for word, value in numbers.items():
-                self.numbers.setdefault(key(word), value)
+                if folded:
+                    self.numbers.setdefault(key(word), value)
                 self.exact_numbers.setdefault(_exact(word), value)
             for category, entries in words.items():
                 for word in entries:
-                    self.categories.setdefault(key(word), set()).add(category)
+                    if folded:
+                        self.categories.setdefault(key(word), set()).add(category)
                     self.exact_categories.setdefault(_exact(word), set()).add(category)
         # A number word is a number, never also a stopword or name.
         for k in self.numbers:
@@ -54,7 +62,14 @@ class Lexicon:
             return k, self.exact_numbers[lw], set()
         if k in self.numbers:
             return k, self.numbers[k], set()
-        return k, None, set(self.categories.get(k, ()))
+        if k in self.categories:
+            return k, None, set(self.categories[k])
+        # Tamil case endings on a keyword: "பில்லும்" (bill-also), "billukku".
+        for suffix in _SUFFIXES:
+            stem = k[: -len(suffix)]
+            if k.endswith(suffix) and len(stem) >= 3 and stem in self.categories:
+                return stem, None, set(self.categories[stem])
+        return k, None, set()
 
 
 @lru_cache(maxsize=8)
