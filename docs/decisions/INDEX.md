@@ -13,3 +13,6 @@ One line per decision: `- [NNNN title](NNNN-title.md) - status - date`.
 - [0009 Ask answers are composed in the web from templates](0009-answers-composed-in-web.md) - accepted - 2026-11-28
 - [0010 Rule parser: full coverage for Tamil and English](0010-rule-parser-coverage-ta-en.md) - accepted - 2026-11-28
 - [0011 Build order: one backend phase, two web phases](0011-build-order-backend-one-phase-web-two.md) - accepted - 2026-11-28
+- [0012 Four demo vendors: milk, tailor, mechanic, tea stall](0012-four-demo-vendors.md) - accepted - 2026-11-28
+- [0013 A repeated sale within 2 minutes is a correction](0013-repeat-sale-is-correction.md) - accepted - 2026-11-28
+- [0014 The bills intent takes an optional customer](0014-bills-optional-customer.md) - accepted - 2026-11-28

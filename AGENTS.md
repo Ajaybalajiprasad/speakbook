@@ -23,3 +23,6 @@ Setup: `pnpm install` and `uv --directory apps/api sync`. `pnpm dev` runs both a
 `.claude/settings.json` wires the agent-config flow hooks, configured in `.agents/flow.json`: format on edit, a contract reminder and a typecheck gate when the agent stops. Without agent-config installed they do nothing.
 
 ## Learned rules
+
+- `next/font/google` options must be literal objects (no spread), or the build fails.
+- The user-tester agent cannot read repo files: copy the persona into its output folder.

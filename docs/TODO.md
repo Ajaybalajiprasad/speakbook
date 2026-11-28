@@ -2,7 +2,14 @@
 
 This is the only active task list. [Spec issues](decisions/spec-issues.md) holds discrepancies and evidence.
 
-- [ ] Stage 0: scaffold the apps and get `pnpm check` passing.
-- [ ] Backend phase: build `/health`, `/understand`, `/transcribe` ([build order](architecture/build-order.md)).
-- [ ] Web W1 then W2 in parallel with the backend, from the [contract](api/endpoints/phase-1-api.md).
-- [ ] Update `apps/api/AGENTS.md` (repositories, `shared/auth`) when the API is built.
+Owner:
+- [ ] Try on an Android phone (needs HTTPS: deploy web to Vercel and API to Render, or a tunnel); check real mic, spoken replies, vibration, offline queue.
+- [ ] Optional: free Gemini key in `apps/api/.env`, then check the key path (build-order backend item 4).
+- [ ] Demo video (3 min max), pitch deck PDF, submission by 30 Nov 2026 11:59 pm.
+
+Small UI follow-ups:
+- [ ] Spoken reply could mention a price taken from the price list.
+- [ ] Delivery date on customer history.
+- [ ] Bill item list on `/bills`.
+- [ ] Units on measurement columns.
+- [ ] Update `apps/api/AGENTS.md` (repositories, `shared/auth`) now the API is built.

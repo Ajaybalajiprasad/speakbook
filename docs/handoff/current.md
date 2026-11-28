@@ -2,15 +2,13 @@
 
 Date: 2026-11-28
 Track: full
-Stage: 3 — Contracts (written); next Stage 4/5 build
-Gate: none. Skipped: contract and per-phase review pauses (owner, 2026-11-28)
+Stage: 4/5 built (backend and web W1 + W2); awaiting owner review
+Gate: owner review on a phone. Per-stage pauses were skipped by the owner on 2026-11-28.
 
-Done: owner approvals of 2026-11-28 recorded: TRD Status Approved; decision 0009 accepted; 0010 (rule parser full for Tamil and English, keywords only for the other 6, all 8 with a key); 0011 (one backend phase, W1 core and W2 screens, supersedes 0005). Contract written: [phase-1-api.md](../api/endpoints/phase-1-api.md) (3 endpoints, shared shapes, 17 worked examples), [build order](../architecture/build-order.md), [page map](../web/PAGES.md).
+Built, all committed through f98ce22: backend (`/health`, `/understand`, `/transcribe`; rule parser full for Tamil and English, keywords only for the 6 others; optional Gemini `gemini-3.8-flash`), web W1 core and W2 screens. Decisions: [0012](../decisions/0012-four-demo-vendors.md), [0013](../decisions/0013-repeat-sale-is-correction.md), [0014](../decisions/0014-bills-optional-customer.md).
 
-Shape: stateless FastAPI (`/health`, `/understand`, `/transcribe`); the web owns all records in IndexedDB. Backend and web workers can build in parallel from the contract. Work list: [TODO](../TODO.md).
+Checked 2026-11-28 by persona testers in a browser with typed input (`?type=1`): milk vendor flow (Tamil, save, correction in both phrasings gives one 3 L / Rs 180 entry, unpaid list, bills) and tailor flow (vendor switch, blouse then shoulder follow-up, measurement columns, single-customer bill).
 
-Notes for builders: TRD `trade` in the request is a free string (`milk`, `tailor`, `mechanic`; the TRD example used `tea`, which is accepted as a hint). 2026-11-28 is a Saturday, so "Friday" resolves to 2026-12-04. W1 includes a bare `/` so its exit criteria are checkable.
+Not checked: real mic and speech recognition, spoken replies, vibration, offline audio queue, the Gemini key path, the 6 non-Tamil languages visually, an Android phone.
 
-Not checked: docs only; no code touched; examples were not run against a parser (none exists yet). Gemini model facts as of 2026-11-28.
-
-Known follow-up: `apps/api/AGENTS.md` still describes repositories and `shared/auth`; update when the API is built.
+Next: owner work in the [TODO](../TODO.md); submission is due 30 Nov 2026 11:59 pm. Spec gaps in [spec issues](../decisions/spec-issues.md).
