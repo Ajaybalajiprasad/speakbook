@@ -1,43 +1,37 @@
 "use client";
 
+import type { Lang } from "@/api/types";
 import { setAppLanguage } from "@/db/settings";
 import { LANG_NAMES } from "@/i18n";
 import { useApp } from "./AppProvider";
-import { IconGlobe } from "./icons";
+import { IconCaret } from "./icons";
 
-const KEY = "sb.altLang";
-
-/** One tap between English and the vendor's own language (the last non-English one used, Tamil by default). */
+/** Language pill: the current language with a caret; opens the phone's own picker. */
 export function LangToggle() {
   const { lang, t } = useApp();
-  let target: typeof lang = "en";
-  if (lang === "en") {
-    target = "ta";
-    try {
-      const alt = localStorage.getItem(KEY);
-      if (alt && alt in LANG_NAMES && alt !== "en") target = alt as typeof lang;
-    } catch {
-      /* storage blocked: Tamil */
-    }
-  }
   return (
-    <button
-      type="button"
-      className="btn btn-outline min-h-11 shrink-0 gap-1.5 px-4 text-[15px]"
-      aria-label={`${t.language}: ${LANG_NAMES[target]}`}
-      onClick={() => {
-        if (lang !== "en") {
-          try {
-            localStorage.setItem(KEY, lang);
-          } catch {
-            /* storage blocked */
-          }
-        }
-        setAppLanguage(target);
-      }}
-    >
-      <IconGlobe className="shrink-0 text-action" width={20} height={20} />
-      {LANG_NAMES[target]}
-    </button>
+    <label className="relative flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-bg py-1.5 pr-3 pl-2 shadow-[var(--shadow)]">
+      <span
+        className="flex size-7 items-center justify-center rounded-lg text-[11px] font-extrabold text-white"
+        style={{ background: "var(--voice)" }}
+        aria-hidden="true"
+      >
+        Aअ
+      </span>
+      <span className="text-[16px] font-bold">{LANG_NAMES[lang]}</span>
+      <IconCaret width={18} height={18} className="text-muted" />
+      <select
+        aria-label={t.language}
+        className="absolute inset-0 cursor-pointer opacity-0"
+        value={lang}
+        onChange={(e) => setAppLanguage(e.target.value as Lang)}
+      >
+        {(Object.keys(LANG_NAMES) as Lang[]).map((l) => (
+          <option key={l} value={l}>
+            {LANG_NAMES[l]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

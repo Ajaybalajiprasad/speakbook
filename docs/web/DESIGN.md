@@ -4,7 +4,13 @@ Locked for W2. Route taken: B/C hybrid, one direction chosen from the owner's br
 
 ## Direction
 
-Owner, 2026-11-28: "make this UI sleek and cool". Voice-assistant look on top of the sunlight rules: soft lavender-white page, white cards with soft shadows, an indigo-violet voice gradient for the mic and primary actions, a dark gradient hero card for today's numbers, red for money owed, green for settled. Reference: the voice-orb pattern (Gemini Live redesign, Android voice search arc): a glowing orb that changes per state, a turning colour halo while listening. Body text stays near-black on white; colour is never the only signal.
+Owner, 2026-11-28, from a mockup and an illustration set: warm off-white page, deep indigo voice colour, lavender and peach tiles, flat illustrated vendors. Home order: wordmark (same as onboarding) + language pill; shop name, greeting ("Hello, <owner>!" when set) and subtitle on the left with the trade illustration in its own column on the right (one left edge, no overlap); 20px page padding; Today's sales (lavender, bar icon) and Pending credit (peach, coins); the big mic with halo rings and voice bars, its words under it; quick actions (New entry and Payment speak an example sentence, Ask opens Ask, Undo sends "undo"); recent entries with "see all". Nav is a floating rounded bar: Home, Customers, Entries, Settings. Art lives in `public/art/*.webp`, cropped from the owner's images; `TradeArt` picks one by keywords in the vendor's trade (picture only). The mic label, quick actions and section title keep a small English line, as in the mockup; other labels are single-language.
+
+**No gradients** (owner, 2026-11-28): plain pastel fills for surfaces and one solid violet (`--voice` #5444c8) for the mic and primary buttons; no gradients, blur glows or frosted glass, in CSS or Tailwind classes.
+
+**First open** (App Router pages under `/onboarding`, components in `Onboarding.tsx`): `/onboarding` Intro → `/onboarding/language` → `/onboarding/[lang]/voice` voice check (hold the mic, "Got it" or "Try once more", Skip always shown) → `/onboarding/[lang]/business` trade cards → `/onboarding/[lang]/setup` shop name (voice or typing) and optional owner name. `AppProvider` sends any page to `/onboarding` until a language is saved, and `/onboarding` to Home after. At setup, a trade with demo data opens it (renamed if the name changed); another trade creates an empty business. The language is saved last, which ends onboarding. Trade cards live in `components/trades.ts` so the server route pages can read them.
+
+**Motion** (owner, 2026-11-28): animations use anime.js (`animejs`, MIT) through `src/motion/anim.tsx`: `useEnter` (screen children rise in), `usePop` (spring pop), `useMicMotion` (idle: lavender ring pulses out; held: mic springs up, pink ring breathes), `useWave` (voice bars sway idle, bounce while held). CSS keeps only colour transitions, the spinner and the typing dots. Reduced-motion users get no animation.
 
 ## Tokens (`src/app/globals.css`)
 
@@ -14,8 +20,8 @@ Owner, 2026-11-28: "make this UI sleek and cool". Voice-assistant look on top of
 | `--muted` | #46515c | secondary text, English line under a label | 8:1 |
 | `--line` | #e1e4ee | card edges and dividers | decorative only; content never relies on it |
 | `--action` | #4338ca | active nav, selected choice, links | 8.6:1 |
-| `--voice` | #4f46e5 → #7c3aed → #c026d3 | mic orb, primary buttons, logo | white text on it |
-| `--hero` | #1e1b4b → #5b21b6 | Home numbers card | white text on it |
+| `--voice` | #5444c8 (solid) | mic orb, primary buttons, logo | white text on it, 6.9:1 |
+| `--hero` | #eeebfb (pastel) | `.hero` card (unused) | ink text on it |
 | `--listen` | #db2777 | mic while listening | |
 | `--owed` | #b3140f | money owed | 6.9:1 |
 | `--ok` | #136a2a | balance at 0, WhatsApp, saved | 6.7:1 |
@@ -38,7 +44,7 @@ Contrast figures are computed from the hex values, not measured in the browser.
 - **Label**: `<L k="...">` shows the word in the app language only. Owner, 2026-11-28: the English line under every label read as duplication, so it was removed (English shows only when the app is English). All labels live in `src/i18n/<lang>.ts`; spoken replies and bill text are templates in the same files (`factory.ts` shares the sentence shapes for te, kn, ml, bn, mr, gu).
 - **Direction words**: money out to a customer is "Gave" with an up-right arrow, money in is "Got" with a down-left arrow (`Direction` in `components/ui.tsx`). A customer balance (`BalanceTag`) is arrow + words ("owes you", "you owe") and a tick with "All clear" at zero; colour is never the only signal. Labels added after W2 live in `src/i18n/more.ts` (one table, a column per language).
 - **Mic loop**: held = a panel above the dock shows the live words (`interim`) at 30px, a level ring grows with the voice when `level` is given (offline recording only), and "Too noisy, come closer" shows when `noisy`. After release: spinner with the heard text, then one reply card: "Heard: ..." small, the result 24px bold, then OK (dismiss) and Undo. Open question: the question big, tappable choices under it, mic reads "Press and answer".
-- **Mic orb**: sits in the centre slot of the nav (Home and Ask); a pill above it names the state. States: idle (voice gradient, "Press and speak"), listening (pink-violet, turning halo and pulse ring, live words in a glass bubble above), parsing (slow halo, spinner), asking (amber, "Press and answer"). Other pages show a small orb that goes Home. Press and hold; Space/Enter also hold for keyboards.
+- **Mic orb**: sits in the centre slot of the nav (Home and Ask); a pill above it names the state. States: idle (solid violet, "Press and speak"), listening (solid pink, flat pastel halo and pulse ring, live words in a white bubble above), parsing (slow halo, spinner), asking (amber, "Press and answer"). Other pages show a small orb that goes Home. Press and hold; Space/Enter also hold for keyboards.
 - **Conversation**: what was heard is the user's bubble on the right; the reply is a card on the left with a small orb avatar; three bouncing dots while parsing.
 - **Entry rows**: initials avatar (the number for "Door 12") on a tint picked from the name, a Gave/Got arrow badge, the word Gave/Got in the line, Cash/Credit as a tinted chip.
 - **Result card**: customer and amount first, then ✓ Saved / ✗ Undo directly under the item line so they sit above the dock on a phone, then extras, date and balance.

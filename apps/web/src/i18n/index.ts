@@ -11,6 +11,9 @@ import type { Msg, Strings } from "./types";
 
 export const LANGS: Lang[] = ["ta", "te", "kn", "ml", "bn", "mr", "gu", "en"];
 
+/** A route or stored value that names one of the app languages. */
+export const isLang = (v: string): v is Lang => (LANGS as string[]).includes(v);
+
 /** Native names for the language picker. */
 export const LANG_NAMES: Record<Lang, string> = {
   ta: "தமிழ்",

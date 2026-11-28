@@ -98,3 +98,30 @@ export const IconGlobe = (p: SVGProps<SVGSVGElement>) => (
 export const IconWarn = (p: SVGProps<SVGSVGElement>) => (
   <Icon d="M12 3l10 18H2zM12 10v5M12 18v.01" {...p} />
 );
+export const IconMenu = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M4 6h16M4 12h16M4 18h16" {...p} />
+);
+export const IconPlusBox = (p: SVGProps<SVGSVGElement>) => (
+  <Icon
+    d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8"
+    {...p}
+  />
+);
+export const IconClock = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" {...p} />
+);
+export const IconList = (p: SVGProps<SVGSVGElement>) => (
+  <Icon
+    d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h4"
+    {...p}
+  />
+);
+export const IconCaret = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M6 9l6 6 6-6" {...p} />
+);
+export const IconPay = (p: SVGProps<SVGSVGElement>) => (
+  <Icon
+    d="M9 7a3 3 0 1 0 0 .01M3 20a6 6 0 0 1 12 0M17 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"
+    {...p}
+  />
+);

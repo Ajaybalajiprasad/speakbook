@@ -18,6 +18,8 @@ export interface Settings {
  */
 export interface Vendor extends Business {
   id: string;
+  /** The owner's own name, for the Home greeting (set in onboarding; optional). */
+  owner?: string;
   /** Usual range per field ("quantity", "chest") when a customer has under 3 past values. */
   bounds: Record<string, [number, number]>;
 }

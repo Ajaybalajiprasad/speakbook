@@ -2,76 +2,61 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { m } from "@/i18n/more";
 import { useApp } from "./AppProvider";
-import { IconAsk, IconGear, IconHome, IconMic, IconUsers } from "./icons";
-import type { Labels } from "@/i18n/types";
+import { IconGear, IconHome, IconList, IconUsers } from "./icons";
 
-type NavKey = "navHome" | "navCustomers" | "navAsk" | "navSettings";
-interface NavItem {
-  href: string;
-  key: NavKey;
-  Icon: typeof IconHome;
-}
-
-const LEFT: NavItem[] = [
-  { href: "/", key: "navHome", Icon: IconHome },
-  { href: "/customers", key: "navCustomers", Icon: IconUsers },
-];
-const RIGHT: NavItem[] = [
-  { href: "/ask", key: "navAsk", Icon: IconAsk },
-  { href: "/settings", key: "navSettings", Icon: IconGear },
-];
-
-/** Pages that own the mic: their MicDock sits in the centre slot. */
-const hasMic = (path: string) => path === "/" || path.startsWith("/ask");
-
-/** Glass bar: two items each side of the voice orb. */
+/** Floating rounded bar: Home, Customers, Entries, Settings. Ask lives on Home's quick actions. */
 export function BottomNav() {
   const path = usePathname();
-  const { t } = useApp();
-
-  const item = ({ href, key, Icon }: NavItem) => {
-    const active =
-      href === "/"
-        ? path === "/" || path.startsWith("/bills") || path.startsWith("/sales")
-        : path.startsWith(href);
-    return (
-      <li key={href} className="min-w-0 overflow-hidden px-0.5">
-        <Link
-          href={href}
-          aria-current={active ? "page" : undefined}
-          className={`nav-item ${active ? "nav-active" : ""}`}
-        >
-          <span className="nav-pill">
-            <Icon />
-          </span>
-          <span className="max-w-full px-0.5 text-center text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]">
-            {t[key as keyof Labels] as string}
-          </span>
-        </Link>
-      </li>
-    );
-  };
-
+  const { t, lang } = useApp();
+  const items = [
+    {
+      href: "/",
+      label: t.navHome,
+      Icon: IconHome,
+      active:
+        path === "/" || path.startsWith("/bills") || path.startsWith("/ask"),
+    },
+    {
+      href: "/customers",
+      label: t.navCustomers,
+      Icon: IconUsers,
+      active: path.startsWith("/customers"),
+    },
+    {
+      href: "/sales",
+      label: m(lang, "navEntries"),
+      Icon: IconList,
+      active: path.startsWith("/sales"),
+    },
+    {
+      href: "/settings",
+      label: t.navSettings,
+      Icon: IconGear,
+      active: path.startsWith("/settings") || path.startsWith("/business"),
+    },
+  ];
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg shadow-[0_-8px_24px_-16px_rgb(30_27_75/0.25)]"
-      style={{ height: "var(--nav-h)" }}
+      className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-3xl rounded-[1.75rem] border border-line bg-bg shadow-[0_12px_32px_-12px_rgb(30_27_75/0.3)]"
+      style={{ height: "calc(var(--nav-h) - 20px)" }}
     >
-      <ul className="mx-auto grid h-full max-w-3xl grid-cols-5">
-        {LEFT.map(item)}
-        <li className="relative flex justify-center" aria-hidden={hasMic(path)}>
-          {!hasMic(path) && (
+      <ul className="grid h-full grid-cols-4 p-1.5">
+        {items.map(({ href, label, Icon, active }) => (
+          <li key={href} className="min-w-0">
             <Link
-              href="/"
-              aria-label={t.pressAndSpeak}
-              className="mic-mini absolute -top-6"
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex h-full flex-col items-center justify-center gap-1 rounded-[1.35rem] px-1 ${active ? "bg-lav text-action" : "text-muted"}`}
             >
-              <IconMic width={28} height={28} />
+              <Icon width={26} height={26} />
+              <span className="max-w-full text-center text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]">
+                {label}
+              </span>
             </Link>
-          )}
-        </li>
-        {RIGHT.map(item)}
+          </li>
+        ))}
       </ul>
     </nav>
   );

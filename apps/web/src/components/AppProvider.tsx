@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { Lang } from "@/api/types";
 import { db, type Settings } from "@/db/db";
@@ -8,7 +9,6 @@ import { ensureSeeded } from "@/db/seed";
 import { strings } from "@/i18n";
 import type { Labels } from "@/i18n/types";
 import { BottomNav } from "./BottomNav";
-import { LanguagePicker } from "./LanguagePicker";
 
 interface AppCtx {
   lang: Lang;
@@ -28,9 +28,15 @@ export function useApp() {
 
 const EN = strings("en").labels;
 
-/** Seeds the demo data, asks for a language on first open, then shows the app with its nav. */
+/**
+ * Seeds the demo data, sends a first open to /onboarding (until a language is
+ * saved), then shows the app with its nav.
+ */
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+  const path = usePathname();
+  const router = useRouter();
+  const onboarding = path.startsWith("/onboarding");
   useEffect(() => {
     ensureSeeded().then(() => setReady(true));
   }, []);
@@ -40,6 +46,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (lang) document.documentElement.lang = lang;
   }, [lang]);
+
+  const loaded = ready && settings != null;
+  useEffect(() => {
+    if (!loaded) return;
+    if (!lang && !onboarding) router.replace("/onboarding");
+    else if (lang && onboarding) router.replace("/");
+  }, [loaded, lang, onboarding, router]);
 
   const value = useMemo(
     () =>
@@ -55,17 +68,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [settings, lang],
   );
 
-  if (!ready || !settings)
+  // Onboarding pages need the seeded data but not the app context or nav.
+  if (loaded && onboarding && !lang) return children;
+  if (!loaded || !value)
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <span className="spinner" aria-hidden="true" />
         <p className="text-xl font-bold">{EN.settingUp}</p>
       </main>
     );
-  if (!value) return <LanguagePicker />;
   return (
     <Ctx.Provider value={value}>
-      <div className="mx-auto w-full max-w-3xl px-4 pb-[calc(var(--nav-h)+24px)] pt-4">
+      <div className="mx-auto w-full max-w-3xl px-5 pb-[calc(var(--nav-h)+24px)] pt-4">
         {children}
       </div>
       <BottomNav />
