@@ -1,6 +1,6 @@
 # SpeakBook — Technical Requirements Document
 
-**Version:** 0.1 | **Status:** Draft | **Date:** 2026-11-28
+**Version:** 0.1 | **Status:** Approved (owner, 2026-11-28) | **Date:** 2026-11-28
 
 Source: [PRD](../product/PRD.md) (approved 2026-11-28). Hackathon prototype due 30 Nov 2026, 11:59 pm. Rule for every choice below: the least machinery that delivers the PRD.
 
@@ -69,9 +69,9 @@ apps/api/app/
 
 `/api/v1`. Local `http://127.0.0.1:8000/api/v1`; the web reads it from `NEXT_PUBLIC_API_URL`.
 
-### Endpoints (detail in stage 3 contracts)
+### Endpoints (detail in [phase-1-api.md](../api/endpoints/phase-1-api.md); the backend builds all three in one phase, [0011](../decisions/0011-build-order-backend-one-phase-web-two.md))
 
-| Method and path | Purpose | Phase |
+| Method and path | Purpose | PRD phase that uses it |
 | --- | --- | --- |
 | `GET /health` | `{status:"ok", ai: bool, model: string or null}`; web calls it on open (also wakes Render) | 1 |
 | `POST /understand` | JSON: transcript + context -> `{result: ParsedResult, source: "ai" or "rules"}` | 2 (questions used in 4, bills in 5) |
@@ -125,7 +125,7 @@ apps/api/app/
   "answer": "unpaid_list | latest | history | total | count" }
 ```
 
-The web runs it on IndexedDB and fills the answer template ([0009](../decisions/0009-answers-composed-in-web.md), proposed).
+The web runs it on IndexedDB and fills the answer template ([0009](../decisions/0009-answers-composed-in-web.md)).
 
 ### Response envelopes
 
@@ -252,7 +252,7 @@ None on the server. In the web: on the `online` event (and on app open while onl
 
 - Web: all IndexedDB writes in `logic/` or `db/`, never in components; no `fetch` outside `src/api/`; money as `number` integers, never floats; user-facing strings only in `i18n/`.
 - API: routers thin, logic in `service.py`/`rules/`; every route returns the envelope; no global mutable state except the Gemini client; no persistence of any kind.
-- Rule parser lexicons: one file per language, each with number words (0-100, hundreds, thousand) in native script and romanised, intent keywords (paid, credit, cash, undo, no/correction, send bills, yes, no), units and trade words. It must cover the 10 brief voice-flow commands in all 8 languages.
+- Rule parser lexicons: one file per language, each with number words (0-100, hundreds, thousand) in native script and romanised, intent keywords (paid, credit, cash, undo, no/correction, send bills, yes, no), units and trade words. Full coverage of the 10 brief voice-flow commands for Tamil and English; the other 6 languages get number words and intent keywords only ([0010](../decisions/0010-rule-parser-coverage-ta-en.md)). With `GEMINI_API_KEY` all 8 work fully.
 
 ## 14. Checks
 
@@ -281,4 +281,3 @@ Hosting (optional live link): web on Vercel (root `apps/web`), API on Render fre
 - Latency budget (PRD about 3 s): recognition end ~0.5 s, `/understand` rules < 0.1 s or Gemini ≤ 2.5 s then rules, save and speak < 0.3 s. A cold Render start breaks it.
 - Gemini free-tier quota per day is limited; the demo must also work in rules mode.
 - Outside this stage: `apps/api/AGENTS.md` mentions repositories and `shared/auth`, which this TRD drops; update it when the API is built.
-- Open: decision 0009 (answers from templates, one round trip) is proposed and needs the owner's yes.
