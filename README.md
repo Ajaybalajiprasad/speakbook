@@ -10,7 +10,7 @@ docker compose up --build
 
 Open http://localhost:3000 in Chrome (speech recognition needs Chrome or Edge). The API is on http://localhost:8000 (`/api/v1/health`).
 
-No `.env` file and no keys are needed. Four demo vendors load on first open. Tamil replies use a built-in Piper voice in the API container, so they work even when the browser has no Tamil voice.
+No `.env` file and no keys are needed. Four demo vendors load on first open. Replies in Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi and Gujarati use built-in Piper voices in the API container, so they work even when the browser has no voice for that language. The first build downloads about 500 MB of voices.
 
 Optional settings: copy `.env.example` to `.env` and fill in the values you want.
 
@@ -30,7 +30,7 @@ uv --directory apps/api sync
 pnpm dev
 ```
 
-Web on :3000, API on :8000. For the server Tamil voice in local dev, download it once:
+Web on :3000, API on :8000. For the server voices in local dev, download them once (Tamil shown; the other six URLs are in `apps/api/Dockerfile`):
 
 ```sh
 mkdir -p apps/api/voices && cd apps/api/voices
@@ -38,8 +38,8 @@ curl -LO https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium/resolve/
 curl -LO https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium/resolve/main/ta_IN-rasa_female-medium.onnx.json
 ```
 
-Without it, Tamil replies are silent on browsers that lack a Tamil voice (the text stays on screen).
+Without them, replies are silent on browsers that lack a voice for the language (the text stays on screen).
 
 ## Credits
 
-Tamil voice: [tinisoft/piper-ta_IN-rasa_female-medium](https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium), CC-BY-4.0, trained on AI4Bharat's Rasa dataset ([arXiv 2407.14056](https://arxiv.org/abs/2407.14056)). Speech engine: [Piper](https://github.com/OHF-Voice/piper1-gpl).
+Tamil voice: [tinisoft/piper-ta_IN-rasa_female-medium](https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium), CC-BY-4.0, trained on AI4Bharat's Rasa dataset ([arXiv 2407.14056](https://arxiv.org/abs/2407.14056)). Telugu, Kannada, Malayalam, Bengali, Marathi and Gujarati voices: [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) (see each voice's MODEL_CARD: openslr CC-BY-SA 4.0 data for kn, bn, mr, gu; IIT Madras IndicTTS data for te, ml). Speech engine: [Piper](https://github.com/OHF-Voice/piper1-gpl), GPL-3.0.

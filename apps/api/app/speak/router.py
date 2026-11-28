@@ -1,4 +1,4 @@
-"""POST /speak: reply text -> Tamil WAV with Piper, on CPU, no key (decision 0016).
+"""POST /speak: reply text -> WAV with Piper, on CPU, no key (decision 0016).
 
 Nothing is stored or logged. The voice loads once, on first use.
 """
@@ -18,7 +18,15 @@ from app.shared.envelope import AppError
 
 router = APIRouter()
 
-VOICES = {"ta": "ta_IN-rasa_female-medium.onnx"}
+VOICES = {
+    "ta": "ta_IN-rasa_female-medium.onnx",
+    "te": "te_IN-maya-medium.onnx",
+    "kn": "kn_IN-google-medium.onnx",
+    "ml": "ml_IN-meera-medium.onnx",
+    "bn": "bn_BD-google-medium.onnx",
+    "mr": "mr_IN-google-medium.onnx",
+    "gu": "gu_IN-google-medium.onnx",
+}
 MAX_TEXT = 500
 
 
@@ -57,7 +65,7 @@ async def speak(body: SpeakRequest) -> Response:
         raise _invalid("text", f"must be at most {MAX_TEXT} characters")
     file = VOICES.get(body.language)
     if file is None:
-        raise _invalid("language", "must be ta")
+        raise _invalid("language", "must be one of ta te kn ml bn mr gu")
     if not (Path(get_settings().voices_dir) / file).is_file():
         raise AppError(503, "VOICE_NOT_AVAILABLE", "Voice is not installed on the server")
     audio = await run_in_threadpool(_synthesize, file, text)

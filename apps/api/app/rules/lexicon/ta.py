@@ -125,7 +125,15 @@ WORDS: dict[str, list[str]] = {
     "kw:this": ["intha", "inda", "indha", "இந்த"],
     "kw:prev": ["pona", "pana", "போன"],
     "date:today": ["inniki", "innaikku", "innaiku", "indru", "inru", "இன்னைக்கு", "இன்னிக்கு",
-                   "இன்று", "இன்னைக்கி"],
+                   "இன்று", "இன்னைக்கி", "இன்றைய", "இன்றைக்கு", "indraya", "inraiya", "innaiya"],
+    # "kanakku", "vyabaram": the day's book, asked about ("innaiku kanakku").
+    "kw:account": ["kanakku", "கணக்கு", "அக்கவுண்ட்", "vyabaram", "viyabaram", "வியாபாரம்",
+                   "virpanai", "விற்பனை"],
+    # Month names for "நவம்பர் 28". May is left out: "மே" folds to "me".
+    "month:1": ["ஜனவரி", "janavari"], "month:2": ["பிப்ரவரி", "pibravari"],
+    "month:3": ["மார்ச்"], "month:4": ["ஏப்ரல்"], "month:6": ["ஜூன்"], "month:7": ["ஜூலை"],
+    "month:8": ["ஆகஸ்ட்", "ஆகஸ்டு"], "month:9": ["செப்டம்பர்"], "month:10": ["அக்டோபர்"],
+    "month:11": ["நவம்பர்"], "month:12": ["டிசம்பர்"],
     "date:yesterday": ["nethu", "neththu", "netru", "nethiku", "நேத்து", "நேற்று", "நேத்திக்கு"],
     "date:tomorrow": ["naalai", "naalaikku", "naaliku", "நாளைக்கு", "நாளை", "நாளைக்கி"],
     "kw:due": ["delivery", "டெலிவரி", "kudukkanum", "kodukkanum", "குடுக்கணும்", "கொடுக்கணும்",

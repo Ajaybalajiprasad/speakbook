@@ -6,7 +6,8 @@ import { todayIso } from "@/db/dates";
 import { db } from "@/db/db";
 import { useApp } from "./AppProvider";
 import { IconBack, IconChevron } from "./icons";
-import { Direction, Empty, Item, L, LM, Money, qtyText, Skeleton } from "./ui";
+import { Avatar } from "./EntryList";
+import { Empty, Item, L, LM, Money, qtyText, Skeleton } from "./ui";
 
 /** Today's sales: the list behind the Home tile, newest first, each row opens the customer. */
 export function SalesScreen() {
@@ -50,14 +51,14 @@ export function SalesScreen() {
         </Empty>
       )}
       {!!data?.length && (
-        <ul className="divide-y-2 divide-line rounded-2xl border-2 border-line">
+        <ul className="card divide-y divide-line overflow-hidden">
           {data.map((e) => (
             <li key={e.id}>
               <Link
                 href={`/customers/${e.customerId}`}
                 className="flex items-center gap-3 px-3 py-3"
               >
-                <Direction kind="sale" />
+                <Avatar name={e.customer} kind="sale" />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-xl font-bold">{e.customer}</p>
                   <p className="break-words text-lg text-muted [overflow-wrap:anywhere]">

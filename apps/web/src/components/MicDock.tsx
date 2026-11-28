@@ -12,7 +12,7 @@ interface Hold {
   stop: () => void;
 }
 
-/** The hero: a giant press-and-hold mic fixed above the nav, in thumb reach. */
+/** The voice orb: press and hold, set into the centre of the nav in thumb reach. */
 export function MicDock({
   hold,
   phase,
@@ -48,13 +48,13 @@ export function MicDock({
   const metered = state === "listening" && level > 0;
   return (
     <div
-      className="fixed inset-x-0 z-20 border-t-2 border-line bg-bg"
-      style={{ bottom: "var(--nav-h)" }}
+      className="pointer-events-none fixed inset-x-0 z-40 flex flex-col items-center"
+      style={{ bottom: "calc(var(--nav-h) - 46px)" }}
     >
-      {(state === "listening" || (noisy && state === "idle")) && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-full mx-auto max-w-3xl px-4 pb-3">
+      {state === "listening" || (noisy && state === "idle") ? (
+        <div className="mb-4 w-full max-w-3xl px-4">
           <div
-            className="rounded-2xl border-2 border-listen bg-bg p-4 shadow-lg"
+            className="glass rounded-3xl border border-[#f0abfc] p-4 shadow-[0_18px_40px_-16px_rgb(147_51_234/0.45)]"
             aria-live="polite"
           >
             {noisy && (
@@ -65,57 +65,59 @@ export function MicDock({
             )}
             {state === "listening" && (
               <p
-                className={`break-words [overflow-wrap:anywhere] text-3xl font-extrabold leading-snug ${interim ? "text-ink" : "text-muted"}`}
+                className={`break-words [overflow-wrap:anywhere] text-2xl font-extrabold leading-snug ${interim ? "text-ink" : "text-muted"}`}
               >
                 {interim || t.listening}
               </p>
             )}
           </div>
         </div>
-      )}
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 pb-1 pt-2">
-        <div
-          className="mic-wrap"
-          style={{ "--lvl": level } as React.CSSProperties}
+      ) : (
+        <p
+          className={`glass mb-3 rounded-full border px-4 py-1.5 text-center text-[15px] font-bold shadow-sm ${state === "asking" ? "border-[#fcd34d] text-[#9a3412]" : "border-line text-action"}`}
+          aria-live="polite"
         >
-          {metered && <span className="mic-level" aria-hidden="true" />}
-          <button
-            type="button"
-            className="mic"
-            data-state={state}
-            data-metered={metered ? "1" : undefined}
-            disabled={busy}
-            aria-label={t[label]}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              hold.start();
-            }}
-            onPointerUp={hold.stop}
-            onPointerCancel={hold.stop}
-            onContextMenu={(e) => e.preventDefault()}
-            onKeyDown={(e) => {
-              if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-                e.preventDefault();
-                hold.start();
-              }
-            }}
-            onKeyUp={(e) => {
-              if (e.key === " " || e.key === "Enter") hold.stop();
-            }}
-          >
-            {busy ? (
-              <span
-                className="spinner"
-                style={{ borderColor: "#ffffff66", borderTopColor: "#fff" }}
-              />
-            ) : (
-              <IconMic width={56} height={56} />
-            )}
-          </button>
-        </div>
-        <p className="text-center text-lg font-extrabold" aria-live="polite">
-          <L k={label} className="items-center" />
+          <L k={label} className="items-center" small />
         </p>
+      )}
+      <div
+        className="mic-wrap pointer-events-auto"
+        style={{ "--lvl": level } as React.CSSProperties}
+      >
+        {metered && <span className="mic-level" aria-hidden="true" />}
+        <button
+          type="button"
+          className="mic"
+          data-state={state}
+          data-metered={metered ? "1" : undefined}
+          disabled={busy}
+          aria-label={t[label]}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            hold.start();
+          }}
+          onPointerUp={hold.stop}
+          onPointerCancel={hold.stop}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+              e.preventDefault();
+              hold.start();
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " " || e.key === "Enter") hold.stop();
+          }}
+        >
+          {busy ? (
+            <span
+              className="spinner"
+              style={{ borderColor: "#ffffff66", borderTopColor: "#fff" }}
+            />
+          ) : (
+            <IconMic width={40} height={40} />
+          )}
+        </button>
       </div>
     </div>
   );

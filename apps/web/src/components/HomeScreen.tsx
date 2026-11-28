@@ -15,10 +15,10 @@ import {
 import { say } from "@/i18n";
 import { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useTypedBox } from "@/logic/useTypedBox";
-import { initVoices, speak, speechLang } from "@/voice/speak";
+import { initVoices, speak, speaking, speechLang } from "@/voice/speak";
 import { useApp } from "./AppProvider";
 import { EntryList, type RecentEntry } from "./EntryList";
-import { IconChevron } from "./icons";
+import { IconChevron, IconMic } from "./icons";
 import { LangToggle } from "./LangToggle";
 import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
@@ -82,7 +82,8 @@ export function HomeScreen() {
     let done = false;
     const sl = speechLang(lang);
     const greet = () => {
-      if (done) return;
+      // Only when the first try was blocked: a greeting still playing is not repeated.
+      if (done || speaking()) return;
       done = true;
       speak(say(sl, [{ k: "greeting" }]), sl);
     };
@@ -100,15 +101,24 @@ export function HomeScreen() {
   return (
     <main className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[1.65rem] font-extrabold leading-tight">
-            SpeakBook
-          </h1>
-          {vendor && (
-            <p className="truncate text-lg font-bold text-muted">
-              {vendor.name}
-            </p>
-          )}
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_8px_20px_-8px_rgb(79_70_229/0.8)]"
+            style={{ background: "var(--voice)" }}
+            aria-hidden="true"
+          >
+            <IconMic width={24} height={24} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-extrabold leading-tight tracking-tight">
+              SpeakBook
+            </h1>
+            {vendor && (
+              <p className="truncate text-[15px] font-semibold text-muted">
+                {vendor.name}
+              </p>
+            )}
+          </div>
         </div>
         <LangToggle />
       </header>
@@ -126,32 +136,31 @@ export function HomeScreen() {
       </div>
 
       {turn.phase !== "asking" && (
-        <section className="grid grid-cols-2 gap-3">
+        <section className="hero grid grid-cols-2">
           <Link
             href="/sales"
-            className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-surface p-4"
+            className="relative z-10 flex min-h-32 flex-col justify-between gap-3 p-5"
           >
-            <span className="flex items-start justify-between gap-1">
-              <span className="text-lg font-bold">
-                <L k="todaysSales" />
-              </span>
-              <IconChevron className="mt-1 shrink-0 text-muted" />
+            <span className="flex items-start justify-between gap-1 text-[15px] font-bold text-white/85">
+              <L k="todaysSales" inverse small />
+              <IconChevron className="mt-0.5 shrink-0 opacity-70" />
             </span>
-            <Money n={sales ?? 0} className="block text-4xl font-extrabold" />
+            <Money
+              n={sales ?? 0}
+              className="block text-[2rem] font-extrabold leading-none tabular-nums"
+            />
           </Link>
           <Link
             href="/customers?filter=owes"
-            className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-owed-soft p-4"
+            className="relative z-10 flex min-h-32 flex-col justify-between gap-3 border-l border-white/15 p-5"
           >
-            <span className="flex items-start justify-between gap-1">
-              <span className="text-lg font-bold">
-                <L k="pendingCredit" />
-              </span>
-              <IconChevron className="mt-1 shrink-0 text-owed" />
+            <span className="flex items-start justify-between gap-1 text-[15px] font-bold text-white/85">
+              <L k="pendingCredit" inverse small />
+              <IconChevron className="mt-0.5 shrink-0 opacity-70" />
             </span>
             <Money
               n={credit ?? 0}
-              className="block text-4xl font-extrabold text-owed"
+              className="block text-[2rem] font-extrabold leading-none tabular-nums text-[#fda4af]"
             />
           </Link>
         </section>
@@ -160,8 +169,8 @@ export function HomeScreen() {
       <PendingBadge queue={queue ?? []} onRetry={turn.retryQueue} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-extrabold">
-          <L k="lastEntries" />
+        <h2 className="px-1 text-lg font-extrabold">
+          <L k="lastEntries" small />
         </h2>
         {!recent && <Skeleton rows={3} />}
         {recent && !recent.length && (

@@ -297,14 +297,14 @@ Check order: size, validation, key, Gemini. Nothing is stored; audio is read int
 
 ## POST /speak
 
-**Auth:** Public. **Idempotency:** Idempotent (pure). **Content-Type:** `application/json`. Added by [0016](../../decisions/0016-server-tamil-voice-piper.md). The web calls it only when the browser has no voice for the language and the language has a server voice (`ta`).
+**Auth:** Public. **Idempotency:** Idempotent (pure). **Content-Type:** `application/json`. Added by [0016](../../decisions/0016-server-tamil-voice-piper.md). The web calls it only when the browser has no voice for the language (every app language except `en` has a server voice).
 
 ### Request
 
 | Field | Type | Required | Validation |
 | --- | --- | --- | --- |
 | `text` | string | yes | 1-500 chars after trimming |
-| `language` | string | yes | `ta` (the only server voice) |
+| `language` | string | yes | One of `ta te kn ml bn mr gu` |
 
 ```
 curl -X POST -H 'Content-Type: application/json' -d '{"text":"வணக்கம்","language":"ta"}' $API/speak -o reply.wav
@@ -318,7 +318,7 @@ curl -X POST -H 'Content-Type: application/json' -d '{"text":"வணக்கம
 
 | Status | Code | Condition |
 | --- | --- | --- |
-| 400 | `VALIDATION_ERROR` | `text` missing, empty or over 500 chars; `language` not `ta` |
+| 400 | `VALIDATION_ERROR` | `text` missing, empty or over 500 chars; `language` not one of `ta te kn ml bn mr gu` |
 | 503 | `VOICE_NOT_AVAILABLE` | Voice file not on the server (local dev without the download). Web stays silent |
 | 500 | `INTERNAL_ERROR` | Unhandled |
 

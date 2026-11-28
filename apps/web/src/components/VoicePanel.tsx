@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useApp } from "./AppProvider";
 import { m, type MoreKey } from "@/i18n/more";
-import { IconCheck, IconSend, IconUndo, IconWarn } from "./icons";
+import { IconCheck, IconMic, IconSend, IconUndo, IconWarn } from "./icons";
 import { L, LM } from "./ui";
 
 const withUnit = (n: number, unit: string | null) =>
@@ -45,137 +45,149 @@ export function VoicePanel({ turn }: { turn: Turn }) {
   if (!view.reply && !view.heard && !view.note) return null;
 
   const tone = error
-    ? "border-owed bg-owed-soft"
+    ? "border-[#f5c2bd] bg-owed-soft"
     : asking
-      ? "border-[#7a3b00] bg-[#fff1df]"
-      : "border-ok bg-ok-soft";
+      ? "border-[#fcd34d] bg-[#fffbeb]"
+      : "border-line bg-bg";
 
+  // What was heard: the user's own bubble, on the right.
   const heard = view.heard && (
-    <p className="break-words [overflow-wrap:anywhere] text-base text-muted">
-      <span className="font-bold">
+    <div className="flex flex-col items-end gap-1 self-end">
+      <span className="px-2 text-[13px] font-bold text-muted">
         {m(lang, "heard")}
-        {lang !== "en" && ` (${m("en", "heard")})`}:
-      </span>{" "}
-      <span aria-hidden="true">“</span>
-      {view.heard}
-      <span aria-hidden="true">”</span>
-    </p>
+      </span>
+      <p className="max-w-[85vw] break-words rounded-3xl rounded-br-md bg-[#e0e0ff] px-4 py-2.5 text-lg font-semibold text-[#1e1b4b] [overflow-wrap:anywhere] sm:max-w-md">
+        {view.heard}
+      </p>
+    </div>
+  );
+  const avatar = (
+    <span
+      className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-white shadow-md"
+      style={{ background: "var(--voice)" }}
+      aria-hidden="true"
+    >
+      <IconMic width={16} height={16} />
+    </span>
   );
 
   if (parsing)
     return (
-      <section
-        aria-live="polite"
-        className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-surface p-4"
-      >
-        <div className="flex items-center gap-3">
-          <span className="spinner shrink-0" aria-hidden="true" />
-          <div className="min-w-0 flex-1">{heard}</div>
+      <section aria-live="polite" className="flex flex-col gap-3">
+        {heard}
+        <div className="flex items-center gap-2">
+          {avatar}
+          <span className="card flex gap-1.5 rounded-3xl rounded-tl-md px-4 py-3">
+            <span className="typing-dot" />
+            <span className="typing-dot [animation-delay:150ms]" />
+            <span className="typing-dot [animation-delay:300ms]" />
+          </span>
         </div>
       </section>
     );
 
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
+      {heard}
       {view.reply && (
-        <div className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${tone}`}>
-          {heard}
-          <div className="flex items-start gap-3">
-            {phase === "saved" && (
-              <IconCheck
-                width={36}
-                height={36}
-                className="mt-0.5 shrink-0 text-ok"
-              />
-            )}
-            {error && (
-              <IconWarn
-                width={32}
-                height={32}
-                className="mt-0.5 shrink-0 text-owed"
-              />
-            )}
-            <p
-              className={`min-w-0 break-words font-extrabold leading-snug text-2xl`}
-            >
-              {view.reply}
-            </p>
-          </div>
-          {pending?.kind === "choice" && (
-            <div className="flex flex-col gap-3">
-              <p className="text-lg font-bold">
-                <L k="tapToChoose" />
+        <div className="flex items-start gap-2">
+          {avatar}
+          <div
+            className={`flex min-w-0 flex-1 flex-col gap-3 rounded-3xl rounded-tl-md border p-4 shadow-[var(--shadow)] ${tone}`}
+          >
+            <div className="flex items-start gap-3">
+              {phase === "saved" && (
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ok-soft text-ok">
+                  <IconCheck width={22} height={22} />
+                </span>
+              )}
+              {error && (
+                <IconWarn
+                  width={32}
+                  height={32}
+                  className="mt-0.5 shrink-0 text-owed"
+                />
+              )}
+              <p className="min-w-0 break-words text-xl font-extrabold leading-snug">
+                {view.reply}
               </p>
-              {pending.options.map((o, i) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  className="btn btn-outline btn-lg w-full btn-left px-5"
-                  onClick={() => turn.choose(i)}
-                >
-                  {o.text}
-                </button>
-              ))}
             </div>
-          )}
-          {pending?.kind === "paid_or_credit" && (
-            <div className="flex flex-col gap-3">
-              <AnswerButton k="paidBtn" onClick={() => turn.choose(0)} />
-              <AnswerButton k="creditBtn" onClick={() => turn.choose(1)} />
-            </div>
-          )}
-          {(pending?.kind === "confirm" ||
-            pending?.kind === "new_customer") && (
-            <div className="grid grid-cols-2 gap-3">
-              <AnswerButton k="yes" onClick={() => turn.choose(0)} />
-              <AnswerButton k="no" onClick={() => turn.choose(1)} />
-            </div>
-          )}
-          {pending?.kind === "unusual" && (
-            <div className="grid grid-cols-2 gap-3">
-              {pending.alt == null ? (
-                <>
-                  <AnswerButton k="yes" onClick={() => turn.choose(0)} />
-                  <AnswerButton k="no" onClick={() => turn.choose(1)} />
-                </>
-              ) : (
-                <>
-                  <AnswerButton
-                    text={withUnit(pending.value, pending.unit)}
-                    onClick={() => turn.choose(0)}
-                  />
-                  <AnswerButton
-                    text={withUnit(pending.alt, pending.unit)}
-                    onClick={() => turn.choose(1)}
-                  />
-                </>
-              )}
-            </div>
-          )}
-          {phase === "saved" && (
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                className="btn btn-ok"
-                onClick={turn.dismiss}
-              >
-                <IconCheck className="shrink-0" />
-                <LM k="ok" className="items-start" small inverse />
-              </button>
-              {view.entryId ? (
+            {pending?.kind === "choice" && (
+              <div className="flex flex-col gap-3">
+                <p className="text-lg font-bold">
+                  <L k="tapToChoose" />
+                </p>
+                {pending.options.map((o, i) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className="btn btn-outline btn-lg w-full btn-left px-5"
+                    onClick={() => turn.choose(i)}
+                  >
+                    {o.text}
+                  </button>
+                ))}
+              </div>
+            )}
+            {pending?.kind === "paid_or_credit" && (
+              <div className="flex flex-col gap-3">
+                <AnswerButton k="paidBtn" onClick={() => turn.choose(0)} />
+                <AnswerButton k="creditBtn" onClick={() => turn.choose(1)} />
+              </div>
+            )}
+            {(pending?.kind === "confirm" ||
+              pending?.kind === "new_customer") && (
+              <div className="grid grid-cols-2 gap-3">
+                <AnswerButton k="yes" onClick={() => turn.choose(0)} />
+                <AnswerButton k="no" onClick={() => turn.choose(1)} />
+              </div>
+            )}
+            {pending?.kind === "unusual" && (
+              <div className="grid grid-cols-2 gap-3">
+                {pending.alt == null ? (
+                  <>
+                    <AnswerButton k="yes" onClick={() => turn.choose(0)} />
+                    <AnswerButton k="no" onClick={() => turn.choose(1)} />
+                  </>
+                ) : (
+                  <>
+                    <AnswerButton
+                      text={withUnit(pending.value, pending.unit)}
+                      onClick={() => turn.choose(0)}
+                    />
+                    <AnswerButton
+                      text={withUnit(pending.alt, pending.unit)}
+                      onClick={() => turn.choose(1)}
+                    />
+                  </>
+                )}
+              </div>
+            )}
+            {phase === "saved" && (
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  className="btn btn-outline"
-                  onClick={turn.undoCard}
+                  className="btn btn-ok"
+                  onClick={turn.dismiss}
                 >
-                  <IconUndo className="shrink-0" />
-                  <L k="undo" className="items-start" small />
+                  <IconCheck className="shrink-0" />
+                  <LM k="ok" className="items-start" small inverse />
                 </button>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
+                {view.entryId ? (
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={turn.undoCard}
+                  >
+                    <IconUndo className="shrink-0" />
+                    <L k="undo" className="items-start" small />
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
       {view.serverDown && (
@@ -184,22 +196,22 @@ export function VoicePanel({ turn }: { turn: Turn }) {
         </p>
       )}
       {view.note === "denied" && (
-        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
+        <p className="rounded-3xl border border-[#f5c2bd] bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           {t.micDenied}
         </p>
       )}
       {view.note === "unsupported" && (
-        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
+        <p className="rounded-3xl border border-[#f5c2bd] bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           {t.noSpeech}
         </p>
       )}
       {view.note === "no_service" && (
-        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
+        <p className="rounded-3xl border border-[#f5c2bd] bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           <LM k="noService" />
         </p>
       )}
       {view.note === "recording_mode" && (
-        <p className="rounded-2xl border-2 border-line bg-surface p-4 text-lg font-bold [overflow-wrap:anywhere]">
+        <p className="card p-4 text-lg font-bold [overflow-wrap:anywhere]">
           <LM k="recordingMode" />
         </p>
       )}
@@ -220,7 +232,7 @@ export function TypedBox({
   const [text, setText] = useState("");
   return (
     <form
-      className="fixed inset-x-0 top-0 z-40 flex flex-wrap gap-2 border-b-2 border-line bg-bg p-2"
+      className="glass fixed inset-x-0 top-0 z-40 flex flex-wrap gap-2 border-b border-line p-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
@@ -235,7 +247,7 @@ export function TypedBox({
       )}
       <input
         id="typed-box"
-        className="min-h-14 min-w-0 flex-1 rounded-xl border-2 border-ink px-3 text-lg"
+        className="min-h-14 min-w-0 flex-1 rounded-full border border-[#cfd3e1] bg-bg px-5 text-lg"
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={t.typeHere}

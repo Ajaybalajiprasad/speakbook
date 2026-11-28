@@ -23,7 +23,7 @@ export function LangToggle() {
   return (
     <button
       type="button"
-      className="btn btn-outline min-h-12 shrink-0 px-3 text-base"
+      className="btn btn-outline min-h-11 shrink-0 gap-1.5 px-4 text-[15px]"
       aria-label={`${t.language}: ${LANG_NAMES[target]}`}
       onClick={() => {
         if (lang !== "en") {
@@ -36,7 +36,7 @@ export function LangToggle() {
         setAppLanguage(target);
       }}
     >
-      <IconGlobe className="shrink-0" width={22} height={22} />
+      <IconGlobe className="shrink-0 text-action" width={20} height={20} />
       {LANG_NAMES[target]}
     </button>
   );

@@ -225,12 +225,7 @@ export function ItemForm({
         <h3 className="text-xl font-extrabold">
           <LM k="fieldsTitle" />
         </h3>
-        <p className="text-base text-muted">
-          {m(lang, "fieldsHint")}
-          {lang !== "en" && (
-            <span className="block text-[15px]">{m("en", "fieldsHint")}</span>
-          )}
-        </p>
+        <p className="text-base text-muted">{m(lang, "fieldsHint")}</p>
         <ol className="flex flex-col gap-3">
           {draft.fields.map((f, i) => {
             const k = key(f.name);

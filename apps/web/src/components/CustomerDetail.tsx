@@ -140,7 +140,7 @@ export function CustomerDetail({ id }: { id: string }) {
             </Empty>
           )}
           {data.entries.length > 0 && (
-            <ul className="divide-y-2 divide-line rounded-2xl border-2 border-line">
+            <ul className="card divide-y divide-line overflow-hidden">
               {data.entries.map((e) => (
                 <li key={e.id} className="flex items-start gap-3 px-3 py-3">
                   <Direction kind={e.kind} />

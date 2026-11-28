@@ -170,8 +170,23 @@ export function stopSpeaking() {
  * browser blocked it.
  */
 export async function speak(text: string, lang: Lang, queue = false) {
+  active++;
+  try {
+    return await speakNow(text, lang, queue);
+  } finally {
+    active--;
+  }
+}
+
+/** Replies started and not yet finished (a blocked one finishes at once). */
+let active = 0;
+export const speaking = () => active > 0;
+
+async function speakNow(text: string, lang: Lang, queue: boolean) {
   if (!text) return false;
   if (!queue) {
+    // A new reply replaces any earlier one, even one still fetching its audio.
+    generation++;
     audio?.pause();
     if (supported()) window.speechSynthesis.cancel();
   }

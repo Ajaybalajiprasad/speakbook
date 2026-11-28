@@ -8,12 +8,10 @@ import { IconCheck, IconGave, IconGot } from "./icons";
 
 export type LabelKey = Exclude<keyof Labels, "fields">;
 
-/** A label in the app language with its English below (one line when the app is English). */
+/** A label in the app language only (owner: no English duplicate under each label). */
 export function L({
   k,
   className = "",
-  small = false,
-  inverse = false,
 }: {
   k: LabelKey;
   className?: string;
@@ -21,17 +19,10 @@ export function L({
   /** On a dark or filled background: English line in white. */
   inverse?: boolean;
 }) {
-  const { t, en, lang } = useApp();
+  const { t } = useApp();
   return (
     <span className={`flex flex-col leading-tight ${className}`}>
       <span>{t[k]}</span>
-      {lang !== "en" && (
-        <span
-          className={`font-normal ${inverse ? "text-white" : "text-muted"} ${small ? "text-[13px]" : "text-[15px]"}`}
-        >
-          {en[k]}
-        </span>
-      )}
     </span>
   );
 }
@@ -40,8 +31,6 @@ export function L({
 export function LM({
   k,
   className = "",
-  small = false,
-  inverse = false,
 }: {
   k: MoreKey;
   className?: string;
@@ -52,30 +41,16 @@ export function LM({
   return (
     <span className={`flex flex-col leading-tight ${className}`}>
       <span>{m(lang, k)}</span>
-      {lang !== "en" && (
-        <span
-          className={`font-normal ${inverse ? "text-white" : "text-muted"} ${small ? "text-[13px]" : "text-[15px]"}`}
-        >
-          {m("en", k)}
-        </span>
-      )}
     </span>
   );
 }
 
-/** An item in the app language, with the English word small after it. */
+/** An item in the app language. */
 export function Item({ name }: { name: string }) {
   const { lang, t } = useApp();
   if (!name.trim()) return <>{t.amount}</>;
   const native = itemName(lang, name);
-  return (
-    <>
-      {native}
-      {native !== name && (
-        <span className="ml-1 text-[0.8em] font-normal text-muted">{name}</span>
-      )}
-    </>
-  );
+  return <>{native}</>;
 }
 
 export function PageTitle({ k }: { k: LabelKey }) {
@@ -171,9 +146,6 @@ export function BalanceTag({
   const word = clear
     ? m(lang, "allClear")
     : m(lang, owes ? "owesYou" : "youOwe");
-  const wordEn = clear
-    ? m("en", "allClear")
-    : m("en", owes ? "owesYou" : "youOwe");
   const tone = owes ? "text-owed" : "text-ok";
   const words = (
     <span className="flex flex-col items-start text-left leading-tight">
@@ -187,9 +159,6 @@ export function BalanceTag({
         )}
         {word}
       </span>
-      {lang !== "en" && (
-        <span className="text-[13px] font-normal text-muted">{wordEn}</span>
-      )}
     </span>
   );
   if (row)
@@ -209,24 +178,19 @@ export function BalanceTag({
   );
 }
 
-/** Gave / Got with an arrow and a word (never colour alone). */
+/** Gave / Got with an arrow and a word (never colour alone), as a small pill. */
 export function Direction({ kind }: { kind: "sale" | "payment" }) {
   const { lang } = useApp();
   const gave = kind === "sale";
   const Ico = gave ? IconGave : IconGot;
   return (
     <span
-      className={`flex w-[5.25rem] shrink-0 flex-col items-center gap-0.5 rounded-xl py-1 ${gave ? "bg-surface text-ink" : "bg-ok-soft text-ok"}`}
+      className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-2.5 py-1 text-[14px] font-bold leading-tight ${gave ? "bg-surface text-ink" : "bg-ok-soft text-ok"}`}
     >
-      <Ico width={26} height={26} />
-      <span className="text-[14px] font-bold leading-tight">
+      <Ico width={16} height={16} />
+      <span title={m("en", gave ? "gave" : "got")}>
         {m(lang, gave ? "gave" : "got")}
       </span>
-      {lang !== "en" && (
-        <span className="text-[11px] font-normal leading-none">
-          {m("en", gave ? "gave" : "got")}
-        </span>
-      )}
     </span>
   );
 }

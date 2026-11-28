@@ -59,6 +59,13 @@ WORDS: dict[str, list[str]] = {
     "kw:week": ["week"],
     "kw:this": ["this", "current"],
     "date:today": ["today", "tonight"],
+    "kw:account": ["account", "accounts", "sales", "business"],
+    # "may" is left out: it is usually the verb.
+    "month:1": ["january", "jan"], "month:2": ["february", "feb"], "month:3": ["march"],
+    "month:4": ["april", "apr"], "month:6": ["june", "jun"], "month:7": ["july", "jul"],
+    "month:8": ["august", "aug"], "month:9": ["september", "sept", "sep"],
+    "month:10": ["october", "oct"], "month:11": ["november", "nov"],
+    "month:12": ["december", "dec"],
     "date:yesterday": ["yesterday"],
     "date:tomorrow": ["tomorrow"],
     "kw:due": ["delivery", "deliver", "due", "ready", "by", "on"],

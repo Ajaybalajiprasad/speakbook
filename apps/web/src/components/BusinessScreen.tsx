@@ -151,14 +151,7 @@ export function BusinessScreen() {
           <LM k="bizItems" />
         </h2>
         {vendor.items.length === 0 && !adding && (
-          <Empty>
-            {m(lang, "noItemsYet")}
-            {lang !== "en" && (
-              <span className="block text-base text-muted">
-                {m("en", "noItemsYet")}
-              </span>
-            )}
-          </Empty>
+          <Empty>{m(lang, "noItemsYet")}</Empty>
         )}
         <ul className="flex flex-col gap-3">
           {vendor.items.map((it) =>

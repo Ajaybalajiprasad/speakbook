@@ -84,6 +84,7 @@ class Tok:
     digit: bool = False
     used: bool = False
     customer: str | None = None
+    day: dt.date | None = None  # "நவம்பர் 28", "28 Nov": a calendar date
 
 
 # --------------------------------------------------------------------------- tokens
@@ -359,6 +360,25 @@ def _has(toks: list[Tok], cat: str) -> bool:
     return any(cat in t.cats for t in toks if not t.used)
 
 
+def _mark_month_dates(toks: list[Tok], today: dt.date) -> None:
+    """ "நவம்பர் 28", "28 november": the day number becomes part of a calendar date."""
+    for i, t in enumerate(toks):
+        month = _pref(t.cats, "month:")
+        if month is None or t.used:
+            continue
+        for j in (i + 1, i - 1):
+            n = toks[j] if 0 <= j < len(toks) else None
+            if n is None or n.used or n.num is None or n.num != int(n.num):
+                continue
+            try:
+                # shortcut: always this year; a date across New Year needs the year said.
+                t.day = dt.date(today.year, int(month), int(n.num))
+            except ValueError:
+                continue
+            n.used = True
+            break
+
+
 def _content(toks: list[Tok]) -> list[Tok]:
     return [t for t in toks if not t.used and "stop" not in t.cats]
 
@@ -579,7 +599,12 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         if t.used:
             continue
         wd = _pref(t.cats, "weekday:")
-        if wd is not None:
+        if t.day is not None:
+            if t.day > today:
+                f.due_date = t.day
+            else:
+                f.date = t.day
+        elif wd is not None:
             f.due_date = _next_weekday(today, int(wd))
         elif "date:tomorrow" in t.cats:
             f.due_date = today + dt.timedelta(days=1)
@@ -744,6 +769,16 @@ def _question(
         date_from = date_to = today
     elif has("date:yesterday"):
         date_from = date_to = today - dt.timedelta(days=1)
+    history_day = False
+    day = next((t.day for t in toks if t.day is not None), None)
+    if day is not None:
+        date_from = date_to = day
+    # "innaiku kanakku": a day's book is its entries, not who owes.
+    if has("kw:account") and date_from is not None:
+        if not (has("kw:unpaid") or has("kw:unpaid_verb") or neg_paid):
+            unpaid = False
+            if not (has("kw:total") or has("kw:count") or has("kw:latest")):
+                history_day = True
 
     item = next((m for t in content if (m := _match_item(t))), None)
 
@@ -752,7 +787,8 @@ def _question(
     repeated_q = any(
         "kw:q" in a.cats and a.key == b.key for a, b in zip(content, content[1:], strict=False)
     )
-    history = has("kw:history") or (repeated_q and not unpaid)  # "yaar yaar baaki" = who owes
+    # "yaar yaar baaki" = who owes
+    history = has("kw:history") or (repeated_q and not unpaid) or history_day
     total = has("kw:total")
     count = has("kw:count") and not total
 
@@ -816,6 +852,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     _mark_units(toks, ctx.business)
     _homophone_numbers(toks)
     toks = _merge_numbers(toks)
+    _mark_month_dates(toks, ctx.today)
     # "GPay panninaanga", "cash pannitaar": a pay method with "did" is a payment verb.
     if _has(toks, "kw:cash"):
         for t in toks:
@@ -972,12 +1009,16 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         any(_has(toks, c) for c in ("kw:total", "kw:count"))
         and not any(t.num is not None and not t.used for t in toks)
     )
+    # "innaiku kanakku", "today's sales": the day's book with nothing to save is a question.
+    loose_num = any(t.num is not None for t in content)
+    book = _has(toks, "kw:account") and customer is None and not sale and not loose_num
     is_question = (
         query_cue
         or req.screen == "ask"
         or "?" in req.text
         or _has(toks, "kw:q")
         or (_has(toks, "kw:unpaid") and not sale)
+        or book
     )
     if is_question:
         return _question(toks, lex, req, customer, vehicle)
@@ -1028,6 +1069,10 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         )
 
     if not f.evidence and who is None:
+        return _unclear()
+    # A date alone ("innaiku", "nethu") names no sale: nobody, no item, no number.
+    said = f.item or f.unknown_item or f.quantity is not None or f.amount is not None or f.extra
+    if who is None and not said:
         return _unclear()
 
     item = f.item or f.unknown_item
