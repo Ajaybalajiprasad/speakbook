@@ -7,7 +7,7 @@ Gate: awaiting owner review; deployment explicitly deferred by owner this sessio
 
 ## State
 
-- Work continued on `wip/generic-business` from f252d7f. Last pre-rework fallback: b5acf33 (retained in history). Check git for current branch/head and push state.
+- Implementation commit `60d621d` is merged by fast-forward and pushed on `main` and `wip/generic-business`. Repository visibility restored to public. Current branch: main. Last pre-rework fallback: b5acf33 (retained in history).
 - Decision [0015](../decisions/0015-business-profile-presets.md) and [API contract](../api/endpoints/phase-1-api.md) implemented: business data controls items, prices, units and ordered presets; no trade branches.
 - Gemini adapter now sends `context.business`, accepts custom units and `unknown_terms`, uses `response_json_schema` without free-form maps; `extra` is `{name,value}[]` internally, converted to the API object. Id-like values preserve leading zeros.
 - Only gemini-3.8-flash is used. One retry on 503 within a shared 3-second deadline; SDK retries disabled. Other errors fall back to rules for /understand.

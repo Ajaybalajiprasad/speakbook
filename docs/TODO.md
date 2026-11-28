@@ -3,6 +3,7 @@
 This is the only active task list. [Spec issues](decisions/spec-issues.md) holds discrepancies and evidence.
 
 Submission and verification:
+- [x] Merge verified rework to main, push both branches and restore public GitHub visibility.
 - [x] Complete generic-business Gemini adapter, schema and bounded 503 retry.
 - [x] Add preset/flower regression cases and verify typed flows through the real backend.
 - [ ] Verify successful Gemini parsing and audio transcription after quota resets (current key returns 429); no AI accuracy score yet.
