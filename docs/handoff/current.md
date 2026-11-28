@@ -1,48 +1,32 @@
 # Current handoff
 
-Date: 2026-11-28 (night). Next agent: Codex. Deadline: hackathon submission 30 Nov 2026, 11:59 pm (code on GitHub public, ≤3 min YouTube demo, pitch deck PDF, optional live link).
+Date: 2026-11-28. Deadline: 30 Nov 2026, 11:59 pm (public GitHub, ≤3 min YouTube demo, pitch deck PDF).
+Track: full
+Stage: 4/5 — generic-business rework implemented and verified with rules fallback
+Gate: awaiting owner review; deployment explicitly deferred by owner this session
 
-Track: full · Stage: 4/5 built; mid-way through the "generic business model" rework · Gate: in progress (owner said go without questions).
+## State
 
-## Branches
+- Work continued on `wip/generic-business` from f252d7f. Last pre-rework fallback: b5acf33 (retained in history). Check git for current branch/head and push state.
+- Decision [0015](../decisions/0015-business-profile-presets.md) and [API contract](../api/endpoints/phase-1-api.md) implemented: business data controls items, prices, units and ordered presets; no trade branches.
+- Gemini adapter now sends `context.business`, accepts custom units and `unknown_terms`, uses `response_json_schema` without free-form maps; `extra` is `{name,value}[]` internally, converted to the API object. Id-like values preserve leading zeros.
+- Only gemini-3.8-flash is used. One retry on 503 within a shared 3-second deadline; SDK retries disabled. Other errors fall back to rules for /understand.
+- Unknown items before measured quantities now survive, including `Selvi ku marigold 2 kg`. The bank compares unknown_terms arrays exactly and reports response sources.
+- Web business screens, Dexie v2 and generic logic were inherited from the prior session; no web code changed here.
 
-- `main` (last: b5acf33): working app, rule parser for 4 hard-coded trades. Safe fallback.
-- `wip/generic-business`: everything below, NOT yet working end to end. Continue here, merge to main when the checks below pass.
+## Evidence
 
-## What the rework is (owner's correction, 2026-11-28)
+- `pnpm check`: passed (lint, format, TS and Pyright); `pnpm build:web`: passed.
+- Rules: 373/373, including 31 added preset/flower cases. [Report](../../tests/results/latest.md).
+- Live API with key: 373/373, ALL source=rules because Gemini returned 429 quota errors. [Report](../../tests/results/http.md). No successful live AI parse or AI accuracy score claimed.
+- Adapter probes with mocked responses: schema has no additionalProperties, custom units/unknown terms and identifiers convert, 503 retries once, 429/504 do not retry, deadline cancels.
+- Real browser at 390px, real API: tailor `Selvi blouse 51 52 55` saves length/chest/waist and asks shoulder; `14` merges into the same entry; bare ₹840 offers Paid/Credit; `Door 12 20 litre` offers 20/2 and saves 2 L / ₹120.
+- Created Malar Flowers via /business/new with rose ₹300/kg; `Murugan rose 2 kg` + new-customer yes saved ₹600 credit. Reopened IndexedDB and asserted all saved records. Inspected mobile/desktop; no mobile horizontal overflow.
+- /understand invalid input: HTTP 400 VALIDATION_ERROR. No real phone mic, audio transcription success, offline audio queue, v1 migration or native-language review verified.
+- Pitch evidence remains **92.5% on 40 unseen entries/payments (37/40)**, before tuning. Current bank is regression evidence, not a fresh accuracy measurement.
 
-"The base logic is itself wrong… it's for all the small businesses, not only the milk vendor." Example: a tailor says "Selvi blouse 51 52 55" meaning his own preset order. Decision [0015](../decisions/0015-business-profile-presets.md); rule in AGENTS.md "Learned rules".
+## Continue
 
-- Request context is now `context.business = { name, trade, default_item, items: [{ name, aliases[], price, unit, fields[] (ordered preset), field_aliases{alias: field} }] }` (replaces `context.items`/`trade`). Result adds `unknown_terms[]`. Contract: [phase-1-api.md](../api/endpoints/phase-1-api.md) (updated).
-- Named fields first ("waist 30"), then bare numbers fill the remaining preset fields in order. Unknown item words are saved as the spoken item (never another item) and the reply says "new item".
-- Bare number with a customer and no item/unit is money when ≥ the cheapest item price ("குமாருக்கு 840" → ask "paid or credit?"); below it, quantity of the default item ("Door 12 rendu" → 2 L).
+Use [TODO](../TODO.md) as the single work list. Verify live AI/transcription after quota resets; Android speech needs HTTPS, but owner said to skip deployment for now. Demo video and pitch deck remain owner submission tasks. Rotate the exposed key after the hackathon.
 
-## State per piece
-
-| Piece | State |
-| --- | --- |
-| Web data + logic (`apps/web/src/db`, `logic`, `api/types.ts`) | Done, typechecks. Dexie v2 with v1 upgrade (upgrade not run on real v1 data). Seeds are pure data. `logic/business.ts`: createVendor, addItem, updateItem, setBusinessName, setDefaultItem, findItem (also on `window.speakbook` in dev). |
-| UI (`components`, `i18n`, `app/business/**`) | Done, lint/typecheck pass. My business screen (`/business`), Start a new business (`/business/new`), Paid/Credit and 20-or-2 buttons, no-speech-service note, `new_item` message in 8 languages. |
-| API (`apps/api`) | PARTIAL. Contract, TRD, decision 0015, `understand/schemas.py` (business shape) and the rule parser are done; last report: full bank 342/342 on rules. NOT done: `app/ai/gemini.py` still reads `context.trade`/`context.items` → `pnpm check` fails with 2 pyright errors there. Also not done: Gemini schema fix, ~30 new preset test cases + 5th business (flower shop) in tests/, AI-path scores. |
-
-## Next steps (in order)
-
-1. Fix `apps/api/app/ai/gemini.py` for `context.business`. Gemini currently fails for a verified reason: the Pydantic `response_schema` has dict fields (`extra`) → "additionalProperties is only supported in … Enterprise mode, not Developer API". Send `extra` as a list of `{name, value}` (or use a JSON schema without additionalProperties), convert back. Model: `gemini-3.8-flash` only (owner: never older Gemini models); it sometimes returns 503 "high demand" → one quick retry, then rules. Key is in `apps/api/.env` (git-ignored; never commit or print it). The key also lists `gemini-3.5-transcribe` (for `/transcribe`) and `gemini-3.8-flash-tts`.
-2. `pnpm check`, then run `uv --directory apps/api run python ../../tests/run_parser.py` (rules) and with `--url http://127.0.0.1:8000/api/v1` (AI). Add preset + flower-shop cases to tests/ (contexts.json is migrated to the new shape).
-3. End-to-end by typing at `http://localhost:3000/?type=1`: tailor "Selvi blouse 51 52 55" → length/chest/waist saved, asks shoulder; "குமாருக்கு 840" → Paid/Credit; "Door 12 20 litre" → 20 or 2; create Malar Flowers on /business/new and say "Murugan rose 2 kg".
-4. Merge to main, push. Make the repo public again before submitting (it is private now).
-5. Owner tasks: deploy (Vercel web + Render API) for HTTPS so the mic works on Android; demo video; pitch deck; rotate the Gemini key after the hackathon (it was pasted in chat).
-
-## Run
-
-`pnpm install && uv --directory apps/api sync && pnpm dev` (web :3000, API :8000). Next allows only one `next dev` per app folder. Desktop Chromium on Linux has no speech service (the app now says so and shows a typing box); use Google Chrome or a phone over HTTPS. `?type=1` shows a typing box anywhere.
-
-## Checked vs not
-
-- Checked by typing in a browser (persona testers): milk and tailor flows on `main`, corrections (one entry, right money), bills single/all, PWA offline shell, Paid/Credit buttons (mocked API), My business editing.
-- Parser: honest held-out score before tuning on it was 92.5% on entries+payments (37/40); bank/holdout now 100% but tuned on, so not independent. Write a fresh blind set before quoting a number.
-- Never checked: real mic/speech on a phone, vibration, voices, Android install sheet, offline audio queue, Gemini path end to end, 6 non-Tamil languages by a native speaker.
-
-## Where things are
-
-Research: [chrome-android-voice](../topics/chrome-android-voice.md), [reference-apps](../topics/reference-apps.md). Tests: `tests/` (README). Decisions: [INDEX](../decisions/INDEX.md). Persona: [persona](../product/persona.md). Work list: [TODO](../TODO.md).
+Run: `pnpm dev` (web :3000, API :8000); `?type=1` enables typing. Gemini key only in ignored `apps/api/.env`; never print or commit it. Servers/browser started in this session are stopped before completion.

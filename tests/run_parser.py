@@ -112,6 +112,15 @@ def compare(expect: dict, got: dict) -> list[tuple[str, object, object]]:
             val = sub.get(tail)
             if not same(exp, val):
                 bad.append((key, exp, val))
+        elif key == "unknown_terms":
+            val = got.get(key)
+            if not (
+                isinstance(exp, list)
+                and isinstance(val, list)
+                and len(exp) == len(val)
+                and all(same(e, v) for e, v in zip(exp, val, strict=True))
+            ):
+                bad.append((key, exp, val))
         elif key == "extra":
             val = got.get("extra") or {}
             if exact_extra:
@@ -222,13 +231,21 @@ def main() -> None:
     out("| --- | --- |")
     out(f"| All cases fully correct (every `expect` field) | {pct(ok_all, len(results))} |")
     out(
-        f"| Entries and payments fully correct (pitch: 90% saved correctly) | {pct(ok_save, len(save))} |"
+        f"| Entries and payments fully correct | {pct(ok_save, len(save))} |"
     )
     out(f"| Intent correct | {pct(intent_ok, len(results))} |")
     out("")
 
     # trade x style
     trades = sorted({r["case"]["trade"] for r in results})
+    out("## Response sources")
+    out("")
+    out("| source | cases |")
+    out("| --- | --- |")
+    for source, n in sorted(collections.Counter(r["source"] for r in results).items()):
+        out(f"| {source} | {n} |")
+    out("")
+
     out("## Fully correct by trade and style")
     out("")
     out("| trade | " + " | ".join(STYLES) + " | all |")

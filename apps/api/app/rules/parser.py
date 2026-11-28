@@ -983,21 +983,37 @@ def _unknown_terms(f: Fields) -> list[str]:
 
 
 def _unknown_item_words(toks: list[Tok]) -> str | None:
-    """Unknown words in an item's place: up to three plain words right after a number or unit
-    ("two kg rose flowers 300"). Marked used so they are not notes."""
+    """Unknown item before a measured quantity or after a number/unit.
+
+    Require quantity evidence to keep ordinary customer notes as notes.
+    """
     for i, t in enumerate(toks):
         if t.used or t.cats or t.num is not None:
-            continue
-        prev = toks[i - 1] if i > 0 else None
-        if prev is None or prev.customer is not None:
-            continue  # "Door 12 delivered": the 12 is the customer's
-        if not (prev.num is not None or _pref(prev.cats, "unit:")):
             continue
         run = [t]
         for nxt in toks[i + 1 : i + 3]:
             if nxt.used or nxt.cats or nxt.num is not None:
                 break
             run.append(nxt)
+        prev = toks[i - 1] if i > 0 else None
+        after_quantity = (
+            prev is not None
+            and prev.customer is None
+            and (prev.num is not None or bool(_pref(prev.cats, "unit:")))
+        )
+        following = toks[i + len(run) : i + len(run) + 2]
+        customer_before = i - 1
+        while customer_before >= 0 and "stop" in toks[customer_before].cats:
+            customer_before -= 1
+        before_quantity = (
+            customer_before >= 0
+            and toks[customer_before].customer is not None
+            and len(following) == 2
+            and following[0].num is not None
+            and bool(_pref(following[1].cats, "unit:"))
+        )
+        if not (after_quantity or before_quantity):
+            continue
         for r in run:
             r.used = True
         return " ".join(r.raw for r in run).lower()

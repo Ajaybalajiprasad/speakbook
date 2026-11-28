@@ -28,3 +28,5 @@ Setup: `pnpm install` and `uv --directory apps/api sync`. `pnpm dev` runs both a
 - The user-tester agent cannot read repo files: copy the persona into its output folder.
 - A bare number with a customer and no item or unit is money, never quantity; unusual-value checks compare like with like and offer only a plausible mishearing (×10, ÷10), never the customer's median.
 - Logic is general for any small business: items, prices, units and ordered field presets are vendor data; no per-trade special cases in parser or checks.
+
+- Keep id-like fields as strings through AI conversion, including all-digit identifiers with leading zeros.

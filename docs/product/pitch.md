@@ -90,3 +90,7 @@ In a noisy shop, in a strong accent or a mixed-language sentence, the app may he
 So every entry is read back aloud, unusual values get a "Did you say 34 or 36?", and a one-word "undo" fixes any slip. But real-shop accuracy is unproven, and the pilot must test it first.
 
 SpeakBook doesn't ask small vendors to write more. It makes their word count.
+
+## Measured prototype result (2026-11-28)
+
+For the submission, quote **92.5% on 40 unseen entries and payments (37/40)**, measured on the rule parser before tuning on the holdout ([evidence](../../tests/results/holdout.md)). This measures sentence parsing, not microphone recognition or field use in real shops. Later regression scores include tuning and must not replace this number. The 90% figures in the original drafts above are pilot targets.

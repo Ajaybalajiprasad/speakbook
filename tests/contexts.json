@@ -409,5 +409,102 @@
         }
       ]
     }
+  },
+  "tailor_reordered": {
+    "today": "2026-11-28",
+    "customers": [
+      "Selvi",
+      "Meena",
+      "Lakshmi",
+      "Priya",
+      "Ramesh"
+    ],
+    "business": {
+      "name": "Sri Tailors",
+      "trade": "tailor",
+      "default_item": null,
+      "items": [
+        {
+          "name": "blouse",
+          "aliases": [
+            "ravikkai",
+            "ரவிக்கை"
+          ],
+          "price": 400,
+          "unit": null,
+          "fields": [
+            "waist",
+            "length",
+            "chest",
+            "shoulder",
+            "sleeve"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "maarbu": "chest",
+            "மார்பு": "chest",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "tholpattai": "shoulder",
+            "thol": "shoulder",
+            "தோள்": "shoulder",
+            "kai": "sleeve",
+            "கை": "sleeve"
+          }
+        },
+        {
+          "name": "chudidar",
+          "aliases": [
+            "churidar",
+            "சுடிதார்"
+          ],
+          "price": 600,
+          "unit": null,
+          "fields": [
+            "length",
+            "chest",
+            "waist",
+            "hip",
+            "sleeve"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "maarbu": "chest",
+            "மார்பு": "chest",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "kai": "sleeve",
+            "கை": "sleeve",
+            "hip": "hip"
+          }
+        },
+        {
+          "name": "pant",
+          "aliases": [
+            "pants",
+            "பேண்ட்"
+          ],
+          "price": 350,
+          "unit": null,
+          "fields": [
+            "waist",
+            "length",
+            "hip"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "hip": "hip"
+          }
+        }
+      ]
+    }
   }
 }

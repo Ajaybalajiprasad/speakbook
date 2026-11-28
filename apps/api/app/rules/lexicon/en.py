@@ -115,6 +115,6 @@ WORDS: dict[str, list[str]] = {
         "do", "does", "in", "at", "with", "please", "him", "her", "he", "she", "they", "it",
         "me", "my", "us", "give", "gave him", "take", "took", "bought", "buy", "sold", "add",
         "put", "write", "entry", "then", "now", "sir", "madam", "one more", "more", "also",
-        "it's", "s", "date", "from", "till", "until", "are", "be",
+        "delivered", "it's", "s", "date", "from", "till", "until", "are", "be",
     ],
 }  # fmt: skip

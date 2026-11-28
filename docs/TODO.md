@@ -2,14 +2,17 @@
 
 This is the only active task list. [Spec issues](decisions/spec-issues.md) holds discrepancies and evidence.
 
-Owner:
-- [ ] Try on an Android phone (needs HTTPS: deploy web to Vercel and API to Render, or a tunnel); check real mic, spoken replies, vibration, offline queue.
-- [ ] Optional: free Gemini key in `apps/api/.env`, then check the key path (build-order backend item 4).
-- [ ] Demo video (3 min max), pitch deck PDF, submission by 30 Nov 2026 11:59 pm.
+Submission and verification:
+- [x] Complete generic-business Gemini adapter, schema and bounded 503 retry.
+- [x] Add preset/flower regression cases and verify typed flows through the real backend.
+- [ ] Verify successful Gemini parsing and audio transcription after quota resets (current key returns 429); no AI accuracy score yet.
+- [ ] Try on an Android phone over HTTPS: real mic, spoken replies, vibration, install sheet and offline queue. Deployment deferred by owner this session.
+- [ ] Verify Dexie v1 migration with real existing records.
+- [ ] Demo video (3 min max), pitch deck PDF, submission by 30 Nov 2026 11:59 pm. Quote 92.5% on 40 unseen entries/payments (37/40), not the tuned regression score.
+- [ ] Rotate Gemini key after the hackathon; keep it only in ignored apps/api/.env or host environment.
 
 Small UI follow-ups:
 - [ ] Spoken reply could mention a price taken from the price list.
 - [ ] Delivery date on customer history.
-- [ ] Bill item list on `/bills`.
+- [ ] Bill item list on /bills.
 - [ ] Units on measurement columns.
-- [ ] Update `apps/api/AGENTS.md` (repositories, `shared/auth`) now the API is built.
