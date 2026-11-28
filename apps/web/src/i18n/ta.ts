@@ -1,0 +1,139 @@
+import { daysBetween, weekday } from "@/db/dates";
+import { en } from "./en";
+import type { Msg, OptionLabel, Strings } from "./types";
+
+const DAYS = ["ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"];
+const MONTHS = [
+  "ஜனவரி",
+  "பிப்ரவரி",
+  "மார்ச்",
+  "ஏப்ரல்",
+  "மே",
+  "ஜூன்",
+  "ஜூலை",
+  "ஆகஸ்ட்",
+  "செப்டம்பர்",
+  "அக்டோபர்",
+  "நவம்பர்",
+  "டிசம்பர்",
+];
+const UNITS: Record<string, string> = {
+  L: "லிட்டர்",
+  kg: "கிலோ",
+  cup: "கப்",
+  pc: "",
+};
+const FIELDS: Record<string, string> = {
+  chest: "மார்பு",
+  waist: "இடுப்பு",
+  shoulder: "தோள்",
+  hip: "இடுப்புச் சுற்று",
+  length: "நீளம்",
+  vehicle_number: "வண்டி எண்",
+  work: "வேலை",
+};
+
+const field = (f: string) => FIELDS[f] ?? f.replaceAll("_", " ");
+const qty = (n: number, unit: string | null) =>
+  `${n}${unit && UNITS[unit] ? ` ${UNITS[unit]}` : ""}`;
+const monthDay = (iso: string) =>
+  `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+const when = (iso: string, today: string) => {
+  const d = daysBetween(today, iso);
+  return d > 0 && d <= 7 ? DAYS[weekday(iso)] : monthDay(iso);
+};
+const option = (o: OptionLabel) => (o.place ? `${o.place} ${o.name}` : o.name);
+
+function render(m: Msg): string {
+  switch (m.k) {
+    case "didnt_catch":
+      return "சரியாகக் கேட்கவில்லை, மீண்டும் சொல்லுங்கள்.";
+    case "saved_qty":
+      return `${m.customer}, ${qty(m.qty, m.unit)}, சேமிக்கப்பட்டது.`;
+    case "saved_order":
+      return m.due
+        ? `${m.customer} ${m.item} சேமிக்கப்பட்டது, டெலிவரி ${when(m.due, m.today)}.`
+        : `${m.customer} ${m.item} சேமிக்கப்பட்டது.`;
+    case "saved_money":
+      return m.paid
+        ? `${m.customer}, ${m.amount} ரூபாய் ரொக்கம், சேமிக்கப்பட்டது.`
+        : `${m.customer}, ${m.amount} ரூபாய் கடன். மொத்த பாக்கி ${m.balance}.`;
+    case "missing_field":
+      return `${field(m.field)} அளவு இல்லை, சொல்லுங்கள்?`;
+    case "field_added":
+      return `${field(m.field)} ${m.value} சேர்க்கப்பட்டது.`;
+    case "paid":
+      if (m.balance === 0)
+        return `${m.customer} ${m.amount} ரூபாய் கட்டினார். பாக்கி பூஜ்யம்.`;
+      if (m.balance < 0)
+        return `${m.customer} ${m.amount} ரூபாய் கட்டினார். முன்பணம் ${-m.balance}.`;
+      return `${m.customer} ${m.amount} ரூபாய் கட்டினார். பாக்கி ${m.balance}.`;
+    case "ask_customer":
+      return "எந்த வாடிக்கையாளர்?";
+    case "ask_amount":
+      return "எவ்வளவு?";
+    case "ask_unusual":
+      return m.alt == null
+        ? `${m.value} என்று சொன்னீர்களா?`
+        : `${m.value} சொன்னீர்களா, ${m.alt} சொன்னீர்களா?`;
+    case "ask_similar":
+      return `${m.options.map(option).join(", அல்லது ")}?`;
+    case "ask_new_customer":
+      return `புதிய வாடிக்கையாளர் ${m.name}, சேமிக்கவா?`;
+    case "not_saved":
+      return "சரி, சேமிக்கவில்லை.";
+    case "changed_qty":
+      return `மாற்றப்பட்டது. ${m.customer}, ${qty(m.qty, m.unit)}.`;
+    case "changed_money":
+      return `மாற்றப்பட்டது. ${m.customer}, ${m.amount} ரூபாய்.`;
+    case "removed":
+      return `${m.customer} பதிவு நீக்கப்பட்டது.`;
+    case "nothing_to_undo":
+      return "நீக்க எதுவும் இல்லை.";
+    case "no_records":
+      return "அதற்கு பதிவுகள் எதுவும் இல்லை.";
+    case "unpaid_list": {
+      const [first, ...rest] = m.rows.slice(0, 3);
+      const parts = [`${m.count} பேர்.`];
+      if (first) parts.push(`${first.name}, ${first.amount} ரூபாய்.`);
+      for (const r of rest) parts.push(`${r.name}, ${r.amount}.`);
+      return parts.join(" ");
+    }
+    case "latest":
+      return `${monthDay(m.date)}. ${m.what}, ${m.amount} ரூபாய்.`;
+    case "history":
+      return `${m.count} பதிவுகள்.`;
+    case "total":
+      return `மொத்தம் ${m.amount} ரூபாய்.`;
+    case "count":
+      return `${m.count} பதிவுகள்.`;
+    case "bills_ready":
+      return `${m.count} வாடிக்கையாளர்களுக்கு பில் தயார். WhatsApp திறக்கிறது.`;
+    case "greeting":
+      return "வணக்கம்! அழுத்திப் பேசுங்கள்.";
+  }
+}
+
+export const ta: Strings = {
+  render,
+  labels: {
+    ...en.labels,
+    languageName: "தமிழ்",
+    chooseLanguage: "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்",
+    pressAndSpeak: "அழுத்திப் பேசுங்கள்",
+    todaysSales: "இன்றைய விற்பனை",
+    pendingCredit: "நிலுவைக் கடன்",
+    lastEntries: "சமீபத்திய பதிவுகள்",
+    noEntries: "இன்னும் பதிவுகள் இல்லை",
+  },
+  bill: ({ vendor, customer, lines, total }) =>
+    [
+      `${vendor} - ${customer} பில்`,
+      ...lines.map((l) =>
+        l.kind === "payment"
+          ? `${monthDay(l.date)}: கட்டியது ரூ ${l.amount}`
+          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ரூ ${l.amount}${l.paid ? " (ரொக்கம்)" : ""}`,
+      ),
+      `மொத்த பாக்கி: ரூ ${total}`,
+    ].join("\n"),
+};
