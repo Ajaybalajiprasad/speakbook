@@ -69,6 +69,7 @@ Phases are in build order; each depends only on earlier ones. Brief references: 
 | Indian locale (W accents) | Speech uses the Indian locale of the chosen language (ta-IN, te-IN, kn-IN, ml-IN, bn-IN, mr-IN, gu-IN, en-IN); never US English; falls back to en-IN. |
 | Demo vendors (T) | Three vendors (milk, tailor, mechanic), each with 5 customers and 2 weeks of entries. Switchable in Settings; one active at a time; switching changes all data shown. |
 | Customers and entries store (T) | Each entry is a free-form record (customer, item, quantity, unit, amount, date, due date, notes, plus trade-specific fields). Each customer holds a running balance. |
+| Item prices | Each vendor has a price per item (milk per litre, tea per cup, blouse stitching). When no amount is spoken, amount = quantity × price, so "two teas" becomes 30 rupees and today's sales can be totalled. Demo vendors come with prices. |
 | Settings screen (T) | App language, bill language, active demo vendor. |
 | Screens shell (T) | Navigation between Home, Customers, Ask, Settings. |
 
@@ -98,7 +99,7 @@ Phases are in build order; each depends only on earlier ones. Brief references: 
 | --- | --- |
 | Credit entry (V4) | "Kumar, two teas, credit" adds the amount to Kumar's balance; replies "Kumar, 30 rupees credit. Total due 180." |
 | Payment (V5) | "Kumar paid 180" reduces the balance; replies "Kumar paid 180 rupees. Balance zero." Balance turns green at zero. |
-| Running balance (T) | Each customer's balance is always the sum of credits minus payments; correction and undo update it. |
+| Running balance (T) | Each customer's balance is always the sum of credits minus payments; correction and undo update it. Every entry with an amount counts as credit (milk is billed monthly, tailoring on delivery) unless the vendor says it was paid now ("cash", "paid"). |
 | Pending credit total (V1) | Home shows the total pending credit across customers. |
 | Customers screen (T) | List with balances. Shows the vendor's 4 most-used extra fields as columns (tailor sees measurements, milk vendor sees litres). Columns follow usage, not setup. |
 | Customer history (T) | Tapping a customer shows the full entry history, newest first, with the balance. |
