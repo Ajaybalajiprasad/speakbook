@@ -9,6 +9,7 @@ import {
   Noto_Sans_Telugu,
 } from "next/font/google";
 import { AppProvider } from "@/components/AppProvider";
+import { RegisterServiceWorker } from "@/components/pwa";
 import "./globals.css";
 
 // One Noto Sans per Indic script so every language renders on any device.
@@ -70,11 +71,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`h-full ${ta.variable} ${te.variable} ${kn.variable} ${ml.variable} ${bn.variable} ${dv.variable} ${gu.variable}`}
     >
       <body className="min-h-dvh">
         <AppProvider>{children}</AppProvider>
+        <RegisterServiceWorker />
       </body>
     </html>
   );
