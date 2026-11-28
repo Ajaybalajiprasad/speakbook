@@ -50,7 +50,7 @@ apps/web/src/
   logic/               apply.ts (parsed result -> record), match.ts (customers), checks.ts (unusual, missing),
                        answer.ts (filter -> records), bills.ts, waLink.ts
   i18n/                labels and reply/answer/bill templates per language (ta te kn ml bn mr gu en)
-  components/          MicButton, ResultCard, EntryList, PendingBadge, ChoiceSheet, ...
+  components/          MicButton, SavedCard, EntryList, PendingBadge, ChoiceSheet, ...
 apps/api/app/
   main.py              app, CORS, error handlers, routers
   core/config.py       settings (env vars below)
@@ -247,7 +247,7 @@ None on the server. In the web: on the `online` event (and on app open while onl
   3. Match customer by name/alias (case-insensitive, prefix and edit distance ≤ 1): two matches -> choice question with tap sheet; none -> "New customer X, save?" and create only on `yes`.
   4. Resolve the item from business data; ask for a missing item or a missing measured quantity instead of assuming it. Fill amount = quantity × price only in the item's priced unit; if units differ, ask the amount. Low confidence (<0.7) requires read-back confirmation before writing; unresolved overflow values require a named clarification. Corrections with unresolved fragments are rejected without changing records.
   5. Unusual check: quantity or a numeric `extra` outside 0.5×-3× of that customer's median for the same field and item (and unit for quantities) (min 3 past values; else trade bounds from seed) -> "Did you say 20 or 2?" before saving.
-  6. Save in one Dexie transaction (entry + balance), speak the reply template, vibrate once, show ResultCard with ✓ (dismiss) and ✗ (undo).
+  6. Save in one Dexie transaction (entry + balance), speak the reply template, vibrate once, show SavedCard (heard text, saved rows) with ✓ OK (dismiss), Edit (hint to say the fix) and ✗ Remove (undo).
   7. After saving, ask for each missing field in `required_fields ?? fields`, in preset order; the answer merges into the same entry. `fields` remains the positional parsing order; [] requires none. Existing profiles keep all fields required until edited; fresh blouse demos require chest, waist and shoulder ([0019](../decisions/0019-required-fields.md)).
   - Ordinary entries always add (0017); no time-based overwrite. `correction` edits the last entry or the uniquely selected customer's entry; `undo` deletes it; both update the balance and speak. Unknown/ambiguous customer targets never fall back to another customer. Follow-up edits and corrections run unusual-value checks before writing.
   - `question` -> run `filter` (including optional sale/payment kind) -> answer template + list; zero rows -> "No records found for that."

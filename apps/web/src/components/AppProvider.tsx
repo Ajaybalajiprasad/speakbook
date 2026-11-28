@@ -68,8 +68,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [settings, lang],
   );
 
-  // Onboarding pages need the seeded data but not the app context or nav.
-  if (loaded && onboarding && !lang) return children;
+  // Onboarding shows at once while the seed runs; steps that write vendors await ensureSeeded().
+  if (onboarding && !lang) return children;
   if (!loaded || !value)
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">

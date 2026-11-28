@@ -5,16 +5,21 @@ import Link from "next/link";
 import { db } from "@/db/db";
 import { entriesOfCustomer } from "@/db/queries";
 import { todayIso } from "@/db/dates";
-import { REMIND_TEXT } from "@/i18n/more";
+import { m, REMIND_TEXT } from "@/i18n/more";
 import { buildBills } from "@/logic/bills";
 import { waLink } from "@/logic/waLink";
 import { PhoneAdd } from "./PhoneAdd";
 import { useApp } from "./AppProvider";
-import { IconBack, IconBell, IconBill, IconPhone } from "./icons";
 import {
-  BalanceTag,
-  Direction,
-  LM,
+  IconBell,
+  IconBill,
+  IconCheck,
+  IconGave,
+  IconGot,
+  IconPhone,
+} from "./icons";
+import { PageHeader } from "./PageHeader";
+import {
   rupees,
   Empty,
   L,
@@ -58,21 +63,26 @@ export function CustomerDetail({ id }: { id: string }) {
     return { customer, entries, billLink: bill?.link ?? null, remind };
   }, [id, vendorId, settings.billLanguage]);
 
+  const c = data?.customer;
+  const owes = (c?.balance ?? 0) > 0;
+  const clear = c?.balance === 0;
+
   return (
     <main className="flex flex-col gap-4">
-      <Link href="/customers" className="btn btn-outline self-start">
-        <IconBack />
-        <L k="navCustomers" className="items-start" small />
-      </Link>
+      <PageHeader
+        back={{ href: "/customers", label: t.navCustomers }}
+        title={c?.name ?? ""}
+        sub={c?.phone ? `+${c.phone}` : undefined}
+      />
 
       {!data && (
         <>
-          <div className="skeleton h-28 rounded-2xl" />
+          <div className="skeleton h-28 rounded-3xl" />
           <Skeleton rows={4} />
         </>
       )}
 
-      {data && !data.customer && (
+      {data && !c && (
         <Empty>
           <L k="notFound" className="items-center" />
           <Link href="/customers" className="btn btn-solid mt-4">
@@ -81,40 +91,47 @@ export function CustomerDetail({ id }: { id: string }) {
         </Empty>
       )}
 
-      {data?.customer && (
+      {c && data && (
         <>
-          <section className="rounded-2xl bg-surface p-4">
-            <h1 className="break-words text-3xl font-extrabold">
-              {data.customer.name}
-            </h1>
-            <div className="mt-2">
-              <BalanceTag
-                n={data.customer.balance}
-                align="start"
-                size="text-5xl"
+          <section
+            className={`flex items-center justify-between gap-3 rounded-3xl px-5 py-4 ${clear ? "bg-ok-soft" : owes ? "bg-owed-soft" : "bg-lav"}`}
+          >
+            <span
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[16px] font-bold ${owes ? "text-owed" : "text-ok"}`}
+            >
+              {clear ? (
+                <IconCheck width={20} height={20} />
+              ) : owes ? (
+                <IconGave width={18} height={18} />
+              ) : (
+                <IconGot width={18} height={18} />
+              )}
+              {m(lang, clear ? "allClear" : owes ? "owesYou" : "youOwe")}
+            </span>
+            {!clear && (
+              <Money
+                n={Math.abs(c.balance)}
+                className={`text-[2rem] font-extrabold leading-none tabular-nums ${owes ? "text-owed" : "text-ok"}`}
               />
-            </div>
+            )}
           </section>
 
-          <div className="btn-grid grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2">
             {data.billLink && (
               <a
                 href={data.billLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-ok btn-act"
+                className="act"
               >
-                <IconBill />
-                <LM k="billAction" className="items-center" small inverse />
+                <IconBill width={24} height={24} />
+                {m(lang, "billAction")}
               </a>
             )}
-            {data.customer.phone && (
-              <a
-                href={`tel:+${data.customer.phone.replace(/\D/g, "")}`}
-                className="btn btn-outline btn-act"
-              >
-                <IconPhone />
-                <LM k="call" className="items-center" small />
+            {c.phone && (
+              <a href={`tel:+${c.phone.replace(/\D/g, "")}`} className="act">
+                <IconPhone width={24} height={24} />
+                {m(lang, "call")}
               </a>
             )}
             {data.remind && (
@@ -122,18 +139,16 @@ export function CustomerDetail({ id }: { id: string }) {
                 href={data.remind}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-ok btn-act"
+                className="act"
               >
-                <IconBell />
-                <LM k="remind" className="items-center" small inverse />
+                <IconBell width={24} height={24} />
+                {m(lang, "remind")}
               </a>
             )}
-            {!data.customer.phone && <PhoneAdd customerId={id} />}
+            {!c.phone && <PhoneAdd customerId={id} />}
           </div>
 
-          <h2 className="text-2xl font-extrabold">
-            <L k="history" />
-          </h2>
+          <h2 className="px-1 text-[17px] font-extrabold">{t.history}</h2>
           {!data.entries.length && (
             <Empty>
               <L k="noEntries" className="items-center" />
@@ -141,42 +156,62 @@ export function CustomerDetail({ id }: { id: string }) {
           )}
           {data.entries.length > 0 && (
             <ul className="card divide-y divide-line overflow-hidden">
-              {data.entries.map((e) => (
-                <li key={e.id} className="flex items-start gap-3 px-3 py-3">
-                  <Direction kind={e.kind} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xl font-bold">
-                      {e.kind === "payment" ? (
-                        t.paidLabel
+              {data.entries.map((e) => {
+                const sale = e.kind === "sale";
+                const extra = Object.entries(e.extra);
+                return (
+                  <li key={e.id} className="flex items-start gap-3 px-4 py-3">
+                    <span
+                      className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${sale ? "bg-surface text-ink" : "bg-ok-soft text-ok"}`}
+                      title={m("en", sale ? "gave" : "got")}
+                    >
+                      {sale ? (
+                        <IconGave width={16} height={16} />
                       ) : (
-                        <>
-                          <Item name={e.item} /> {qtyText(e.quantity, e.unit)}
-                        </>
+                        <IconGot width={16} height={16} />
                       )}
-                    </p>
-                    <p className="text-lg text-muted">
-                      {shortDate(e.date, lang)}
-                      {e.kind === "sale" && ` · ${e.paid ? t.cash : t.credit}`}
-                    </p>
-                    {Object.keys(e.extra).length > 0 && (
-                      <p className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xl">
-                        {Object.entries(e.extra).map(([k, v]) => (
-                          <span key={k} className="min-w-0">
-                            <span className="mr-2 text-base text-muted">
-                              {t.fields[k] ?? k.replaceAll("_", " ")}
-                            </span>
-                            <span className="font-bold">{v}</span>
-                          </span>
-                        ))}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[16px] font-bold leading-snug">
+                        {sale ? (
+                          <>
+                            <Item name={e.item} /> {qtyText(e.quantity, e.unit)}
+                          </>
+                        ) : (
+                          t.paidLabel
+                        )}
                       </p>
-                    )}
-                  </div>
-                  <Money
-                    n={e.amount}
-                    className={`text-2xl font-extrabold ${e.kind === "payment" ? "text-ok" : ""}`}
-                  />
-                </li>
-              ))}
+                      <p className="text-[14px] leading-snug text-muted">
+                        {shortDate(e.date, lang)}
+                        {sale && (
+                          <span
+                            className={`font-bold ${e.paid ? "text-ok" : "text-owed"}`}
+                          >
+                            {" · "}
+                            {e.paid ? t.cash : t.credit}
+                          </span>
+                        )}
+                      </p>
+                      {extra.length > 0 && (
+                        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[14px]">
+                          {extra.map(([k, v]) => (
+                            <span key={k}>
+                              <span className="text-muted">
+                                {t.fields[k] ?? k.replaceAll("_", " ")}
+                              </span>{" "}
+                              <span className="font-bold">{v}</span>
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                    <Money
+                      n={e.amount}
+                      className={`shrink-0 text-[17px] font-extrabold tabular-nums ${sale ? "" : "text-ok"}`}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>

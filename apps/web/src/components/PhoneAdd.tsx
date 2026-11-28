@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { setCustomerPhone } from "@/db/customers";
+import { m } from "@/i18n/more";
+import { useApp } from "./AppProvider";
 import { IconPhone } from "./icons";
 import { LM } from "./ui";
 
@@ -14,6 +16,7 @@ interface ContactsApi {
 
 /** Add a phone: the Contact Picker where the browser has it, otherwise a number box. */
 export function PhoneAdd({ customerId }: { customerId: string }) {
+  const { lang } = useApp();
   const [typing, setTyping] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +43,7 @@ export function PhoneAdd({ customerId }: { customerId: string }) {
   if (!picker && typing)
     return (
       <form
-        className="col-span-2 flex gap-3"
+        className="col-span-full flex gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -52,7 +55,7 @@ export function PhoneAdd({ customerId }: { customerId: string }) {
           type="tel"
           inputMode="tel"
           autoComplete="off"
-          className="min-h-14 min-w-0 flex-1 rounded-xl border-2 border-ink px-3 text-lg"
+          className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-bg px-4 text-lg focus:border-action"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="+91"
@@ -71,12 +74,12 @@ export function PhoneAdd({ customerId }: { customerId: string }) {
   return (
     <button
       type="button"
-      className="btn btn-outline btn-act"
+      className="act"
       disabled={busy}
       onClick={picker ? pick : () => setTyping(true)}
     >
       <IconPhone />
-      <LM k="addPhone" className="items-center" small />
+      {m(lang, "addPhone")}
     </button>
   );
 }

@@ -8,7 +8,7 @@ import { IconDown, IconUp } from "../icons";
 import { LM } from "../ui";
 
 export const INPUT =
-  "min-h-14 w-full min-w-0 rounded-xl border-2 border-ink bg-bg px-3 text-lg";
+  "min-h-14 w-full min-w-0 rounded-2xl border border-line bg-bg px-4 text-lg focus:border-action";
 
 const UNITS = ["L", "kg", "pc"] as const;
 type UnitMode = (typeof UNITS)[number] | "none" | "other";
@@ -156,7 +156,7 @@ export function ItemForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <label className="flex flex-col gap-1.5 text-lg font-bold">
+      <label className="flex flex-col gap-1.5 text-[15px] font-bold">
         <LM k="itemName" />
         <input
           className={INPUT}
@@ -171,7 +171,7 @@ export function ItemForm({
         )}
       </label>
 
-      <label className="flex flex-col gap-1.5 text-lg font-bold">
+      <label className="flex flex-col gap-1.5 text-[15px] font-bold">
         <LM k="priceRs" />
         <input
           className={INPUT}
@@ -183,7 +183,7 @@ export function ItemForm({
       </label>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1.5 text-lg font-bold">
+        <legend className="mb-1.5 text-[15px] font-bold">
           <LM k="unitLabel" />
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -211,7 +211,7 @@ export function ItemForm({
         )}
       </fieldset>
 
-      <label className="flex flex-col gap-1.5 text-lg font-bold">
+      <label className="flex flex-col gap-1.5 text-[15px] font-bold">
         <LM k="otherNames" />
         <input
           className={INPUT}
@@ -222,7 +222,7 @@ export function ItemForm({
       </label>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-xl font-extrabold">
+        <h3 className="text-[16px] font-extrabold">
           <LM k="fieldsTitle" />
         </h3>
         <p className="text-base text-muted">{m(lang, "fieldsHint")}</p>

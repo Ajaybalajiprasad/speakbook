@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { db } from "@/db/db";
 import { addItem, setBusinessName, updateItem } from "@/logic/business";
 import { m } from "@/i18n/more";
 import { useApp } from "./AppProvider";
+import { PageHeader } from "./PageHeader";
 import {
   emptyDraft,
   fromDraft,
@@ -16,8 +16,8 @@ import {
   type ItemDraft,
   toDraft,
 } from "./business/ItemForm";
-import { IconBack, IconChevron } from "./icons";
-import { Empty, Item, L, LM, rupees, Skeleton } from "./ui";
+import { IconChevron } from "./icons";
+import { Empty, Item, LM, rupees, Skeleton } from "./ui";
 
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -91,7 +91,7 @@ function Editor({
 
 /** "My business": shop name and the list of items, edited in place. */
 export function BusinessScreen() {
-  const { vendorId, lang } = useApp();
+  const { vendorId, lang, t } = useApp();
   const vendor = useLiveQuery(() => db.vendors.get(vendorId), [vendorId]);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -108,22 +108,14 @@ export function BusinessScreen() {
   const rename = shown.trim() !== "" && shown.trim() !== vendor.name;
 
   return (
-    <main className="flex flex-col gap-6">
-      <div>
-        <Link
-          href="/settings"
-          className="mb-2 inline-flex min-h-11 items-center gap-1 text-lg font-bold text-action"
-        >
-          <IconBack width={20} height={20} />
-          <L k="navSettings" />
-        </Link>
-        <h1 className="text-3xl font-extrabold">
-          <LM k="myBusiness" />
-        </h1>
-      </div>
+    <main className="flex flex-col gap-5">
+      <PageHeader
+        back={{ href: "/settings", label: t.navSettings }}
+        title={m(lang, "myBusiness")}
+      />
 
       <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1.5 text-lg font-bold">
+        <label className="flex flex-col gap-1.5 text-[15px] font-bold">
           <LM k="shopName" />
           <input
             className={INPUT}
@@ -147,13 +139,13 @@ export function BusinessScreen() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-2xl font-extrabold">
+        <h2 className="px-1 text-[15px] font-extrabold text-muted">
           <LM k="bizItems" />
         </h2>
         {vendor.items.length === 0 && !adding && (
           <Empty>{m(lang, "noItemsYet")}</Empty>
         )}
-        <ul className="flex flex-col gap-3">
+        <ul className="card divide-y divide-line overflow-hidden">
           {vendor.items.map((it) =>
             open === it.name ? (
               <Editor
@@ -167,17 +159,17 @@ export function BusinessScreen() {
               <li key={it.name}>
                 <button
                   type="button"
-                  className="btn btn-outline min-h-20 w-full justify-between gap-3"
+                  className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left"
                   onClick={() => {
                     setAdding(false);
                     setOpen(it.name);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 flex-col items-start text-left leading-tight">
-                    <span className="break-words text-xl">
+                    <span className="break-words text-[16px] font-bold">
                       <Item name={it.name} />
                     </span>
-                    <span className="text-base font-normal text-muted">
+                    <span className="text-[14px] text-muted">
                       {it.price == null
                         ? m(lang, "noPrice")
                         : `${rupees(it.price)}${it.unit ? ` / ${it.unit}` : ""}`}
@@ -185,7 +177,11 @@ export function BusinessScreen() {
                         ` · ${it.fields.length} ${m(lang, "detailsWord")}`}
                     </span>
                   </span>
-                  <IconChevron className="shrink-0" />
+                  <IconChevron
+                    width={18}
+                    height={18}
+                    className="shrink-0 text-muted"
+                  />
                 </button>
               </li>
             ),

@@ -172,7 +172,7 @@ export function MicDock({
         </div>
         <p className="mt-2 text-center" aria-live="polite">
           <span
-            className={`block text-2xl font-extrabold ${state === "asking" ? "text-[#9a3412]" : "text-ink"}`}
+            className={`block text-[1.4rem] font-extrabold leading-tight ${state === "asking" ? "text-[#9a3412]" : "text-ink"}`}
           >
             {t[label]}
           </span>

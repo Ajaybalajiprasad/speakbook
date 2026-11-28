@@ -4,9 +4,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { todayIso } from "@/db/dates";
 import { db } from "@/db/db";
+import { demoVendorFor } from "@/db/seed";
+import { setActiveVendor } from "@/db/settings";
 import {
   latestEntries,
   pendingCredit,
@@ -14,36 +16,27 @@ import {
   todaysSales,
 } from "@/db/queries";
 import { say } from "@/i18n";
-import { m } from "@/i18n/more";
+import { m, type MoreKey } from "@/i18n/more";
 import { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useTypedBox } from "@/logic/useTypedBox";
 import { initVoices, speak, speaking, speechLang } from "@/voice/speak";
 import { useApp } from "./AppProvider";
 import { EntryList, type RecentEntry } from "./EntryList";
-import {
-  IconAsk,
-  IconChevron,
-  IconClock,
-  IconPay,
-  IconPlusBox,
-  IconUndo,
-} from "./icons";
+import { IconChevron, IconClock } from "./icons";
 import { Wordmark } from "./IntroScreen";
-import { TradeArt } from "./TradeArt";
+import { artFor, TradeArt } from "./TradeArt";
 import { LangToggle } from "./LangToggle";
 import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
 import { PendingBadge } from "./PendingBadge";
-import { ResultCard } from "./ResultCard";
+import { SavedCard } from "./SavedCard";
 import { AnswerList } from "./EntryList";
 import { Empty, L, Money, Skeleton } from "./ui";
-import { markBillsRequested } from "./billsFlag";
 import { TypedBox, VoicePanel } from "./VoicePanel";
 
-/** Home: today's numbers, the result of the last thing said, last entries, and the mic. */
+/** Home: greeting, today's numbers, the mic with a trade example, four shortcuts, last entries. */
 export function HomeScreen() {
   const { lang, vendorId, t, en } = useApp();
-  const [tip, setTip] = useState<"hintEntry" | "hintPayment" | null>(null);
   const router = useRouter();
   const typed = useTypedBox();
   const today = todayIso();
@@ -84,10 +77,8 @@ export function HomeScreen() {
   // "Send bills": go to the bills page, which builds the rows from the records.
   const bills = turn.view.bills;
   useEffect(() => {
-    if (!bills) return;
-    markBillsRequested(vendorId);
-    router.push("/bills");
-  }, [bills, vendorId, router]);
+    if (bills) router.push("/bills");
+  }, [bills, router]);
 
   // Greeting on open; if the browser blocks speech before a tap, play on first touch.
   useEffect(() => {
@@ -110,25 +101,37 @@ export function HomeScreen() {
     };
   }, [lang]);
 
-  const sl = speechLang(lang);
-  const hint = (k: "hintEntry" | "hintPayment") => {
-    setTip(k);
-    speak(m(sl, k), sl);
-  };
-  const actions = [
+  const tiles = [
     {
-      key: "newEntry",
-      Icon: IconPlusBox,
-      onClick: () => hint("hintEntry"),
+      href: "/sales",
+      src: "entries",
+      label: m(lang, "navEntries"),
+      sub: m("en", "navEntries"),
+      bg: "bg-lav",
     },
     {
-      key: "paymentEntry",
-      Icon: IconPay,
-      onClick: () => hint("hintPayment"),
+      href: "/customers",
+      src: "customers",
+      label: t.navCustomers,
+      sub: en.navCustomers,
+      bg: "bg-peach",
     },
-    { key: "askQ", Icon: IconAsk, onClick: () => router.push("/ask") },
-    { key: "undoAct", Icon: IconUndo, onClick: () => turn.submitText("undo") },
-  ] as const;
+    {
+      href: "/bills",
+      src: "bill",
+      label: t.bills,
+      sub: en.bills,
+      bg: "bg-ok-soft",
+    },
+    {
+      href: "/ask",
+      src: "ask",
+      label: m(lang, "askQ"),
+      sub: m("en", "askQ"),
+      bg: "bg-lav",
+    },
+  ];
+  const example = `ex_${artFor(vendor?.trade)}` as MoreKey;
 
   return (
     <main className="relative flex flex-col gap-5">
@@ -214,38 +217,53 @@ export function HomeScreen() {
         noisy={turn.noisy}
       />
 
-      {tip && turn.phase === "idle" && (
-        <p className="rounded-3xl bg-lav px-4 py-3 text-center text-[16px] font-semibold text-[#2b2170]">
-          {m(lang, tip)}
+      {turn.phase === "idle" && !turn.hold.listening && (
+        <p className="-mt-3 px-4 text-center text-[15px] leading-snug text-muted">
+          {m(lang, "eg")} “{m(lang, example)}”
         </p>
       )}
 
       <div ref={result} className="flex flex-col gap-5">
         <VoicePanel turn={turn} />
-        {card && <ResultCard data={card} />}
+        {card && (
+          <SavedCard
+            key={card.id + turn.view.heard}
+            turn={turn}
+            data={card}
+            trade={vendor?.trade}
+            actions={turn.phase === "saved"}
+          />
+        )}
         {turn.view.rows && <AnswerList rows={turn.view.rows} />}
       </div>
 
-      <section className="grid grid-cols-4 divide-x divide-[#d9d4f5] rounded-3xl bg-lav py-3">
-        {actions.map(({ key, Icon, onClick }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={onClick}
-            className="flex min-h-[var(--tap)] flex-col items-center justify-center gap-1 px-1 text-center"
+      <nav className="grid grid-cols-2 gap-3" aria-label={t.navHome}>
+        {tiles.map(({ href, src, label, sub, bg }) => (
+          <Link
+            key={href}
+            href={href}
+            className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-3xl px-2 py-3 text-center ${bg}`}
           >
-            <Icon width={28} height={28} className="text-action" />
-            <span className="text-[14px] font-bold leading-tight">
-              {m(lang, key)}
-            </span>
-            {lang !== "en" && (
-              <span className="text-[12.5px] leading-tight text-muted">
-                {m("en", key)}
+            <Image
+              src={`/art/home/${src}.webp`}
+              alt=""
+              width={61}
+              height={54}
+              className="h-9 w-auto"
+            />
+            <span className="min-w-0 max-w-full">
+              <span className="block text-[15px] font-bold leading-tight">
+                {label}
               </span>
-            )}
-          </button>
+              {lang !== "en" && (
+                <span className="block text-[12.5px] leading-tight text-muted">
+                  {sub}
+                </span>
+              )}
+            </span>
+          </Link>
         ))}
-      </section>
+      </nav>
 
       <PendingBadge queue={queue ?? []} onRetry={turn.retryQueue} />
 
@@ -278,6 +296,16 @@ export function HomeScreen() {
             <span className="flex flex-col items-center gap-2">
               <Image src="/art/notebook.webp" alt="" width={96} height={96} />
               <L k="noEntries" className="items-center" />
+              <button
+                type="button"
+                onClick={async () => {
+                  const demo = await demoVendorFor(vendor?.trade);
+                  if (demo) await setActiveVendor(demo.id);
+                }}
+                className="mt-1 min-h-11 text-[15px] font-bold text-action underline underline-offset-4"
+              >
+                {m(lang, "trySample")}
+              </button>
             </span>
           </Empty>
         )}

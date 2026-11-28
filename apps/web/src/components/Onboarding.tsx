@@ -1,15 +1,15 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { Lang } from "@/api/types";
 import { db } from "@/db/db";
+import { demoVendorFor, ensureSeeded } from "@/db/seed";
 import { setActiveVendor, setAppLanguage } from "@/db/settings";
 import { LANG_NAMES, LANGS, strings } from "@/i18n";
-import { m, type MoreKey } from "@/i18n/more";
-import { createVendor, setBusinessName } from "@/logic/business";
+import { m } from "@/i18n/more";
+import { createVendor } from "@/logic/business";
 import { useEnter, useMicMotion, usePop } from "@/motion/anim";
 import { speak } from "@/voice/speak";
 import { type HoldResult, useHoldToTalk } from "@/voice/useHoldToTalk";
@@ -435,8 +435,8 @@ export function TradePicker({ lang }: { lang: Lang }) {
 
 /**
  * /onboarding/[lang]/setup: the shop name (typed or said) and, optionally, the
- * owner's name. A trade with demo data opens that business (renamed if the
- * name was changed); any other makes a new, empty one. Ends onboarding.
+ * owner's name. Always makes a new, empty business; "Try with sample data"
+ * opens a seeded demo shop instead. Ends onboarding.
  */
 export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
   const router = useRouter();
@@ -445,20 +445,6 @@ export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
   const [owner, setOwner] = useState("");
   const [busy, setBusy] = useState(false);
   const enter = useEnter<HTMLElement>();
-  const demo = useLiveQuery(
-    () =>
-      trade.trade
-        ? db.vendors.filter((v) => v.trade === trade.trade).first()
-        : undefined,
-    [trade.trade],
-  );
-
-  // A demo business keeps its name unless the user changes it.
-  const demoName = demo?.name;
-  useEffect(() => {
-    if (demoName) setName((n) => n || demoName);
-  }, [demoName]);
-
   const onResult = useCallback((r: HoldResult) => {
     if (r.type === "text" && r.text.trim()) setName(r.text.trim());
   }, []);
@@ -471,23 +457,29 @@ export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
     if (busy) return;
     setBusy(true);
     try {
+      await ensureSeeded();
       const typed = useTyped ? name.trim() : "";
       const who = useTyped ? owner.trim() : "";
-      let id: string;
-      if (demo) {
-        id = demo.id;
-        await setActiveVendor(id);
-        if (typed) await setBusinessName(id, typed);
-      } else {
-        id = (
-          await createVendor({
-            name: typed || m(lang, trade.k),
-            trade: trade.trade,
-          })
-        ).id;
-      }
+      // Every trade starts an empty shop; the demo shops are only behind "Try with sample data".
+      const { id } = await createVendor({
+        name: typed || m(lang, trade.k),
+        trade: trade.trade,
+      });
       if (who) await db.vendors.update(id, { owner: who });
       // Last: this ends onboarding (AppProvider then leaves /onboarding for Home).
+      await setAppLanguage(lang);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Opens a seeded demo shop: the one for this trade, else the first one.
+  const trySample = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const demo = await demoVendorFor(trade.trade);
+      if (demo) await setActiveVendor(demo.id);
       await setAppLanguage(lang);
     } finally {
       setBusy(false);
@@ -610,6 +602,14 @@ export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
         <IconMic width={26} height={26} className="shrink-0 text-action" />
         {m(lang, "setupTip")}
       </p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={trySample}
+        className="mt-2 min-h-11 self-center text-[15px] font-bold text-action underline underline-offset-4"
+      >
+        {m(lang, "trySample")}
+      </button>
 
       <div className="min-h-4 flex-1" aria-hidden="true" />
       {/* Pinned: the start button stays in thumb reach. */}

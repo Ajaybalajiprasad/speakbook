@@ -4,7 +4,7 @@ import type { ListRow } from "@/logic/answer";
 import { useApp } from "./AppProvider";
 import { m } from "@/i18n/more";
 import Link from "next/link";
-import { IconCheck, IconChevron, IconGave, IconGot } from "./icons";
+import { IconGave, IconGot } from "./icons";
 import { Item, Money, qtyText, shortDate } from "./ui";
 
 const TINTS = [
@@ -22,7 +22,7 @@ export function Avatar({
   kind,
 }: {
   name: string;
-  kind: "sale" | "payment";
+  kind?: "sale" | "payment";
 }) {
   const [bg, fg] =
     TINTS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
@@ -39,16 +39,18 @@ export function Avatar({
   const Ico = kind === "sale" ? IconGave : IconGot;
   return (
     <span
-      className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold"
+      className="relative flex size-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold"
       style={{ background: bg, color: fg }}
       aria-hidden="true"
     >
       {initials}
-      <span
-        className={`absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-white ${kind === "sale" ? "bg-ink text-white" : "bg-ok text-white"}`}
-      >
-        <Ico width={12} height={12} />
-      </span>
+      {kind && (
+        <span
+          className={`absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-white ${kind === "sale" ? "bg-ink text-white" : "bg-ok text-white"}`}
+        >
+          <Ico width={12} height={12} />
+        </span>
+      )}
     </span>
   );
 }
@@ -66,71 +68,60 @@ export interface RecentEntry {
   paid: boolean;
 }
 
-/** Compact entry rows (Home "last entries"): avatar, who, Gave/Got and what, amount, then open the customer. */
-export function EntryList({ rows }: { rows: RecentEntry[] }) {
+/** Entry rows (Home "last entries"): avatar, who, what and when on one line, amount and its state. */
+export function EntryList({
+  rows,
+  showDate = true,
+}: {
+  rows: RecentEntry[];
+  /** Off when the list sits under a day heading. */
+  showDate?: boolean;
+}) {
   const { t, lang } = useApp();
   return (
     <ul className="card divide-y divide-line overflow-hidden">
       {rows.map((e) => {
+        const sale = e.kind === "sale";
         const body = (
           <>
             <Avatar name={e.customer} kind={e.kind} />
             <div className="min-w-0 flex-1">
-              <p className="break-words text-lg font-bold leading-tight">
+              <p className="truncate text-[16px] font-bold leading-snug">
                 {e.customer}
               </p>
-              <p className="break-words text-[15px] text-muted [overflow-wrap:anywhere]">
-                {m(lang, e.kind === "sale" ? "gave" : "got")} ·{" "}
-                {shortDate(e.date, lang)} ·{" "}
-                {e.kind === "payment" ? (
-                  t.paidLabel
-                ) : (
+              <p className="truncate text-[14px] leading-snug text-muted">
+                {sale && (
                   <>
                     <Item name={e.item} /> {qtyText(e.quantity, e.unit)}
                   </>
                 )}
+                {sale && showDate && " · "}
+                {(showDate || !sale) &&
+                  (showDate ? shortDate(e.date, lang) : t.paidLabel)}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <span className="flex items-center gap-1.5">
-                <Money
-                  n={e.amount}
-                  className={`block text-xl font-extrabold tabular-nums ${e.kind === "payment" ? "text-ok" : ""}`}
-                />
-                {e.kind === "payment" && (
-                  <span className="flex size-6 items-center justify-center rounded-full bg-ok-soft text-ok">
-                    <IconCheck width={15} height={15} />
-                  </span>
-                )}
-              </span>
-              {e.kind === "sale" && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${e.paid ? "bg-ok-soft text-ok" : "bg-owed-soft text-owed"}`}
-                >
-                  {e.paid ? t.cash : t.credit}
-                </span>
-              )}
-            </div>
-            {e.customerId && (
-              <IconChevron
-                className="shrink-0 text-muted"
-                width={20}
-                height={20}
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <Money
+                n={e.amount}
+                className={`block text-[17px] font-extrabold leading-none tabular-nums ${sale ? "" : "text-ok"}`}
               />
-            )}
+              <span
+                className={`rounded-full px-2 py-0.5 text-[12px] font-bold leading-tight ${!sale || e.paid ? "bg-ok-soft text-ok" : "bg-owed-soft text-owed"}`}
+              >
+                {sale ? (e.paid ? t.cash : t.credit) : m(lang, "got")}
+              </span>
+            </div>
           </>
         );
+        const row = "flex items-center gap-3 px-4 py-3";
         return (
           <li key={e.id}>
             {e.customerId ? (
-              <Link
-                href={`/customers/${e.customerId}`}
-                className="flex items-center gap-3 px-4 py-3"
-              >
+              <Link href={`/customers/${e.customerId}`} className={row}>
                 {body}
               </Link>
             ) : (
-              <div className="flex items-center gap-3 px-4 py-3">{body}</div>
+              <div className={row}>{body}</div>
             )}
           </li>
         );
@@ -147,16 +138,21 @@ export function AnswerList({ rows }: { rows: ListRow[] }) {
       {rows.map((r) => (
         <li key={r.id} className="flex items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="break-words text-xl font-bold">{r.name}</p>
+            <p className="break-words text-[16px] font-bold leading-snug">
+              {r.name}
+            </p>
             {(r.date || r.what) && (
-              <p className="break-words text-lg text-muted">
+              <p className="break-words text-[14px] leading-snug text-muted">
                 {r.date ? shortDate(r.date, lang) : ""}
                 {r.date && r.what ? " · " : ""}
                 {r.what}
               </p>
             )}
           </div>
-          <Money n={r.amount} className="text-2xl font-extrabold" />
+          <Money
+            n={r.amount}
+            className="shrink-0 text-[17px] font-extrabold tabular-nums"
+          />
         </li>
       ))}
     </ol>

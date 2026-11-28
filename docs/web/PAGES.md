@@ -13,13 +13,14 @@ Build phases: W1 is the core with a bare `/` (mic, transcript, JSON/result text,
 | `/onboarding/language` | polish | none | Language cards (native script + English); a tap opens the voice check and speaks its title |
 | `/onboarding/[lang]/voice` | polish | none (`GET /health` only on recognition errors) | Hold-the-mic check: "Got it" with the heard words, or "Try once more", mic denied, no speech; Skip always shown; unknown `lang` redirects to `/onboarding/language` |
 | `/onboarding/[lang]/business` | polish | none | Six trade cards + "Other business" list; Continue opens `/onboarding/[lang]/setup?trade=<id>` |
-| `/onboarding/[lang]/setup` | polish | none | Shop name (typed, or hold the mic in the field and say it; pre-filled with the demo shop's name for a demo trade), optional owner name (Home greets "Hello, <name>!"); Let's start / I'll do it later open the demo vendor (renamed if changed) or create an empty one, then save the language (ends onboarding); unknown `trade` redirects to business |
-| `/customers` | W2 | none | Customer list with balance (green at 0) and the vendor's top 4 `extra` columns |
+| `/onboarding/[lang]/setup` | polish | none | Shop name (typed, or hold the mic in the field and say it), optional owner name (Home greets "Hello, <name>!"); Let's start / I'll do it later create a new, empty business; "Try with sample data" opens the seeded demo vendor for the trade (else the default demo); each then saves the language (ends onboarding); unknown `trade` redirects to business |
+| `/customers` | W2 | none | All / Owes switch with counts, Send bills button; one card of rows: avatar, name, the vendor's top `extra` values on one line (else owes / all clear), balance (✓ at 0) |
 | `/customers/[id]` | W2 | none | Customer name, balance with words, action row (Bill and Remind open WhatsApp with the shop name, Call when a phone is on file), full entry history newest first with Gave/Got arrows; unknown id shows not found |
-| `/ask` | W2 | `POST /understand` (`screen:"ask"`) | Own mic; spoken and written answer from the filter result; matching list (sorted per filter) |
-| `/sales` | polish | none | Today's sales total and the sale entries behind the Home tile; each row opens the customer |
+| `/ask` | W2 | `POST /understand` (`screen:"ask"`) | Big mic with waves (same as Home); spoken and written answer from the filter result; matching list (sorted per filter); example questions as one card of rows |
+| `/sales` | polish | none | Entries: today's sales and money received, then the latest 200 entries (sales and payments) grouped by day with each day's sales total; + New entry opens `/entry`; each row opens the customer |
+| `/entry` | polish | `POST /understand` (same voice turn as Home) | New entry: mic, example sentence for the chosen kind (sale, payment, credit), result card after saving |
 | `/settings` | W2 | `GET /health` (shows AI on/off) | App language, bill language, beeps on/off (`setEarcons`), active demo vendor |
-| `/bills` | W2 | none (bills built from records after `bills` intent) | One row per bill: customer, total, language, shop name under the title; each bill expands to show the date-wise lines that will be sent; WhatsApp button opens `wa.me` with the text pre-filled and then reads "Sent" (kept for the browser session) |
+| `/bills` | W2 | none (this month's bills, built from records every time the page opens; the `bills` intent opens it) | One row per bill: customer, total, language, shop name under the title; each bill expands to show the date-wise lines that will be sent; WhatsApp button opens `wa.me` with the text pre-filled and then reads "Sent" (kept for the browser session) |
 
 ## States per route
 
@@ -31,4 +32,4 @@ Build phases: W1 is the core with a bare `/` (mic, transcript, JSON/result text,
 | `/customers/[id]` | Skeleton | "No entries yet" under the name | Unknown id: "Customer not found" with link back | History + balance |
 | `/ask` | `parsing` | Before first question: tappable example questions in the app language that run the question | Same voice error states as `/`; zero rows: "No records found for that."; `unclear`: "Didn't catch that, say it again." | Answer sentence and list |
 | `/settings` | none | none | `/health` fails: AI status shows "unknown" | Changes apply immediately; vendor switch changes all screens |
-| `/bills` | none | No bills built (opened directly): "Say 'Send bills' on Home" | none | Rows with WhatsApp buttons; no phone on file -> `wa.me/?text=` so the vendor picks the contact; nothing sent automatically |
+| `/bills` | Skeleton | No customer with entries this month or a balance: "No bills yet" | none | Rows with WhatsApp buttons; no phone on file -> `wa.me/?text=` so the vendor picks the contact; nothing sent automatically |

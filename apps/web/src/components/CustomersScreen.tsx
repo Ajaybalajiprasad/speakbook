@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { customersOf, latestFieldValues, topFields } from "@/db/queries";
 import { useApp } from "./AppProvider";
-import { IconChevron, IconSend } from "./icons";
-import { markBillsRequested } from "./billsFlag";
+import { m } from "@/i18n/more";
+import { Avatar } from "./EntryList";
+import { IconCheck, IconSend } from "./icons";
 import { SEND_BILLS } from "@/i18n/extra";
-import { BalanceTag, Empty, L, Skeleton } from "./ui";
+import { Empty, L, Money, Skeleton } from "./ui";
 
-/** Customer list with balance and the vendor's 4 most-used fields as columns. */
+/** Customer list: avatar, name, the vendor's most-used field values on one line, balance. */
 export function CustomersScreen() {
-  const { t, en, lang, vendorId } = useApp();
+  const { t, lang, vendorId } = useApp();
   const router = useRouter();
   const owesOnly = useSearchParams().get("filter") === "owes";
 
@@ -39,56 +40,49 @@ export function CustomersScreen() {
       ? data.customers.filter((c) => c.balance > 0)
       : data.customers
     : [];
-  const cols = data?.fields.length ?? 0;
   const label = (f: string) => t.fields[f] ?? f.replaceAll("_", " ");
-  const labelEn = (f: string) => en.fields[f] ?? f.replaceAll("_", " ");
+  const seg = (on: boolean) =>
+    `flex min-h-11 items-center justify-center gap-2 rounded-[1.25rem] px-3 py-1 text-center text-[14px] font-bold leading-tight ${on ? "bg-bg text-action" : "text-muted"}`;
 
   return (
-    <main>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
-        <h1 className="text-3xl font-extrabold">
-          <L k="navCustomers" />
+    <main className="flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="shrink-0 text-[1.75rem] font-extrabold leading-tight">
+          {t.navCustomers}
         </h1>
         <button
           type="button"
-          className="btn btn-solid"
-          onClick={() => {
-            // Same hand-off as saying "send bills" on Home: /bills builds the rows.
-            markBillsRequested(vendorId);
-            router.push("/bills");
-          }}
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-action px-4 py-1.5 text-left text-[14px] font-bold leading-tight text-white"
+          onClick={() => router.push("/bills")}
         >
-          <IconSend className="shrink-0" />
-          <span className="flex flex-col items-start text-left leading-tight">
-            <span>{SEND_BILLS[lang]}</span>
-            {lang !== "en" && (
-              <span className="text-[13px] font-normal text-white">
-                {SEND_BILLS.en}
-              </span>
-            )}
-          </span>
+          <IconSend width={18} height={18} className="shrink-0" />
+          {SEND_BILLS[lang]}
         </button>
-      </div>
+      </header>
 
       {data && data.customers.length > 0 && (
-        <div className="mb-4 grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-1 rounded-[1.5rem] bg-lav p-1">
           <button
             type="button"
-            className={`btn flex-col gap-0 px-2 ${owesOnly ? "btn-outline" : "btn-on"}`}
+            className={seg(!owesOnly)}
             aria-pressed={!owesOnly}
             onClick={() => setFilter(false)}
           >
-            <L k="all" className="items-center" small inverse={!owesOnly} />
-            <span className="text-2xl">{data.customers.length}</span>
+            {t.all}
+            <span className="shrink-0 rounded-full bg-[#e4defc] px-2 tabular-nums">
+              {data.customers.length}
+            </span>
           </button>
           <button
             type="button"
-            className={`btn flex-col gap-0 px-2 ${owesOnly ? "btn-on" : "btn-outline"}`}
+            className={seg(owesOnly)}
             aria-pressed={owesOnly}
             onClick={() => setFilter(true)}
           >
-            <L k="owes" className="items-center" small inverse={owesOnly} />
-            <span className="text-2xl">{owing}</span>
+            {t.owes}
+            <span className="shrink-0 rounded-full bg-[#e4defc] px-2 tabular-nums">
+              {owing}
+            </span>
           </button>
         </div>
       )}
@@ -100,74 +94,56 @@ export function CustomersScreen() {
         </Empty>
       )}
 
-      {data && cols > 0 && shown.length > 0 && (
-        <div
-          className="mb-2 hidden gap-x-3 px-[18px] text-[15px] font-bold text-muted md:grid"
-          style={{ gridTemplateColumns: `${columns(cols)} 24px` }}
-        >
-          <span />
-          {data.fields.map((f) => (
-            <span key={f} className="leading-tight">
-              {label(f)}
-              {lang !== "en" && (
-                <span className="block text-[13px] font-normal">
-                  {labelEn(f)}
-                </span>
-              )}
-            </span>
-          ))}
-          <span className="text-right">
-            <L k="balance" className="items-end" small />
-          </span>
-          <span className="w-6" />
-        </div>
-      )}
-
-      {data && (
-        <ul className="flex flex-col gap-3">
-          {shown.map((c) => (
-            <li key={c.id}>
-              <Link
-                href={`/customers/${c.id}`}
-                className="card grid min-h-[var(--tap)] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 p-4 md:[grid-template-columns:var(--cols)]"
-                style={
-                  { "--cols": `${columns(cols)} 24px` } as React.CSSProperties
-                }
-              >
-                <span className="order-1 min-w-0 break-words text-2xl font-extrabold md:order-none">
-                  {c.name}
-                </span>
-                <IconChevron className="order-1 text-muted md:hidden" />
-                <span className="order-2 col-span-2 md:hidden">
-                  <BalanceTag row n={c.balance} size="text-3xl" />
-                </span>
-                <span className="order-2 hidden md:order-1 md:block">
-                  <BalanceTag n={c.balance} size="text-2xl" />
-                </span>
-                {cols > 0 && (
-                  <span className="order-3 col-span-2 grid grid-cols-2 gap-x-4 gap-y-1 md:contents">
-                    {data.fields.map((f) => (
-                      <span key={f} className="min-w-0 text-xl md:text-lg">
-                        <span className="mr-2 text-base text-muted md:hidden">
-                          {label(f)}
-                        </span>
-                        <span className="font-bold">
-                          {data.values.get(c.id)?.[f] ?? "–"}
-                        </span>
-                      </span>
-                    ))}
+      {data && shown.length > 0 && (
+        <ul className="card divide-y divide-line overflow-hidden">
+          {shown.map((c) => {
+            const v = data.values.get(c.id) ?? {};
+            const meta = data.fields
+              .filter((f) => v[f] != null && v[f] !== "")
+              .map((f) => `${label(f)} ${v[f]}`)
+              .join(" · ");
+            const owes = c.balance > 0;
+            return (
+              <li key={c.id}>
+                <Link
+                  href={`/customers/${c.id}`}
+                  className="flex items-center gap-3 px-4 py-3"
+                >
+                  <Avatar name={c.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-bold leading-snug">
+                      {c.name}
+                    </span>
+                    <span
+                      className={`block truncate text-[14px] leading-snug ${meta ? "text-muted" : owes ? "text-owed" : "text-ok"}`}
+                    >
+                      {meta ||
+                        m(
+                          lang,
+                          c.balance === 0
+                            ? "allClear"
+                            : owes
+                              ? "owesYou"
+                              : "youOwe",
+                        )}
+                    </span>
                   </span>
-                )}
-                <IconChevron className="hidden text-muted md:order-2 md:block" />
-              </Link>
-            </li>
-          ))}
+                  {c.balance === 0 ? (
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ok-soft text-ok">
+                      <IconCheck width={16} height={16} />
+                    </span>
+                  ) : (
+                    <Money
+                      n={Math.abs(c.balance)}
+                      className={`shrink-0 text-[17px] font-extrabold tabular-nums ${owes ? "text-owed" : "text-ok"}`}
+                    />
+                  )}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </main>
   );
-}
-
-function columns(n: number) {
-  return `minmax(0,1.5fr) repeat(${n}, minmax(0,1fr)) 7.5rem`;
 }

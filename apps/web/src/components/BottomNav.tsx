@@ -28,7 +28,7 @@ export function BottomNav() {
       href: "/sales",
       label: m(lang, "navEntries"),
       Icon: IconList,
-      active: path.startsWith("/sales"),
+      active: path.startsWith("/sales") || path.startsWith("/entry"),
     },
     {
       href: "/settings",

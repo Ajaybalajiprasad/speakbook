@@ -43,6 +43,8 @@ export function VoicePanel({ turn }: { turn: Turn }) {
   // After ✓ the card goes away; the list under it stays.
   if (phase === "idle" || phase === "listening") return null;
   if (!view.reply && !view.heard && !view.note) return null;
+  // A saved entry shows on SavedCard (heard text, reply and buttons); only notes stay here.
+  const own = phase === "saved" && !!view.entryId;
 
   const tone = error
     ? "border-[#f5c2bd] bg-owed-soft"
@@ -88,8 +90,8 @@ export function VoicePanel({ turn }: { turn: Turn }) {
 
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
-      {heard}
-      {view.reply && (
+      {!own && heard}
+      {view.reply && !own && (
         <div className="flex items-start gap-2">
           {avatar}
           <div
