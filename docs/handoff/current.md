@@ -1,13 +1,14 @@
 # Current handoff
 
+Date: 2026-11-28
 Track: full
-Stage: 0 — Scaffold
+Stage: 1 — Product
 Gate: awaiting approval
 
-Monorepo scaffolded: apps/web (Next.js, Biome), apps/api (FastAPI, Ruff, Pyright), docs wiki. No product code.
+Written (not committed until the commit below): [PRD](../product/PRD.md), Status Draft, 6 phases; decisions 0001-0005 in [index](../decisions/INDEX.md).
 
-Checks:
-- `pnpm check` passes (lint, format, typecheck for web and api).
-- `pnpm dev` serves web on :3000 (HTTP 200); `GET /api/v1/health` returns `{"success":true,"data":{"status":"ok"}}`.
+Review asked: the phases and the out-of-scope list; then the 4 open questions (business model, data on phone vs server, offline speech, regional voices).
 
-Next: stage 1, PRD from docs/product/brief.md.
+Not checked: PRD not reviewed by the owner. No code touched; stage 0 checks (`pnpm check`) unchanged.
+
+Next: on approval set PRD `Status: Approved`, then stage 2 (TRD and decisions), which must settle open question 2 first.
