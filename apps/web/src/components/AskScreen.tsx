@@ -7,7 +7,9 @@ import { useApp } from "./AppProvider";
 import { AnswerList } from "./EntryList";
 import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
-import { L, PageTitle } from "./ui";
+import { EXAMPLES } from "@/i18n/more";
+import { IconAsk } from "./icons";
+import { L, LM, PageTitle } from "./ui";
 import { TypedBox, VoicePanel } from "./VoicePanel";
 
 /** Ask: its own mic; the answer is spoken and written, with the matching list under it. */
@@ -17,29 +19,10 @@ export function AskScreen() {
   const turn = useVoiceTurn(lang, "ask");
   const result = useRef<HTMLDivElement>(null);
   useReveal(result, turn.view.reply + (turn.view.rows?.length ?? ""));
-  const started = turn.phase !== "idle" || turn.view.reply || turn.view.heard;
 
   return (
     <main className="flex flex-col gap-5">
       <PageTitle k="navAsk" />
-
-      {!started && (
-        <section className="flex flex-col gap-3">
-          <p className="text-xl font-bold">
-            <L k="askHint" />
-          </p>
-          <ul className="flex flex-col gap-2">
-            {[t.example1, t.example2].map((q) => (
-              <li
-                key={q}
-                className="rounded-2xl bg-surface px-4 py-3 text-xl italic [overflow-wrap:anywhere]"
-              >
-                “{q}”
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {typed && <TypedBox onSubmit={turn.submitText} />}
 
@@ -51,8 +34,39 @@ export function AskScreen() {
         )}
       </div>
 
+      {(turn.phase === "idle" || turn.phase === "saved") && (
+        <section className="flex flex-col gap-3">
+          <p className="text-xl font-bold">
+            <L k="askHint" />
+          </p>
+          <p className="text-lg font-bold text-muted">
+            <LM k="tryAsking" />
+          </p>
+          <ul className="flex flex-col gap-3">
+            {[t.example1, t.example2, ...(EXAMPLES[lang] ?? [])].map((q) => (
+              <li key={q}>
+                <button
+                  type="button"
+                  className="btn btn-outline w-full btn-left px-4 text-xl"
+                  onClick={() => turn.submitText(q)}
+                >
+                  <IconAsk className="shrink-0" />
+                  <span className="[overflow-wrap:anywhere]">{q}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div style={{ height: "var(--dock-h)" }} aria-hidden="true" />
-      <MicDock hold={turn.hold} phase={turn.phase} />
+      <MicDock
+        hold={turn.hold}
+        phase={turn.phase}
+        interim={turn.interim}
+        level={turn.level}
+        noisy={turn.noisy}
+      />
     </main>
   );
 }

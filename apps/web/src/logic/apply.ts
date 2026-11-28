@@ -52,6 +52,8 @@ export interface Draft {
   notes: string | null;
   extra: Record<string, ExtraValue>;
   checked: boolean;
+  /** Customer + amount only, and the vendor said paid or credit. */
+  moneyOnly?: boolean;
 }
 
 export interface ChoiceOption {
@@ -60,8 +62,13 @@ export interface ChoiceOption {
   text: string;
 }
 
-/** The one open question, if any. */
-export type Pending =
+/**
+ * The one open question, if any. Every kind resolves by voice, text or a tap
+ * (`choose(index)`); an unusable answer asks once more (`retried`), then cancels.
+ * Tap indexes: choice = option; unusual = 0 value, 1 alt (alt null: 0 yes, 1 no);
+ * paid_or_credit = 0 paid, 1 credit; new_customer = 0 yes, 1 no.
+ */
+export type Pending = (
   | { kind: "customer"; draft: Draft }
   | { kind: "choice"; draft: Draft; options: ChoiceOption[] }
   | { kind: "new_customer"; draft: Draft; name: string }
@@ -72,8 +79,11 @@ export type Pending =
       field: string;
       value: number;
       alt: number | null;
+      unit: string | null;
     }
-  | { kind: "field"; entryId: string; fields: string[] };
+  | { kind: "paid_or_credit"; draft: Draft; customer: string }
+  | { kind: "field"; entryId: string; fields: string[] }
+) & { retried?: boolean };
 
 export interface Outcome {
   msgs: Msg[];
@@ -98,8 +108,9 @@ export function awaitingFor(p: Pending | null): Awaiting {
       return { kind: "choice", options: p.options.map((o) => o.text) };
     case "new_customer":
       return { kind: "yes_no" };
-    case "amount":
     case "unusual":
+      return p.alt == null ? { kind: "yes_no" } : { kind: "number" };
+    case "amount":
       return { kind: "number" };
     default:
       return null;
@@ -294,6 +305,151 @@ async function handle(
   }
 }
 
+// Answer words for open questions (en + ta, romanised and script). A word of 4+
+// letters also matches with a suffix ("illai", "கடனா").
+const YES = [
+  "yes",
+  "yeah",
+  "ok",
+  "okay",
+  "correct",
+  "right",
+  "aamaa",
+  "aama",
+  "amaa",
+  "aamam",
+  "sari",
+  "seri",
+  "ஆமா",
+  "ஆமாம்",
+  "சரி",
+];
+const NO = [
+  "no",
+  "nope",
+  "illa",
+  "ille",
+  "venam",
+  "vendam",
+  "இல்லை",
+  "இல்ல",
+  "வேண்டாம்",
+];
+const PAID = [
+  "paid",
+  "cash",
+  "kuduthaanga",
+  "kuduthanga",
+  "koduthaanga",
+  "koduthanga",
+  "kuduthaan",
+  "kuduthar",
+  "vandhuchu",
+  "vanthuchu",
+  "vandhudhu",
+  "vanthathu",
+  "கொடுத்தாங்க",
+  "கொடுத்தார்",
+  "கொடுத்தான்",
+  "வந்துச்சு",
+  "வந்தது",
+  "காசு",
+  "ரொக்கம்",
+];
+const CREDIT = ["credit", "kadan", "baaki", "baki", "bakki", "கடன்", "பாக்கி"];
+const FIRST = [
+  "first",
+  "1st",
+  "mudhal",
+  "modhal",
+  "mudhalavadhu",
+  "முதல்",
+  "முதலாவது",
+  "முதலது",
+];
+const SECOND = [
+  "second",
+  "2nd",
+  "rendavadhu",
+  "randavadhu",
+  "irandavadhu",
+  "ரெண்டாவது",
+  "இரண்டாவது",
+];
+
+function hasWord(text: string, words: string[]) {
+  const toks = text
+    .toLowerCase()
+    .split(/[\s,.!?;:"'()]+/)
+    .filter(Boolean);
+  return toks.some((t) =>
+    words.some((w) => t === w || (w.length >= 4 && t.startsWith(w))),
+  );
+}
+
+/** 0 or 1 from a tap, "first"/"second", or null. */
+function pickIndex(p: ParsedResult, text: string): number | null {
+  if (p.intent === "choice" && p.choice_index != null) return p.choice_index;
+  if (hasWord(text, FIRST)) return 0;
+  if (hasWord(text, SECOND)) return 1;
+  return null;
+}
+
+const saidYes = (p: ParsedResult, text: string) =>
+  p.intent === "yes" || hasWord(text, YES);
+const saidNo = (p: ParsedResult, text: string) =>
+  p.intent === "no" || hasWord(text, NO);
+
+/** A number from the parse, else the first digits in the text. */
+function numberIn(p: ParsedResult, text: string): number | null {
+  const n = p.amount ?? p.quantity;
+  if (n != null || p.customer) return n;
+  const m = text.match(/\d+(?:\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
+/** The question for an open pending, to ask it again. */
+function questionOf(p: Pending): Msg {
+  switch (p.kind) {
+    case "customer":
+      return { k: "ask_customer" };
+    case "choice":
+      return { k: "ask_similar", options: p.options.map((o) => o.label) };
+    case "new_customer":
+      return { k: "ask_new_customer", name: p.name };
+    case "amount":
+      return { k: "ask_amount" };
+    case "unusual":
+      return { k: "ask_unusual", value: p.value, alt: p.alt, unit: p.unit };
+    case "paid_or_credit":
+      return {
+        k: "ask_paid_or_credit",
+        customer: p.customer,
+        amount: p.draft.amount ?? 0,
+      };
+    case "field":
+      return { k: "missing_field", field: p.fields[0] };
+  }
+}
+
+/** Unusable answer: ask once more, then cancel so the vendor is never stuck. */
+function again(pending: Pending): Outcome {
+  if (pending.retried)
+    return {
+      // A field question follows a saved entry: it stays saved, only the question goes.
+      msgs: [
+        pending.kind === "field" ? { k: "didnt_catch" } : { k: "not_saved" },
+      ],
+      ok: false,
+      pending: null,
+    };
+  return {
+    msgs: [{ k: "didnt_catch" }, questionOf(pending)],
+    ok: false,
+    pending: { ...pending, retried: true },
+  };
+}
+
 /** Answers the open question; null means "not an answer, treat as a new turn". */
 async function answerPending(
   p: ParsedResult,
@@ -309,13 +465,14 @@ async function answerPending(
 
   switch (pending.kind) {
     case "field": {
-      if (p.intent === "no")
+      if (saidNo(p, text))
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       if (isNew) return null;
       const extra = normExtra(p.extra);
-      if (extra[pending.fields[0]] == null && number != null)
-        extra[pending.fields[0]] = number;
-      if (!Object.keys(extra).length) return didntCatch(pending);
+      const n = numberIn(p, text);
+      if (extra[pending.fields[0]] == null && n != null)
+        extra[pending.fields[0]] = n;
+      if (!Object.keys(extra).length) return again(pending);
       return mergeFields(pending.entryId, extra, ctx);
     }
     case "choice": {
@@ -340,45 +497,86 @@ async function answerPending(
               : undefined;
         if (!picked && isNew) return null;
       }
-      if (!picked) return didntCatch(pending);
+      if (!picked) {
+        const i = pickIndex(p, text);
+        if (i != null) picked = pending.options[i];
+      }
+      if (!picked) return again(pending);
       return proceed({ ...pending.draft, customerId: picked.id }, ctx);
     }
     case "new_customer": {
-      if (p.intent === "yes") {
+      const i = pickIndex(p, text);
+      if (i === 0 || (i == null && saidYes(p, text))) {
         const c = await createCustomer(ctx.vendor.id, pending.name, ctx.lang);
         ctx.customers.push(c);
         return proceed({ ...pending.draft, customerId: c.id }, ctx);
       }
-      if (p.intent === "no")
+      if (i === 1 || saidNo(p, text))
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       if (isNew) return null;
-      return didntCatch(pending);
+      return again(pending);
     }
     case "customer": {
+      // A whole new sentence (customer and a number) is a new turn.
+      if (isNew && number != null) return null;
       const name = p.customer ?? (p.intent === "unclear" ? text : null);
-      if (!name) return didntCatch(pending);
+      if (!name) return again(pending);
       return proceed({ ...pending.draft, customerHeard: name }, ctx);
     }
     case "amount": {
       if (isNew) return null;
-      if (number == null) return didntCatch(pending);
-      return proceed({ ...pending.draft, amount: Math.round(number) }, ctx);
+      const n = number ?? numberIn(p, text);
+      if (n == null) return again(pending);
+      return proceed({ ...pending.draft, amount: Math.round(n) }, ctx);
     }
     case "unusual": {
-      if (p.intent === "yes")
-        return proceed({ ...pending.draft, checked: true }, ctx);
-      if (p.intent === "no")
-        return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
-      if (isNew) return null;
-      if (number == null) return didntCatch(pending);
-      const d = {
-        ...pending.draft,
-        extra: { ...pending.draft.extra },
-        checked: true,
+      const set = (v: number) => {
+        const d = {
+          ...pending.draft,
+          extra: { ...pending.draft.extra },
+          checked: true,
+        };
+        if (pending.field === "quantity") d.quantity = v;
+        else if (pending.field === "amount") d.amount = Math.round(v);
+        else d.extra[pending.field] = v;
+        return proceed(d, ctx);
       };
-      if (pending.field === "quantity") d.quantity = number;
-      else d.extra[pending.field] = number;
-      return proceed(d, ctx);
+      const i = pickIndex(p, text);
+      if (pending.alt != null && (i === 0 || i === 1))
+        return set(i === 0 ? pending.value : pending.alt);
+      if (pending.alt == null && i === 0) return set(pending.value);
+      if (pending.alt == null && i === 1)
+        return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
+      // A number (also inside "Kumar 840") answers before a new entry is assumed.
+      const n = numberIn(p, text);
+      if (n != null) return set(n);
+      if (saidYes(p, text)) return set(pending.value);
+      if (saidNo(p, text)) {
+        // "No" to "20 or 2?" names neither: ask again.
+        if (pending.alt != null) return again(pending);
+        return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
+      }
+      if (isNew) return null;
+      return again(pending);
+    }
+    case "paid_or_credit": {
+      const i = pickIndex(p, text);
+      const paid = i === 0 || p.intent === "payment" || hasWord(text, PAID);
+      const credit = i === 1 || hasWord(text, CREDIT);
+      const amount = p.amount ?? pending.draft.amount;
+      if (paid !== credit)
+        return proceed(
+          {
+            ...pending.draft,
+            kind: paid ? "payment" : "sale",
+            paid,
+            amount,
+            moneyOnly: true,
+          },
+          ctx,
+        );
+      if (isNew && !paid && !credit) return null;
+      return again(pending);
     }
   }
 }
@@ -432,6 +630,30 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     ctx.customers.find((c) => c.id === customerId) ??
     (await db.customers.get(customerId));
   if (!customer) return didntCatch(null);
+
+  // Customer + a bare amount: money, but which way? Ask once.
+  if (
+    draft.kind === "sale" &&
+    !draft.moneyOnly &&
+    draft.amount != null &&
+    draft.quantity == null &&
+    !draft.item
+  )
+    return ask(
+      {
+        k: "ask_paid_or_credit",
+        customer: customer.name,
+        amount: draft.amount,
+      },
+      {
+        kind: "paid_or_credit",
+        draft: { ...draft, customerId },
+        customer: customer.name,
+      },
+    );
+
+  if (draft.kind === "sale" && draft.moneyOnly && draft.amount != null)
+    return saveMoneyOnly(draft, customer, ctx);
 
   if (draft.kind === "payment") {
     const amount = draft.amount ?? draft.quantity;
@@ -490,13 +712,26 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     const u = findUnusual(vendor, history, {
       item: itemName,
       quantity,
+      amount: null,
       extra: draft.extra,
     });
-    if (u)
+    if (u) {
+      const unit =
+        u.field === "quantity"
+          ? (draft.unit ?? vendor.units[itemName] ?? null)
+          : null;
       return ask(
-        { k: "ask_unusual", value: u.value, alt: u.alt },
-        { kind: "unusual", draft, field: u.field, value: u.value, alt: u.alt },
+        { k: "ask_unusual", value: u.value, alt: u.alt, unit },
+        {
+          kind: "unusual",
+          draft,
+          field: u.field,
+          value: u.value,
+          alt: u.alt,
+          unit,
+        },
       );
+    }
   }
 
   const amount = draft.amount ?? Math.round(quantity * (price ?? 0));
@@ -526,6 +761,64 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     pending: missing.length
       ? { kind: "field", entryId: entry.id, fields: missing }
       : null,
+    entryId: entry.id,
+  };
+}
+
+/** A credit sale of money only (item "", no quantity), after "paid or credit?". */
+async function saveMoneyOnly(
+  draft: Draft,
+  customer: Customer,
+  ctx: Ctx,
+): Promise<Outcome> {
+  const amount = Math.round(draft.amount ?? 0);
+  if (!draft.checked) {
+    const history = await entriesOfCustomer(ctx.vendor.id, customer.id);
+    const u = findUnusual(ctx.vendor, history, {
+      item: "",
+      quantity: null,
+      amount,
+      extra: {},
+    });
+    if (u)
+      return ask(
+        { k: "ask_unusual", value: u.value, alt: u.alt, unit: null },
+        {
+          kind: "unusual",
+          draft,
+          field: u.field,
+          value: u.value,
+          alt: u.alt,
+          unit: null,
+        },
+      );
+  }
+  const { entry, balance } = await saveEntry({
+    vendorId: ctx.vendor.id,
+    customerId: customer.id,
+    kind: "sale",
+    item: "",
+    quantity: null,
+    unit: null,
+    amount,
+    paid: draft.paid,
+    date: draft.date,
+    dueDate: draft.dueDate,
+    notes: draft.notes,
+    extra: draft.extra,
+  });
+  return {
+    msgs: [
+      {
+        k: "saved_money",
+        customer: customer.name,
+        amount,
+        paid: draft.paid,
+        balance,
+      },
+    ],
+    ok: true,
+    pending: null,
     entryId: entry.id,
   };
 }

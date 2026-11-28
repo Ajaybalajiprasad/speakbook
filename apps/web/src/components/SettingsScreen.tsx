@@ -9,11 +9,13 @@ import {
   setActiveVendor,
   setAppLanguage,
   setBillLanguage,
+  setEarcons,
 } from "@/db/settings";
 import { LANG_NAMES, LANGS } from "@/i18n";
+import { earcon } from "@/voice/earcons";
 import { useApp } from "./AppProvider";
 import { IconCheck } from "./icons";
-import { L, type LabelKey, PageTitle } from "./ui";
+import { L, type LabelKey, LM, PageTitle } from "./ui";
 
 function Group({ k, children }: { k: LabelKey; children: React.ReactNode }) {
   return (
@@ -54,6 +56,7 @@ function LangChoice({
 /** App language, bill language, demo vendor and whether the AI is on. */
 export function SettingsScreen() {
   const { settings, lang, vendorId } = useApp();
+  const beeps = settings.earcons !== false;
   const vendors = useLiveQuery(() => db.vendors.toArray(), []);
   const [health, setHealth] = useState<"loading" | "on" | "off" | "unknown">(
     "loading",
@@ -82,6 +85,34 @@ export function SettingsScreen() {
       <Group k="billLanguage">
         <LangChoice value={settings.billLanguage} onPick={setBillLanguage} />
       </Group>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-2xl font-extrabold">
+          <LM k="beeps" />
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          {[true, false].map((on) => (
+            <button
+              key={String(on)}
+              type="button"
+              aria-pressed={beeps === on}
+              className={`btn ${beeps === on ? "btn-on" : "btn-outline"}`}
+              onClick={() => {
+                setEarcons(on);
+                if (on) earcon("saved");
+              }}
+            >
+              {beeps === on && <IconCheck width={20} height={20} />}
+              <LM
+                k={on ? "on" : "off"}
+                className="items-center"
+                small
+                inverse={beeps === on}
+              />
+            </button>
+          ))}
+        </div>
+      </section>
 
       <Group k="activeVendor">
         <div className="flex flex-col gap-3">

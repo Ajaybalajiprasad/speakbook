@@ -2,7 +2,7 @@
 
 import type { ListRow } from "@/logic/answer";
 import { useApp } from "./AppProvider";
-import { Item, Money, qtyText, shortDate } from "./ui";
+import { Direction, Item, Money, qtyText, shortDate } from "./ui";
 
 export interface RecentEntry {
   id: string;
@@ -13,18 +13,20 @@ export interface RecentEntry {
   unit: string | null;
   amount: number;
   kind: "sale" | "payment";
+  paid: boolean;
 }
 
-/** Compact entry rows (Home "last entries"). */
+/** Compact entry rows (Home "last entries"): Gave or Got arrow with its word, then who, what, how much. */
 export function EntryList({ rows }: { rows: RecentEntry[] }) {
   const { t, lang } = useApp();
   return (
     <ul className="divide-y-2 divide-line rounded-2xl border-2 border-line">
       {rows.map((e) => (
-        <li key={e.id} className="flex items-center gap-3 px-4 py-3">
+        <li key={e.id} className="flex items-center gap-3 px-3 py-3">
+          <Direction kind={e.kind} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xl font-bold">{e.customer}</p>
-            <p className="truncate text-lg text-muted">
+            <p className="break-words text-xl font-bold">{e.customer}</p>
+            <p className="break-words text-lg text-muted [overflow-wrap:anywhere]">
               {shortDate(e.date, lang)} ·{" "}
               {e.kind === "payment" ? (
                 t.paidLabel
@@ -35,10 +37,17 @@ export function EntryList({ rows }: { rows: RecentEntry[] }) {
               )}
             </p>
           </div>
-          <Money
-            n={e.amount}
-            className={`text-2xl font-extrabold ${e.kind === "payment" ? "text-ok" : ""}`}
-          />
+          <div className="text-right">
+            <Money
+              n={e.amount}
+              className={`block text-2xl font-extrabold ${e.kind === "payment" ? "text-ok" : ""}`}
+            />
+            {e.kind === "sale" && (
+              <span className="text-base font-bold text-muted">
+                {e.paid ? t.cash : t.credit}
+              </span>
+            )}
+          </div>
         </li>
       ))}
     </ul>

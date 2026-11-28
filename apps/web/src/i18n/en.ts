@@ -116,8 +116,10 @@ function render(m: Msg): string {
       return "How much?";
     case "ask_unusual":
       return m.alt == null
-        ? `Did you say ${m.value}?`
+        ? `${qty(m.value, m.unit ?? null)}, right?`
         : `Did you say ${m.value} or ${m.alt}?`;
+    case "ask_paid_or_credit":
+      return `${m.customer} ₹${m.amount}: paid, or credit?`;
     case "ask_similar":
       return `${cap(list(m.options.map(option)))}?`;
     case "ask_new_customer":

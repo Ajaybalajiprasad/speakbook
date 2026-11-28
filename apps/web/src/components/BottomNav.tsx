@@ -29,7 +29,9 @@ export function BottomNav() {
         {ITEMS.map(({ href, key, Icon }) => {
           const active =
             href === "/"
-              ? path === "/" || path.startsWith("/bills")
+              ? path === "/" ||
+                path.startsWith("/bills") ||
+                path.startsWith("/sales")
               : path.startsWith(href);
           return (
             <li key={href} className="min-w-0 overflow-hidden px-0.5">

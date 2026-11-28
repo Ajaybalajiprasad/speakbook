@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getHealth } from "@/api/health";
 import type { Alternative, Lang } from "@/api/types";
 import { earcon } from "./earcons";
 import { FALLBACK_LOCALE, locale } from "./locale";
 import { startMeter } from "./meter";
 import type { Bias } from "./phrases";
+import { markServiceDown, speechService } from "./service";
 import { stopSpeaking } from "./speak";
 
 // Minimal Web Speech API typings (not in lib.dom).
@@ -75,11 +77,36 @@ const isAndroid = () =>
 
 export type HoldResult =
   | { type: "text"; text: string; alternatives: Alternative[] }
-  | { type: "audio"; blob: Blob; mimeType: string; noisy: boolean }
+  | {
+      type: "audio";
+      blob: Blob;
+      mimeType: string;
+      noisy: boolean;
+      /** true: online without a speech service, send to /transcribe now; false: queue. */
+      live: boolean;
+    }
   | { type: "short" }
-  | { type: "error"; error: "denied" | "unsupported" | "network" };
+  | {
+      type: "error";
+      error: "denied" | "unsupported" | "network" | "no_service";
+      /** no_service: true only for the press that found out. */
+      first?: boolean;
+    };
 
 const MIN_MS = 1000;
+/** How long a `network` error waits for /health to tell offline from no service. */
+const PROBE_MS = 4000;
+
+/** True when the API answers within PROBE_MS: the internet works. */
+function serverUp(): Promise<boolean> {
+  return Promise.race([
+    getHealth().then(
+      () => true,
+      () => false,
+    ),
+    new Promise<boolean>((r) => setTimeout(() => r(false), PROBE_MS)),
+  ]);
+}
 const MAX_ALTERNATIVES = 5;
 
 /**
@@ -111,10 +138,13 @@ export interface HoldOptions {
   bias?: Bias[];
   /** Mic start/stop ticks. */
   earcons?: boolean;
+  /** The server can transcribe audio (/health ai). Used when the speech service is down. */
+  ai?: boolean;
 }
 
 /**
- * Hold-to-talk: speech recognition while online, MediaRecorder while offline.
+ * Hold-to-talk: speech recognition while online, MediaRecorder while offline or
+ * when the browser has no speech service (then `live` audio goes to /transcribe).
  * Listens only between start() and stop(); stops on page hide.
  */
 export function useHoldToTalk(
@@ -198,8 +228,15 @@ export function useHoldToTalk(
     setListening(true);
     setNoisy(false);
     const offline = !navigator.onLine || networkDown.current;
+    const noService = speechService().down;
+    if (!offline && noService && !optsRef.current.ai) {
+      pressedAt.current = 0;
+      setListening(false);
+      cb.current({ type: "error", error: "no_service" });
+      return;
+    }
 
-    if (offline) {
+    if (offline || noService) {
       try {
         const s = await navigator.mediaDevices.getUserMedia({
           audio: { noiseSuppression: true, echoCancellation: true },
@@ -230,6 +267,7 @@ export function useHoldToTalk(
             blob: new Blob(chunks, { type: "audio/webm" }),
             mimeType: "audio/webm",
             noisy: wasNoisy,
+            live: !offline,
           });
         };
         recorder.current = mr;
@@ -245,8 +283,11 @@ export function useHoldToTalk(
 
     const Ctor = recognitionCtor();
     if (!Ctor) {
+      // Not reached in practice: service.ts marks a missing recognizer as down.
+      markServiceDown();
+      pressedAt.current = 0;
       setListening(false);
-      cb.current({ type: "error", error: "unsupported" });
+      cb.current({ type: "error", error: "no_service", first: true });
       return;
     }
     const r = new Ctor();
@@ -290,8 +331,20 @@ export function useHoldToTalk(
         cb.current({ type: "error", error: "denied" });
       } else if (e.error === "network") {
         failed = true;
-        networkDown.current = true;
-        cb.current({ type: "error", error: "network" });
+        // Offline, or online with no speech service (Chromium builds, some
+        // de-Googled browsers): the server answering tells them apart.
+        const report = (up: boolean) => {
+          if (up) markServiceDown();
+          else networkDown.current = true;
+          if (id !== session.current) return;
+          cb.current(
+            up
+              ? { type: "error", error: "no_service", first: true }
+              : { type: "error", error: "network" },
+          );
+        };
+        if (!navigator.onLine) report(false);
+        else serverUp().then(report);
       } else if (e.error === "phrases-not-supported") {
         phrasesBroken = true;
       } else if (e.error === "language-not-supported") {
@@ -301,6 +354,9 @@ export function useHoldToTalk(
     };
     r.onend = () => {
       if (id !== session.current) return;
+      // Ended on its own (pause on Android, error) while still held: the
+      // release that follows must not report "short" on top of this result.
+      pressedAt.current = 0;
       rec.current = null;
       setListening(false);
       setInterim("");

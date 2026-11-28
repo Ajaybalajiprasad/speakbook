@@ -63,3 +63,38 @@ export const IconBack = (p: SVGProps<SVGSVGElement>) => (
 export const IconSend = (p: SVGProps<SVGSVGElement>) => (
   <Icon d="M4 12l16-8-6 16-3-7-7-1z" {...p} />
 );
+/** Money out to the customer (a sale on credit): arrow up and right. */
+export const IconGave = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M7 17L17 7M8 7h9v9" {...p} />
+);
+/** Money in from the customer (a payment): arrow down and left. */
+export const IconGot = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M17 7L7 17M16 17H7V8" {...p} />
+);
+export const IconPhone = (p: SVGProps<SVGSVGElement>) => (
+  <Icon
+    d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"
+    {...p}
+  />
+);
+export const IconBell = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0" {...p} />
+);
+export const IconBill = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6" {...p} />
+);
+export const IconDown = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M5 9l7 7 7-7" {...p} />
+);
+export const IconUp = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M5 15l7-7 7 7" {...p} />
+);
+export const IconGlobe = (p: SVGProps<SVGSVGElement>) => (
+  <Icon
+    d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"
+    {...p}
+  />
+);
+export const IconWarn = (p: SVGProps<SVGSVGElement>) => (
+  <Icon d="M12 3l10 18H2zM12 10v5M12 18v.01" {...p} />
+);

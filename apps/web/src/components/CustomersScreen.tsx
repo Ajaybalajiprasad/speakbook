@@ -8,7 +8,7 @@ import { useApp } from "./AppProvider";
 import { IconChevron, IconSend } from "./icons";
 import { markBillsRequested } from "./billsFlag";
 import { SEND_BILLS } from "@/i18n/extra";
-import { BalanceFigure, Empty, L, Skeleton } from "./ui";
+import { BalanceTag, Empty, L, Skeleton } from "./ui";
 
 /** Customer list with balance and the vendor's 4 most-used fields as columns. */
 export function CustomersScreen() {
@@ -129,7 +129,7 @@ export function CustomersScreen() {
             <li key={c.id}>
               <Link
                 href={`/customers/${c.id}`}
-                className="card grid min-h-[var(--tap)] grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-2 p-4 md:[grid-template-columns:var(--cols)]"
+                className="card grid min-h-[var(--tap)] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 p-4 md:[grid-template-columns:var(--cols)]"
                 style={
                   { "--cols": `${columns(cols)} 24px` } as React.CSSProperties
                 }
@@ -137,13 +137,15 @@ export function CustomersScreen() {
                 <span className="order-1 min-w-0 break-words text-2xl font-extrabold md:order-none">
                   {c.name}
                 </span>
-                <BalanceFigure
-                  n={c.balance}
-                  className="order-2 text-3xl md:order-1 md:text-right md:text-2xl"
-                />
-                <IconChevron className="order-2 text-muted md:order-none md:hidden" />
+                <IconChevron className="order-1 text-muted md:hidden" />
+                <span className="order-2 col-span-2 md:hidden">
+                  <BalanceTag row n={c.balance} size="text-3xl" />
+                </span>
+                <span className="order-2 hidden md:order-1 md:block">
+                  <BalanceTag n={c.balance} size="text-2xl" />
+                </span>
                 {cols > 0 && (
-                  <span className="order-3 col-span-3 grid grid-cols-2 gap-x-4 gap-y-1 md:contents">
+                  <span className="order-3 col-span-2 grid grid-cols-2 gap-x-4 gap-y-1 md:contents">
                     {data.fields.map((f) => (
                       <span key={f} className="min-w-0 text-xl md:text-lg">
                         <span className="mr-2 text-base text-muted md:hidden">

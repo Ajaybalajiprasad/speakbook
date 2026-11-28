@@ -1,5 +1,6 @@
 import type { ExtraValue } from "@/api/types";
 import { daysBetween, weekday } from "@/db/dates";
+import { en } from "./en";
 import type { Labels, Msg, OptionLabel, Strings } from "./types";
 
 /** Everything one language must supply; the sentence shapes are shared. */
@@ -98,6 +99,9 @@ export function makeStrings(p: Pack): Strings {
         return t.askAmount;
       case "ask_unusual":
         return t.askUnusual(m.value, m.alt);
+      // Not translated yet for these six languages: English.
+      case "ask_paid_or_credit":
+        return en.render(m);
       case "ask_similar":
         return `${m.options.map(option).join(` ${p.or} `)}?`;
       case "ask_new_customer":

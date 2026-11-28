@@ -19,6 +19,7 @@ import { initVoices, speak, speechLang } from "@/voice/speak";
 import { useApp } from "./AppProvider";
 import { EntryList, type RecentEntry } from "./EntryList";
 import { IconChevron } from "./icons";
+import { LangToggle } from "./LangToggle";
 import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
 import { PendingBadge } from "./PendingBadge";
@@ -99,10 +100,17 @@ export function HomeScreen() {
   return (
     <main className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold">SpeakBook</h1>
-        {vendor && (
-          <p className="truncate text-lg font-bold text-muted">{vendor.name}</p>
-        )}
+        <div className="min-w-0">
+          <h1 className="text-[1.65rem] font-extrabold leading-tight">
+            SpeakBook
+          </h1>
+          {vendor && (
+            <p className="truncate text-lg font-bold text-muted">
+              {vendor.name}
+            </p>
+          )}
+        </div>
+        <LangToggle />
       </header>
 
       {typed && <TypedBox onSubmit={turn.submitText} />}
@@ -110,42 +118,39 @@ export function HomeScreen() {
       <div ref={result} className="flex flex-col gap-5">
         <VoicePanel turn={turn} />
 
-        {card && (
-          <ResultCard
-            data={card}
-            onUndo={turn.undoCard}
-            changed={turn.view.parsed?.intent === "correction"}
-          />
-        )}
+        {card && <ResultCard data={card} />}
 
         {turn.view.rows && <AnswerList rows={turn.view.rows} />}
       </div>
 
       {turn.phase !== "asking" && (
         <section className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-surface p-4">
-            <p className="text-lg font-bold">
-              <L k="todaysSales" />
-            </p>
-            <Money
-              n={sales ?? 0}
-              className="mt-1 block text-4xl font-extrabold"
-            />
-          </div>
+          <Link
+            href="/sales"
+            className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-surface p-4"
+          >
+            <span className="flex items-start justify-between gap-1">
+              <span className="text-lg font-bold">
+                <L k="todaysSales" />
+              </span>
+              <IconChevron className="mt-1 shrink-0 text-muted" />
+            </span>
+            <Money n={sales ?? 0} className="block text-4xl font-extrabold" />
+          </Link>
           <Link
             href="/customers?filter=owes"
-            className="flex items-center justify-between gap-1 rounded-2xl bg-owed-soft p-4"
+            className="flex min-h-36 flex-col justify-between gap-2 rounded-2xl bg-owed-soft p-4"
           >
-            <span>
-              <span className="block text-lg font-bold">
+            <span className="flex items-start justify-between gap-1">
+              <span className="text-lg font-bold">
                 <L k="pendingCredit" />
               </span>
-              <Money
-                n={credit ?? 0}
-                className="mt-1 block text-4xl font-extrabold text-owed"
-              />
+              <IconChevron className="mt-1 shrink-0 text-owed" />
             </span>
-            <IconChevron className="shrink-0 text-owed" />
+            <Money
+              n={credit ?? 0}
+              className="block text-4xl font-extrabold text-owed"
+            />
           </Link>
         </section>
       )}
@@ -166,7 +171,13 @@ export function HomeScreen() {
       </section>
 
       <div style={{ height: "var(--dock-h)" }} aria-hidden="true" />
-      <MicDock hold={turn.hold} phase={turn.phase} />
+      <MicDock
+        hold={turn.hold}
+        phase={turn.phase}
+        interim={turn.interim}
+        level={turn.level}
+        noisy={turn.noisy}
+      />
     </main>
   );
 }

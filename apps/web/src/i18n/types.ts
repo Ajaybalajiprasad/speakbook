@@ -34,7 +34,15 @@ export type Msg =
   | { k: "paid"; customer: string; amount: number; balance: number }
   | { k: "ask_customer" }
   | { k: "ask_amount" }
-  | { k: "ask_unusual"; value: number; alt: number | null }
+  | {
+      k: "ask_unusual";
+      value: number;
+      alt: number | null;
+      /** Unit of `value` (quantity only), for "840 litres, right?". */
+      unit?: string | null;
+    }
+  /** Customer + bare amount: "Kumar ₹840: paid, or credit?" */
+  | { k: "ask_paid_or_credit"; customer: string; amount: number }
   | { k: "ask_similar"; options: OptionLabel[] }
   | { k: "ask_new_customer"; name: string }
   | { k: "not_saved" }

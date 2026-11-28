@@ -8,12 +8,13 @@ Build phases: W1 is the core with a bare `/` (mic, transcript, JSON/result text,
 
 | Route | Phase | Endpoints | Shows |
 | --- | --- | --- | --- |
-| `/` | W1 bare, W2 full | `GET /health` on open; `POST /understand`; `POST /transcribe` (queue only) | Language picker on first open (no `appLanguage`); giant mic "Press and speak"; today's sales; total pending credit; last 5 entries; result card (customer, item, quantity, date, ✓ dismiss, ✗ undo); PendingBadge with queued count; spoken greeting on open |
+| `/` | W1 bare, W2 full | `GET /health` on open; `POST /understand`; `POST /transcribe` (queue only) | Language picker on first open (no `appLanguage`); giant mic "Press and speak"; language switch (one tap between English and the last other language); today's sales tile (opens `/sales`); pending credit tile (opens `/customers?filter=owes`); last 5 entries with Gave/Got arrows and words; result card (customer, item, quantity, date, ✓ dismiss, ✗ undo); PendingBadge with queued count; spoken greeting on open |
 | `/customers` | W2 | none | Customer list with balance (green at 0) and the vendor's top 4 `extra` columns |
-| `/customers/[id]` | W2 | none | Customer name, balance, full entry history newest first; unknown id shows not found |
+| `/customers/[id]` | W2 | none | Customer name, balance with words, action row (Bill and Remind open WhatsApp with the shop name, Call when a phone is on file), full entry history newest first with Gave/Got arrows; unknown id shows not found |
 | `/ask` | W2 | `POST /understand` (`screen:"ask"`) | Own mic; spoken and written answer from the filter result; matching list (sorted per filter) |
-| `/settings` | W2 | `GET /health` (shows AI on/off) | App language, bill language, active demo vendor |
-| `/bills` | W2 | none (bills built from records after `bills` intent) | One row per bill: customer, total, language, WhatsApp button opening `wa.me` with the text pre-filled |
+| `/sales` | polish | none | Today's sales total and the sale entries behind the Home tile; each row opens the customer |
+| `/settings` | W2 | `GET /health` (shows AI on/off) | App language, bill language, beeps on/off (`setEarcons`), active demo vendor |
+| `/bills` | W2 | none (bills built from records after `bills` intent) | One row per bill: customer, total, language, shop name under the title; each bill expands to show the date-wise lines that will be sent; WhatsApp button opens `wa.me` with the text pre-filled and then reads "Sent" (kept for the browser session) |
 
 ## States per route
 
@@ -23,6 +24,6 @@ Build phases: W1 is the core with a bare `/` (mic, transcript, JSON/result text,
 | `/` offline | none | none | Recording kept, badge count +1; on reconnect each item: `AI_NOT_CONFIGURED` -> item "say it again" (dismiss or re-record), `EXTERNAL_SERVICE_ERROR` / `PAYLOAD_TOO_LARGE` -> stays queued with retry, or "say it again" for too large | Item applied and confirmation spoken, recording deleted |
 | `/customers` | Skeleton rows | "No customers" | none (local data) | List |
 | `/customers/[id]` | Skeleton | "No entries yet" under the name | Unknown id: "Customer not found" with link back | History + balance |
-| `/ask` | `parsing` | Before first question: hint text with two example questions | Same voice error states as `/`; zero rows: "No records found for that."; `unclear`: "Didn't catch that, say it again." | Answer sentence and list |
+| `/ask` | `parsing` | Before first question: tappable example questions in the app language that run the question | Same voice error states as `/`; zero rows: "No records found for that."; `unclear`: "Didn't catch that, say it again." | Answer sentence and list |
 | `/settings` | none | none | `/health` fails: AI status shows "unknown" | Changes apply immediately; vendor switch changes all screens |
 | `/bills` | none | No bills built (opened directly): "Say 'Send bills' on Home" | none | Rows with WhatsApp buttons; no phone on file -> `wa.me/?text=` so the vendor picks the contact; nothing sent automatically |

@@ -9,28 +9,71 @@ function median(xs: number[]) {
 export interface Unusual {
   field: string;
   value: number;
+  /** A plausible mishearing inside the usual range, or null (ask "840 L, right?"). */
   alt: number | null;
 }
 
+/** Usual range: 0.5x-3x of the median of 3+ past values, else trade bounds. */
+function usualRange(
+  past: number[],
+  bounds: [number, number] | undefined,
+): [number, number] | null {
+  if (past.length >= 3) {
+    const med = median(past);
+    return [0.5 * med, 3 * med];
+  }
+  return bounds ?? null;
+}
+
 /**
- * Flags a value far from the customer's usual (outside 0.5x-3x of the median
- * of at least 3 past values), else outside the vendor's trade bounds.
+ * The value as it might have been misheard: x10, /10, or the last digit
+ * dropped (840 -> 84). Only one that lands in the usual range; the one nearest
+ * the range's middle wins. Never the median itself.
+ */
+export function plausibleAlt(
+  value: number,
+  [lo, hi]: [number, number],
+): number | null {
+  const round = (x: number) => Math.round(x * 100) / 100;
+  const cands = [value * 10, value / 10, Math.floor(value / 10)]
+    .map(round)
+    .filter((c) => c > 0 && c !== value && c >= lo && c <= hi);
+  if (!cands.length) return null;
+  const mid = (lo + hi) / 2;
+  return cands.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+}
+
+/**
+ * Flags a value outside the customer's usual range, comparing like with like:
+ * quantity with past quantities of the same item, a money-only amount with past
+ * money-only amounts (not daily sales), a trade field with past values of that field.
  */
 export function findUnusual(
   vendor: Vendor,
   history: Entry[],
-  draft: { item: string; quantity: number; extra: Record<string, unknown> },
+  draft: {
+    item: string;
+    quantity: number | null;
+    amount: number | null;
+    extra: Record<string, unknown>;
+  },
 ): Unusual | null {
   const sales = history.filter((e) => e.kind === "sale");
-  const fields: [string, number, number[]][] = [
-    [
+  const fields: [string, number, number[]][] = [];
+  if (draft.quantity != null)
+    fields.push([
       "quantity",
       draft.quantity,
       sales
         .filter((e) => e.item === draft.item && e.quantity != null)
         .map((e) => e.quantity as number),
-    ],
-  ];
+    ]);
+  else if (draft.amount != null)
+    fields.push([
+      "amount",
+      draft.amount,
+      sales.filter((e) => e.quantity == null).map((e) => e.amount),
+    ]);
   for (const [k, v] of Object.entries(draft.extra)) {
     if (typeof v !== "number") continue;
     fields.push([
@@ -42,15 +85,9 @@ export function findUnusual(
     ]);
   }
   for (const [field, value, past] of fields) {
-    if (past.length >= 3) {
-      const med = median(past);
-      if (value < 0.5 * med || value > 3 * med)
-        return { field, value, alt: Math.round(med * 10) / 10 };
-      continue;
-    }
-    const b = vendor.bounds[field];
-    if (b && (value < b[0] || value > b[1]))
-      return { field, value, alt: past.length ? past[past.length - 1] : null };
+    const range = usualRange(past, vendor.bounds[field]);
+    if (!range || (value >= range[0] && value <= range[1])) continue;
+    return { field, value, alt: plausibleAlt(value, range) };
   }
   return null;
 }

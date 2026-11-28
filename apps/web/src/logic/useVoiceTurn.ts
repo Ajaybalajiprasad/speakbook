@@ -5,7 +5,14 @@
  * - `phase`: idle | listening | parsing | asking | saved | error.
  * - `view`: the last turn (`heard` = transcript actually parsed, i.e. the
  *   alternative the server chose; `reply`, `parsed`, `source`, `entryId`,
- *   `rows`, `bills`, `serverDown`, `note` for denied/unsupported mic).
+ *   `rows`, `bills`, `serverDown`, `note`).
+ * - `view.note`: "denied" (mic blocked), "unsupported" (no mic API),
+ *   "no_service" (this browser has no speech-to-text and the server cannot
+ *   transcribe: the typed box is shown, see useTypedBox), "recording_mode"
+ *   (the first press found no speech service but the server can transcribe:
+ *   press again, the voice is recorded and sent).
+ * - `noService`: the browser's speech service is down this session (Firefox,
+ *   Chromium without Google's service).
  * - `interim`: live words while the mic is held ("" otherwise). Online
  *   (SpeechRecognition) only; a recording offline has none.
  * - `level`: mic level 0..1 for a meter, about 10 updates a second. Only while
@@ -22,8 +29,17 @@
  */
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { ApiError } from "@/api/client";
 import { getHealth } from "@/api/health";
+import { transcribe } from "@/api/transcribe";
 import type {
   Alternative,
   HealthData,
@@ -40,10 +56,23 @@ import { NOISY_TEXT } from "@/voice/meter";
 import { biasPhrases } from "@/voice/phrases";
 import { speak, speechLang } from "@/voice/speak";
 import { type HoldResult, useHoldToTalk } from "@/voice/useHoldToTalk";
+import {
+  serverServiceSnapshot,
+  setTypedFallback,
+  speechService,
+  subscribeService,
+} from "@/voice/service";
 import { useWakeLock } from "@/voice/useWakeLock";
 import { vibrateError, vibrateOk, vibrateQuestion } from "@/voice/vibrate";
 import type { ListRow } from "./answer";
-import { type Outcome, type Pending, runTurn, undoEntry } from "./apply";
+import {
+  awaitingFor,
+  type Outcome,
+  type Pending,
+  requestContext,
+  runTurn,
+  undoEntry,
+} from "./apply";
 import type { Bill } from "./bills";
 import { enqueue, processQueue } from "./queue";
 
@@ -64,7 +93,7 @@ export interface TurnView {
   rows: ListRow[] | null;
   bills: Bill[] | null;
   serverDown: boolean;
-  note: "denied" | "unsupported" | null;
+  note: "denied" | "unsupported" | "no_service" | "recording_mode" | null;
 }
 
 const EMPTY: TurnView = {
@@ -87,6 +116,17 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
   const [health, setHealth] = useState<HealthData | null | "down">(null);
   const pendingRef = useRef<Pending | null>(null);
   useWakeLock();
+  const service = useSyncExternalStore(
+    subscribeService,
+    speechService,
+    serverServiceSnapshot,
+  );
+  const ai = health !== null && health !== "down" && health.ai;
+  // No recognizer and no server transcription: show the typed box.
+  useEffect(() => {
+    if (health === null) return;
+    setTypedFallback(service.down && !ai);
+  }, [service.down, ai, health]);
 
   const settings = useLiveQuery(() => getSettings(), []);
   const earcons = settings?.earcons !== false;
@@ -173,12 +213,63 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
           "",
         );
       if (r.type === "audio") {
-        await enqueue(r.blob, r.mimeType, lang, screen);
-        setPhase("idle");
         if (r.noisy) {
           const sl = speechLang(lang) === "ta" ? "ta" : "en";
           speak(NOISY_TEXT[sl] ?? "", sl);
         }
+        if (r.live) {
+          // No speech service in this browser: the server transcribes now.
+          setPhase("parsing");
+          try {
+            const t = await transcribe(r.blob, {
+              language: lang,
+              screen,
+              awaiting: awaitingFor(pendingRef.current),
+              context: await requestContext(),
+            });
+            const o = await runTurn({
+              parsed: t.result,
+              source: t.source,
+              text: t.transcript,
+              lang,
+              screen,
+              pending: pendingRef.current,
+            });
+            return show(o, t.transcript);
+          } catch (e) {
+            const code = e instanceof ApiError ? e.code : "INTERNAL_ERROR";
+            if (code === "AI_NOT_CONFIGURED") {
+              setHealth((h) => (h && h !== "down" ? { ...h, ai: false } : h));
+              setPhase("error");
+              setView((v) => ({ ...v, note: "no_service" }));
+              return;
+            }
+            if (code !== "NETWORK_ERROR")
+              return show(
+                {
+                  msgs: [{ k: "didnt_catch" }],
+                  ok: false,
+                  pending: pendingRef.current,
+                },
+                "",
+              );
+            // Lost the connection meanwhile: keep it for later like offline audio.
+          }
+        }
+        await enqueue(r.blob, r.mimeType, lang, screen);
+        setPhase("idle");
+        return;
+      }
+      if (r.error === "no_service") {
+        // Not "didn't catch": nothing was wrong with what was said.
+        if (r.first) vibrateError();
+        setPhase("error");
+        setView((v) => ({
+          ...v,
+          heard: "",
+          reply: "",
+          note: ai ? "recording_mode" : "no_service",
+        }));
         return;
       }
       if (r.error === "network") {
@@ -197,10 +288,10 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
       setPhase("error");
       setView((v) => ({ ...v, note: r.error as "denied" | "unsupported" }));
     },
-    [lang, screen, show, submitText],
+    [ai, lang, screen, show, submitText],
   );
 
-  const hold = useHoldToTalk(lang, onHold, { bias, earcons });
+  const hold = useHoldToTalk(lang, onHold, { bias, earcons, ai });
 
   useEffect(() => {
     if (hold.listening) setPhase("listening");
@@ -277,6 +368,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     pending,
     health,
     hold,
+    noService: service.down,
     interim: hold.interim,
     level: hold.level,
     noisy: hold.noisy,

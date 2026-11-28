@@ -74,8 +74,10 @@ function render(m: Msg): string {
       return "எவ்வளவு?";
     case "ask_unusual":
       return m.alt == null
-        ? `${m.value} என்று சொன்னீர்களா?`
+        ? `${qty(m.value, m.unit ?? null)}, சரியா?`
         : `${m.value} சொன்னீர்களா, ${m.alt} சொன்னீர்களா?`;
+    case "ask_paid_or_credit":
+      return `${m.customer} ₹${m.amount}: கொடுத்தாங்களா, கடனா?`;
     case "ask_similar":
       return `${m.options.map(option).join(", அல்லது ")}?`;
     case "ask_new_customer":

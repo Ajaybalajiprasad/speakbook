@@ -3,19 +3,22 @@
 import { useState } from "react";
 import type { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useApp } from "./AppProvider";
-import { IconCheck, IconSend } from "./icons";
-import { L } from "./ui";
+import { m } from "@/i18n/more";
+import { IconCheck, IconSend, IconUndo, IconWarn } from "./icons";
+import { L, LM } from "./ui";
 
 type Turn = ReturnType<typeof useVoiceTurn>;
 
-/** What the app heard and said, the one open question, the choice sheet and voice errors. */
+/** What the app heard, the reply (big), ✓ / Undo, the one open question with tappable choices, voice errors. */
 export function VoicePanel({ turn }: { turn: Turn }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const { phase, view, pending } = turn;
   const asking = phase === "asking";
   const error = phase === "error";
-  const hasAny = view.reply || view.heard || view.note;
-  if (!hasAny) return null;
+  const parsing = phase === "parsing";
+  // After ✓ the card goes away; the list under it stays.
+  if (phase === "idle" || phase === "listening") return null;
+  if (!view.reply && !view.heard && !view.note) return null;
 
   const tone = error
     ? "border-owed bg-owed-soft"
@@ -23,31 +26,98 @@ export function VoicePanel({ turn }: { turn: Turn }) {
       ? "border-[#7a3b00] bg-[#fff1df]"
       : "border-ok bg-ok-soft";
 
+  const heard = view.heard && (
+    <p className="break-words [overflow-wrap:anywhere] text-base text-muted">
+      <span className="font-bold">
+        {m(lang, "heard")}
+        {lang !== "en" && ` (${m("en", "heard")})`}:
+      </span>{" "}
+      <span aria-hidden="true">“</span>
+      {view.heard}
+      <span aria-hidden="true">”</span>
+    </p>
+  );
+
+  if (parsing)
+    return (
+      <section
+        aria-live="polite"
+        className="flex flex-col gap-2 rounded-2xl border-2 border-line bg-surface p-4"
+      >
+        <div className="flex items-center gap-3">
+          <span className="spinner shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">{heard}</div>
+        </div>
+      </section>
+    );
+
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
-      {view.heard && (
-        <p className="break-words [overflow-wrap:anywhere] text-lg text-muted">
-          <span aria-hidden="true">“</span>
-          {view.heard}
-          <span aria-hidden="true">”</span>
-        </p>
-      )}
       {view.reply && (
-        <div
-          className={`flex items-start gap-3 rounded-2xl border-2 p-4 ${tone}`}
-        >
-          {phase === "saved" && (
-            <IconCheck
-              width={32}
-              height={32}
-              className="mt-1 shrink-0 text-ok"
-            />
+        <div className={`flex flex-col gap-3 rounded-2xl border-2 p-4 ${tone}`}>
+          {heard}
+          <div className="flex items-start gap-3">
+            {phase === "saved" && (
+              <IconCheck
+                width={36}
+                height={36}
+                className="mt-0.5 shrink-0 text-ok"
+              />
+            )}
+            {error && (
+              <IconWarn
+                width={32}
+                height={32}
+                className="mt-0.5 shrink-0 text-owed"
+              />
+            )}
+            <p
+              className={`min-w-0 break-words font-extrabold leading-snug text-2xl`}
+            >
+              {view.reply}
+            </p>
+          </div>
+          {pending?.kind === "choice" && (
+            <div className="flex flex-col gap-3">
+              <p className="text-lg font-bold">
+                <L k="tapToChoose" />
+              </p>
+              {pending.options.map((o, i) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  className="btn btn-outline btn-lg w-full btn-left px-5"
+                  onClick={() => turn.choose(i)}
+                >
+                  {o.text}
+                </button>
+              ))}
+            </div>
           )}
-          <p
-            className={`min-w-0 break-words [overflow-wrap:anywhere] font-bold leading-snug ${phase === "saved" ? "text-xl" : "text-2xl"}`}
-          >
-            {view.reply}
-          </p>
+          {phase === "saved" && (
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                className="btn btn-ok"
+                onClick={turn.dismiss}
+              >
+                <IconCheck className="shrink-0" />
+                <LM k="ok" className="items-start" small inverse />
+              </button>
+              {view.entryId ? (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={turn.undoCard}
+                >
+                  <IconUndo className="shrink-0" />
+                  <L k="undo" className="items-start" small />
+                </button>
+              ) : (
+                <span />
+              )}
+            </div>
+          )}
         </div>
       )}
       {view.serverDown && (
@@ -64,23 +134,6 @@ export function VoicePanel({ turn }: { turn: Turn }) {
         <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           {t.noSpeech}
         </p>
-      )}
-      {pending?.kind === "choice" && (
-        <div className="flex flex-col gap-3">
-          <p className="text-lg font-bold">
-            <L k="tapToChoose" />
-          </p>
-          {pending.options.map((o, i) => (
-            <button
-              key={o.id}
-              type="button"
-              className="btn btn-outline btn-lg"
-              onClick={() => turn.choose(i)}
-            >
-              {o.text}
-            </button>
-          ))}
-        </div>
       )}
     </section>
   );

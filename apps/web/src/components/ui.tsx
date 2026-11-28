@@ -1,8 +1,10 @@
 "use client";
 
 import { itemName } from "@/i18n/extra";
+import { type MoreKey, m } from "@/i18n/more";
 import type { Labels } from "@/i18n/types";
 import { useApp } from "./AppProvider";
+import { IconCheck, IconGave, IconGot } from "./icons";
 
 export type LabelKey = Exclude<keyof Labels, "fields">;
 
@@ -28,6 +30,33 @@ export function L({
           className={`font-normal ${inverse ? "text-white" : "text-muted"} ${small ? "text-[13px]" : "text-[15px]"}`}
         >
           {en[k]}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Like L, for the labels added in i18n/more.ts. */
+export function LM({
+  k,
+  className = "",
+  small = false,
+  inverse = false,
+}: {
+  k: MoreKey;
+  className?: string;
+  small?: boolean;
+  inverse?: boolean;
+}) {
+  const { lang } = useApp();
+  return (
+    <span className={`flex flex-col leading-tight ${className}`}>
+      <span>{m(lang, k)}</span>
+      {lang !== "en" && (
+        <span
+          className={`font-normal ${inverse ? "text-white" : "text-muted"} ${small ? "text-[13px]" : "text-[15px]"}`}
+        >
+          {m("en", k)}
         </span>
       )}
     </span>
@@ -117,4 +146,86 @@ export function shortDate(iso: string, lang = "en") {
 export function qtyText(q: number | null, unit: string | null) {
   if (q == null) return "";
   return unit && unit !== "pc" ? `${q} ${unit}` : String(q);
+}
+
+/**
+ * A balance with its meaning in words and an arrow, so colour is never the only
+ * signal: owes you (arrow up, red), all clear (tick, green), you owe (arrow down, green).
+ */
+export function BalanceTag({
+  n,
+  align = "end",
+  size = "text-3xl",
+  row = false,
+}: {
+  n: number;
+  align?: "start" | "end";
+  size?: string;
+  /** Words on the left, figure on the right, on one line (phone list rows). */
+  row?: boolean;
+}) {
+  const { lang } = useApp();
+  const owes = n > 0;
+  const clear = n === 0;
+  const word = clear
+    ? m(lang, "allClear")
+    : m(lang, owes ? "owesYou" : "youOwe");
+  const wordEn = clear
+    ? m("en", "allClear")
+    : m("en", owes ? "owesYou" : "youOwe");
+  const tone = owes ? "text-owed" : "text-ok";
+  const words = (
+    <span className="flex flex-col items-start text-left leading-tight">
+      <span className={`flex items-center gap-1 text-lg font-bold ${tone}`}>
+        {clear ? (
+          <IconCheck width={22} height={22} />
+        ) : owes ? (
+          <IconGave width={20} height={20} />
+        ) : (
+          <IconGot width={20} height={20} />
+        )}
+        {word}
+      </span>
+      {lang !== "en" && (
+        <span className="text-[13px] font-normal text-muted">{wordEn}</span>
+      )}
+    </span>
+  );
+  if (row)
+    return (
+      <span className="flex items-center justify-between gap-3">
+        {words}
+        {!clear && <BalanceFigure n={n} className={size} />}
+      </span>
+    );
+  return (
+    <span
+      className={`flex flex-col ${align === "end" ? "items-end" : "items-start"} leading-tight`}
+    >
+      {!clear && <BalanceFigure n={n} className={size} />}
+      {words}
+    </span>
+  );
+}
+
+/** Gave / Got with an arrow and a word (never colour alone). */
+export function Direction({ kind }: { kind: "sale" | "payment" }) {
+  const { lang } = useApp();
+  const gave = kind === "sale";
+  const Ico = gave ? IconGave : IconGot;
+  return (
+    <span
+      className={`flex w-[5.25rem] shrink-0 flex-col items-center gap-0.5 rounded-xl py-1 ${gave ? "bg-surface text-ink" : "bg-ok-soft text-ok"}`}
+    >
+      <Ico width={26} height={26} />
+      <span className="text-[14px] font-bold leading-tight">
+        {m(lang, gave ? "gave" : "got")}
+      </span>
+      {lang !== "en" && (
+        <span className="text-[11px] font-normal leading-none">
+          {m("en", gave ? "gave" : "got")}
+        </span>
+      )}
+    </span>
+  );
 }
