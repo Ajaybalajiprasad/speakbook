@@ -11,6 +11,8 @@ export interface BusinessItem {
   price: number | null;
   unit: string | null;
   fields: string[];
+  /** Missing-value follow-ups: omitted/null = all fields, [] = none. */
+  required_fields?: string[] | null;
   /** Spoken word -> canonical field name ("neelam" -> "length"). */
   field_aliases: Record<string, string>;
 }

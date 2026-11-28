@@ -67,6 +67,12 @@ export function businessOf(v: Business): Business {
         price: i.price,
         unit: i.unit ? cut(i.unit, 20) : null,
         fields,
+        required_fields:
+          i.required_fields == null
+            ? null
+            : [...new Set(i.required_fields.map((f) => cut(f, 40)))].filter(
+                (f) => fields.includes(f),
+              ),
         field_aliases: Object.fromEntries(
           Object.entries(i.field_aliases)
             .filter(([a, f]) => a.trim() && fields.includes(f))
@@ -92,6 +98,8 @@ export function toItem(
   const clean = (xs: string[] | undefined) => [
     ...new Set((xs ?? []).map((x) => x.trim()).filter(Boolean)),
   ];
+  const fieldKey = (f: string) => f.trim().toLowerCase().replace(/\s+/g, "_");
+  const fields = [...new Set(clean(input.fields).map(fieldKey))];
   return {
     name: input.name.trim().toLowerCase(),
     aliases: clean(input.aliases),
@@ -100,9 +108,13 @@ export function toItem(
         ? null
         : Math.round(input.price),
     unit: input.unit?.trim() || null,
-    fields: clean(input.fields).map((f) =>
-      f.toLowerCase().replace(/\s+/g, "_"),
-    ),
+    fields,
+    required_fields:
+      input.required_fields == null
+        ? null
+        : [...new Set(clean(input.required_fields).map(fieldKey))].filter((f) =>
+            fields.includes(f),
+          ),
     field_aliases: Object.fromEntries(
       Object.entries(input.field_aliases ?? {})
         .map(([k, v]) => [norm(k), v.trim().toLowerCase().replace(/\s+/g, "_")])

@@ -34,6 +34,7 @@ export const tailor: SeedVendor = {
         price: 400,
         unit: null,
         fields: ["length", "chest", "waist", "shoulder", "sleeve"],
+        required_fields: ["chest", "waist", "shoulder"],
         field_aliases: measureAliases,
       },
       {

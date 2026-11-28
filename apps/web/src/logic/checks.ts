@@ -104,9 +104,12 @@ export function findUnusual(
   return null;
 }
 
-/** Preset fields of the entry's item that it does not have yet, in preset order. */
+/** Missing required fields, asked in positional preset order. */
 export function missingFields(vendor: Vendor, entry: Entry): string[] {
-  return (findItem(vendor, entry.item)?.fields ?? []).filter(
-    (f) => entry.extra[f] == null || entry.extra[f] === "",
+  const item = findItem(vendor, entry.item);
+  const required = item?.required_fields ?? item?.fields ?? [];
+  return (item?.fields ?? []).filter(
+    (f) =>
+      required.includes(f) && (entry.extra[f] == null || entry.extra[f] === ""),
   );
 }

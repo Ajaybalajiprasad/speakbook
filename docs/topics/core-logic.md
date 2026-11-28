@@ -10,7 +10,7 @@ One business profile supplies the vocabulary, prices, units and ordered presets.
 ## Recording and edits
 
 1. Parse the transcript against the active business; preserve custom names, numeric/text details and identifier strings. Resolve a spoken unknown item before applying a default item's preset. Never take an item from another trade.
-2. Resolve exactly one customer. Ask which customer/item/quantity/amount is missing, and confirm new customers before creating them.
+2. `fields` controls positional parsing; `required_fields ?? fields` controls follow-ups in preset order. An explicit [] requires none. Resolve exactly one customer. Ask which customer/item/quantity/amount is missing, and confirm new customers before creating them.
 3. Keep one open question. Merge explicit values from its answer, including spoken money; do not replace an amount with a catalog calculation. A new named customer's payment starts its own turn.
 4. Confirm low confidence (<0.7) before a write. Unexplained overflow requires a named clarification; another unresolved answer cannot bypass that gate. Unresolved corrections are rejected without changing records.
 5. Use quantity × price only in the priced unit. Ask a missing measured quantity instead of assuming one; an explicitly spoken sale amount may have quantity null.
@@ -35,10 +35,11 @@ Queued transcription and application use the recording's vendorId, even if the a
 - All 87 existing paid/credit/cash aliases across the six non-Tamil regional lexicons recognized standalone Paid/Credit choices. Full new payment sentences retain customer and amount.
 - Real browser + real rules API: separate sales, correction/undo balances, different-customer payment, missing item and quantity, explicit reply amount, unknown field confirmation, ID/text follow-ups, learned columns, sale/payment totals, unusual follow-up/correction, overflow clarification and rejection of unresolved answers.
 - Browser: ambiguous named corrections and queries target only the selected customer; real IndexedDB v1 upgrade preserved a modified demo price, bounds and ledger.
+- Required-field browser checks: original named tailor flow asks only shoulder, [] survives editor save/reopen, flags move with reordered fields, optional values retain positional parsing and omitted subsets retain legacy follow-ups.
 - Queue browser checks used mocked transcription to verify vendor ownership and retention through a question.
 
-## Remaining boundary
+## Required fields and remaining verification
 
-Ordered preset fields currently also act as mandatory fields. The optional `required_fields` split is drafted in the API contract and awaiting the owner's answer; it is not implemented. Existing profiles still require every preset field. The original tailor example should configure chest/waist/shoulder as required independently of length/chest/waist positional order.
+Optional `required_fields` is implemented ([0019](../decisions/0019-required-fields.md)). Existing omitted/null profiles retain every preset as mandatory; [] disables these follow-ups. The item editor has an “Ask if missing” checkbox per field. Fresh blouse demos require chest/waist/shoulder independently of positional length/chest/waist order. Existing businesses are preserved; change their checkboxes to adopt a subset. No database version upgrade is needed.
 
 Successful live Gemini parsing, real Android mic/audio and complete multilingual natural-language coverage remain unverified. The rule fallback is strongest in Tamil/English; the other six lexicons cover numbers and intent words, while full understanding requires AI. Honest pitch accuracy remains 92.5% on the original 40 unseen entries/payments, before tuning.

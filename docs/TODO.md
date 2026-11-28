@@ -4,7 +4,7 @@ This is the only active task list. [Spec issues](decisions/spec-issues.md) holds
 
 Core logic:
 - [x] Audit Claude implementation against original voice flows; fix generic parser, follow-ups, explicit edits, balances, query kinds and queue ownership.
-- [ ] Owner decision pending: optional required_fields separate from ordered presets (draft in API contract). Implement only after approval.
+- [x] Owner approved required_fields separate from ordered presets; validate subset, preserve legacy defaults, expose editor controls and configure fresh blouse demo.
 
 Submission and verification:
 - [x] Merge verified rework to main, push both branches and restore public GitHub visibility.

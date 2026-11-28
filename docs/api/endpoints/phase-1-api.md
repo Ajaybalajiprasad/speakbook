@@ -44,9 +44,10 @@ The parser has no trade-specific logic: items, prices, units and the order of fi
 | `price` | integer | yes | Rupees per unit. `null`: no fixed price |
 | `unit` | string | yes | Unit implied by the item ("L", "kg", "cup", "pc", "muzham"), max 20 chars. `null`: counted, no unit |
 | `fields` | string[] | no | Ordered preset of the details recorded with this item ("length", "chest", "waist"), max 12, each 1-40 chars, `snake_case` advised. May be empty |
+| `required_fields` | string[] | yes | Optional subset of `fields`, max 12, each 1-40 chars. Omitted/null requires all fields; `[]` requires none. Unknown field names return 400 |
 | `field_aliases` | object `{alias: field}` | no | Spoken names of the fields ("idupu": "waist", "இடுப்பு": "waist"), max 40 keys, alias max 40 chars. Each value must be one of `fields`, else 400 |
 
-> **Proposed, awaiting owner decision (not implemented):** add optional `Item.required_fields`, a subset of `fields`. Omitted/null keeps all preset fields required; `[]` makes them optional. Positional order remains `fields`. This separates the order of values from mandatory follow-up questions; see [TODO](../../TODO.md).
+`required_fields` controls follow-up questions only; positional parsing always follows `fields`. Missing required values are asked in `fields` order. Older profiles with omitted/null `required_fields` keep all preset fields required. An explicit empty list disables required-field follow-ups ([0019](../../decisions/0019-required-fields.md)).
 
 A field whose name contains the word `number`, `no`, `id` or `vehicle` (split on `_` and spaces) is **id-like**: its value is preserved as a string, including numeric identifiers and leading zeros; positional bare numbers do not fill it.
 

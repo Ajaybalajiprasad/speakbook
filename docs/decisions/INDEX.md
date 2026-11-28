@@ -20,3 +20,4 @@ One line per decision: `- [NNNN title](NNNN-title.md) - status - date`.
 - [0016 Server Tamil voice with Piper; Docker Compose runs both apps](0016-server-tamil-voice-piper.md) - accepted - 2026-11-28
 - [0017 Ordinary entries add; explicit corrections edit](0017-explicit-corrections.md) - accepted - 2026-11-28
 - [0018 Distinguish sales from payments in record queries](0018-sales-payment-query-filter.md) - accepted - 2026-11-28
+- [0019 Required fields are independent of positional order](0019-required-fields.md) - accepted - 2026-11-28

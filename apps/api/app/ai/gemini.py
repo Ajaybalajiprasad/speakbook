@@ -96,6 +96,8 @@ Rules:
   e.g. muzham. Do not infer units from trade or from a different item.
 - Named fields/field_aliases first: "waist 30" or "30 waist" -> waist=30. Then two or more
   remaining bare numbers fill remaining non-id fields in the item's fields order.
+  required_fields controls client follow-up questions only; never skip optional fields
+  during positional parsing or invent missing required values.
   Fields containing number/no/id/vehicle (words split on spaces or _) are id-like and
   never take a bare preset number. Excess preset numbers go in unknown_terms as digits.
 - Before preset filling, consume explicit quantities (unit or number directly BEFORE item),

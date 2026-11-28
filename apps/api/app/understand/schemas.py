@@ -41,12 +41,17 @@ class Item(BaseModel):
     price: int | None = None
     unit: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
     fields: list[Short] = Field(default_factory=list, max_length=12)
+    required_fields: list[Short] | None = Field(default=None, max_length=12)
     field_aliases: dict[Short, Short] = Field(default_factory=dict, max_length=40)
 
     @model_validator(mode="after")
     def _aliases_name_fields(self) -> "Item":
         if self.unit is not None and not self.unit:
             self.unit = None
+        if self.required_fields is not None:
+            for target in self.required_fields:
+                if target not in self.fields:
+                    raise ValueError("required_fields must be a subset of fields")
         for alias, target in self.field_aliases.items():
             if target not in self.fields:
                 raise ValueError(f"field_aliases[{alias!r}] must be one of fields")

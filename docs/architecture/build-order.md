@@ -62,3 +62,10 @@ Order: layout and bottom nav, Home, Customers, Customer detail, Ask, Settings, B
 - [x] Generic numeric/text/ID fields, missing items and low-confidence/overflow follow-ups preserve data.
 - [x] Unusual-value checks run before new records, follow-up edits and corrections.
 - [x] Final checks and browser verification recorded in the current handoff.
+
+## Required-field configuration (owner approved 2026-11-28)
+
+- [x] Contract: optional required_fields subset with legacy fallback.
+- [x] Backend validates subset and preserves context for both parsing routes.
+- [x] Web preserves configuration, exposes per-field required toggles and follows only required fields; fresh blouse demo matches the brief.
+- [x] Verify requests, browser flow, checks and build; refresh handoff.

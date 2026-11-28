@@ -16,6 +16,7 @@ type UnitMode = (typeof UNITS)[number] | "none" | "other";
 export interface FieldDraft {
   name: string;
   aliases: string;
+  required: boolean;
 }
 
 /** What the vendor is typing for one item; turned into a BusinessItem on save. */
@@ -58,6 +59,7 @@ export function toDraft(it: BusinessItem): ItemDraft {
     aliases: it.aliases.join(", "),
     fields: it.fields.map((f) => ({
       name: f,
+      required: (it.required_fields ?? it.fields).includes(f),
       aliases: Object.entries(it.field_aliases)
         .filter(([, v]) => v === f)
         .map(([k]) => k)
@@ -84,6 +86,7 @@ export function fromDraft(d: ItemDraft) {
           ? d.unitOther.trim() || null
           : d.unit,
     fields: fields.map((f) => f.name),
+    required_fields: fields.filter((f) => f.required).map((f) => key(f.name)),
     field_aliases,
   };
 }
@@ -259,6 +262,17 @@ export function ItemForm({
                   autoComplete="off"
                   onChange={(e) => setField(i, { aliases: e.target.value })}
                 />
+                <label className="mt-2 flex min-h-12 items-center gap-3 text-lg font-bold">
+                  <input
+                    type="checkbox"
+                    className="h-6 w-6 accent-ink"
+                    checked={f.required}
+                    onChange={(e) =>
+                      setField(i, { required: e.target.checked })
+                    }
+                  />
+                  <LM k="requiredField" />
+                </label>
                 {asking === i ? (
                   <div className="mt-2 flex flex-col gap-2">
                     <p className="text-lg font-bold">
@@ -333,7 +347,12 @@ export function ItemForm({
           type="button"
           className="btn btn-outline"
           onClick={() =>
-            set({ fields: [...draft.fields, { name: "", aliases: "" }] })
+            set({
+              fields: [
+                ...draft.fields,
+                { name: "", aliases: "", required: true },
+              ],
+            })
           }
         >
           <Plus />
