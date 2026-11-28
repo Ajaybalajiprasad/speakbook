@@ -92,6 +92,39 @@ export interface Labels {
   ai: string;
   credit: string;
   balance: string;
+  navHome: string;
+  navCustomers: string;
+  navAsk: string;
+  navSettings: string;
+  answerNow: string;
+  saved: string;
+  undo: string;
+  history: string;
+  total: string;
+  all: string;
+  owes: string;
+  noCustomers: string;
+  notFound: string;
+  back: string;
+  noBills: string;
+  noBillsHint: string;
+  askHint: string;
+  example1: string;
+  example2: string;
+  appLanguage: string;
+  billLanguage: string;
+  activeVendor: string;
+  aiOn: string;
+  aiOff: string;
+  aiUnknown: string;
+  retry: string;
+  cash: string;
+  paidLabel: string;
+  advance: string;
+  tapToChoose: string;
+  loading: string;
+  /** Names of the `extra` columns; unknown keys fall back to the key itself. */
+  fields: Record<string, string>;
 }
 
 export interface Strings {

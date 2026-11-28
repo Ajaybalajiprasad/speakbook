@@ -1,10 +1,13 @@
 import { Suspense } from "react";
-import BareHome from "@/components/BareHome";
+import { HomeScreen } from "@/components/HomeScreen";
+
+// Pages render once the local database is open, so there is no static shell to validate.
+export const instant = false;
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="p-4">Loading…</p>}>
-      <BareHome />
+    <Suspense fallback={null}>
+      <HomeScreen />
     </Suspense>
   );
 }

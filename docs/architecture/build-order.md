@@ -47,11 +47,11 @@ Order: Dexie schema and `db/` queries (balances, sales, top fields), seed (3 ven
 Order: layout and bottom nav, Home, Customers, Customer detail, Ask, Settings, Bills, language picker, labels in all 8 languages.
 
 ### Web W2 exit criteria
-- [ ] Every route in PAGES.md built with all listed states
-- [ ] No `fetch` outside `src/api/`; no IndexedDB writes in components
+- [x] Every route in PAGES.md built with all listed states
+- [x] No `fetch` outside `src/api/`; no IndexedDB writes in components
 - [ ] Home on a phone: giant mic, today's sales, pending credit, last 5 entries, greeting spoken
-- [ ] Customers shows balances (green at 0) and the top 4 field columns; detail shows history newest first
-- [ ] Settings changes app language, bill language and vendor, and every screen follows
-- [ ] "Send bills" opens `/bills` with one WhatsApp button per customer and the text pre-filled
+- [x] Customers shows balances (green at 0) and the top 4 field columns; detail shows history newest first
+- [x] Settings changes app language, bill language and vendor, and every screen follows
+- [x] "Send bills" opens `/bills` with one WhatsApp button per customer and the text pre-filled
 - [ ] Walked the 10 voice-flow steps in Tamil and English at desktop narrow width, once on an Android phone
 - [ ] `pnpm check` passes

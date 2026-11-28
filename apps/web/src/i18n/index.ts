@@ -1,6 +1,12 @@
 import type { Lang } from "@/api/types";
+import { bn } from "./bn";
 import { en } from "./en";
+import { gu } from "./gu";
+import { kn } from "./kn";
+import { ml } from "./ml";
+import { mr } from "./mr";
 import { ta } from "./ta";
+import { te } from "./te";
 import type { Msg, Strings } from "./types";
 
 export const LANGS: Lang[] = ["ta", "te", "kn", "ml", "bn", "mr", "gu", "en"];
@@ -17,16 +23,14 @@ export const LANG_NAMES: Record<Lang, string> = {
   en: "English",
 };
 
-// W1 ships Tamil and English templates; the other six fall back to English
-// until W2 adds them.
-const STRINGS: Partial<Record<Lang, Strings>> = { en, ta };
+const STRINGS: Record<Lang, Strings> = { ta, te, kn, ml, bn, mr, gu, en };
 
 export function hasTemplates(lang: Lang) {
   return lang in STRINGS;
 }
 
 export function strings(lang: Lang): Strings {
-  return STRINGS[lang] ?? en;
+  return STRINGS[lang];
 }
 
 export function say(lang: Lang, msgs: Msg[]) {

@@ -88,3 +88,28 @@ export function queueOf(vendorId: string) {
     .between([vendorId, Dexie.minKey], [vendorId, Dexie.maxKey])
     .toArray();
 }
+
+/**
+ * For each customer, the latest value of each of the given fields (an `extra`
+ * key, or "quantity" shown with its unit). Missing values are left out.
+ */
+export async function latestFieldValues(vendorId: string, fields: string[]) {
+  const rows = (await entriesOf(vendorId))
+    .filter((e) => e.kind === "sale")
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
+    );
+  const out = new Map<string, Record<string, string>>();
+  for (const e of rows) {
+    const mine = out.get(e.customerId) ?? {};
+    for (const f of fields) {
+      if (f === "quantity") {
+        if (e.quantity != null && e.unit && e.unit !== "pc")
+          mine[f] = `${e.quantity} ${e.unit}`;
+      } else if (e.extra[f] != null) mine[f] = String(e.extra[f]);
+    }
+    out.set(e.customerId, mine);
+  }
+  return out;
+}

@@ -1,0 +1,65 @@
+"use client";
+
+import type { ListRow } from "@/logic/answer";
+import { useApp } from "./AppProvider";
+import { Money, qtyText, shortDate } from "./ui";
+
+export interface RecentEntry {
+  id: string;
+  date: string;
+  customer: string;
+  item: string;
+  quantity: number | null;
+  unit: string | null;
+  amount: number;
+  kind: "sale" | "payment";
+}
+
+/** Compact entry rows (Home "last entries"). */
+export function EntryList({ rows }: { rows: RecentEntry[] }) {
+  const { t } = useApp();
+  return (
+    <ul className="divide-y-2 divide-line rounded-2xl border-2 border-line">
+      {rows.map((e) => (
+        <li key={e.id} className="flex items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xl font-bold">{e.customer}</p>
+            <p className="truncate text-lg text-muted">
+              {shortDate(e.date)} ·{" "}
+              {e.kind === "payment"
+                ? t.paidLabel
+                : `${e.item} ${qtyText(e.quantity, e.unit)}`}
+            </p>
+          </div>
+          <Money
+            n={e.amount}
+            className={`text-2xl font-extrabold ${e.kind === "payment" ? "text-ok" : ""}`}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Rows from a question or a "who has not paid" list. */
+export function AnswerList({ rows }: { rows: ListRow[] }) {
+  return (
+    <ol className="divide-y-2 divide-line rounded-2xl border-2 border-line">
+      {rows.map((r) => (
+        <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xl font-bold">{r.name}</p>
+            {(r.date || r.what) && (
+              <p className="truncate text-lg text-muted">
+                {r.date ? shortDate(r.date) : ""}
+                {r.date && r.what ? " · " : ""}
+                {r.what}
+              </p>
+            )}
+          </div>
+          <Money n={r.amount} className="text-2xl font-extrabold" />
+        </li>
+      ))}
+    </ol>
+  );
+}
