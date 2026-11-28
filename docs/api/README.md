@@ -4,4 +4,4 @@ The phase files in `endpoints/` are the source of truth for HTTP behaviour; conv
 
 Phases (add a line per file at stage 3):
 
-- [Phase 1: API (health, understand, transcribe)](endpoints/phase-1-api.md) - all 3 endpoints, shared shapes, error codes, worked examples
+- [Phase 1: API (health, understand, transcribe, speak)](endpoints/phase-1-api.md) - all 4 endpoints, shared shapes, error codes, worked examples

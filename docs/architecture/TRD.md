@@ -32,7 +32,7 @@ Principles:
 | Local store | IndexedDB through Dexie 4 | Brief's storage; records on phone ([0006](../decisions/0006-records-on-phone-stateless-backend.md)) |
 | Speech in | Web Speech API `SpeechRecognition`, Indian locale, fallback en-IN | Free, built into Chrome |
 | Offline capture | `MediaRecorder` (audio/webm, opus) | [0007](../decisions/0007-offline-audio-queue-gemini-transcribe.md) |
-| Speech out | `speechSynthesis`, voice for the spoken language, fallback en-IN | Free, built in |
+| Speech out | `speechSynthesis` when the device has a voice for the language; else `POST /speak` (Piper, Tamil only); else en-IN | Free, built in; Piper needs no key ([0016](../decisions/0016-server-tamil-voice-piper.md)) |
 | API | FastAPI, Pydantic v2, Python 3.12, uv (already scaffolded) | [0002](../decisions/0002-nextjs-web-fastapi-backend.md) |
 | Understanding | Rule parser; Gemini `gemini-3.8-flash` via `google-genai` 3.x when keyed | [0003](../decisions/0003-ai-optional-rule-based-fallback.md), [0008](../decisions/0008-gemini-flash-google-genai-rules-fallback.md) |
 | Hosting (optional live link) | Vercel (web), Render free web service (API) | Free tiers, deploy from GitHub |
@@ -156,6 +156,7 @@ Not applicable: no list endpoints.
 | `PAYLOAD_TOO_LARGE` | 413 | Audio over 2 MB (about 2 min of opus) |
 | `AI_NOT_CONFIGURED` | 503 | `/transcribe` without `GEMINI_API_KEY`; web marks the item "say it again" |
 | `EXTERNAL_SERVICE_ERROR` | 502 | `/transcribe`: Gemini failed, timed out (15 s) or hit quota; web keeps the item queued and retries on the next reconnect or tap |
+| `VOICE_NOT_AVAILABLE` | 503 | `/speak` without the voice file on the server; web stays silent (text is on screen) |
 | `INTERNAL_ERROR` | 500 | Unhandled |
 
 `/understand` never returns 502: AI failure falls back to rules. An unparseable transcript is a success with `intent: "unclear"`.
@@ -220,7 +221,8 @@ Only the offline queue holds audio, as Blobs in IndexedDB; deleted when applied 
 | --- | --- | --- |
 | Gemini API (`gemini-3.8-flash`, `google-genai` async client, `response_mime_type="application/json"` + `response_json_schema` with no free-form objects: `extra` is a list of `{name, value}` converted back) | Parse transcripts (primary reader when keyed); transcribe + parse queued audio (inline `Part.from_bytes`, `audio/webm`) | `/understand`: about 3 s budget, one quick retry on 503 "high demand", then any error (429 quota, 504, timeout, schema mismatch) -> rules. `/transcribe`: 15 s timeout -> `EXTERNAL_SERVICE_ERROR`. Free tier: 20 requests per day per model for `gemini-3.8-flash` (seen 2026-11-28) |
 | Chrome Web Speech API | Speech to text, `lang = xx-IN`, `interimResults` off | `no-speech`/empty -> "Didn't catch that"; `language-not-supported` -> retry with en-IN; `network` -> treat as offline next press |
-| `speechSynthesis` | Replies | No voice for `xx-IN` -> en-IN voice with the English template (PRD known limit) |
+| `speechSynthesis` | Replies | No voice for `xx-IN` -> server voice for `ta` (`/speak`), else en-IN voice with the English template |
+| Piper (`piper-tts`, voice `ta_IN-rasa_female-medium`, in the API image) | Tamil replies when the browser has no Tamil voice | Voice file missing -> `VOICE_NOT_AVAILABLE`; any `/speak` failure -> reply not spoken, text stays on screen |
 | WhatsApp `https://wa.me/<phone>?text=` | Bills | No phone -> `https://wa.me/?text=` (vendor picks contact). Nothing sent automatically |
 
 Prompt: system text with the ParsedResult schema, the intent rules above, the business rules (items only from `business.items`, named fields first, then preset order, quantity/amount only with a unit, rupee word or price-level number, unknown items as spoken in `unknown_terms`), the context (customers, the whole `business` profile, today) and the 8-language number rule, plus few-shot pairs from the contract's worked examples; user text is the transcript. Temperature 0, thinking level low.

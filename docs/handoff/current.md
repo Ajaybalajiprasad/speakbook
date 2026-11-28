@@ -24,6 +24,7 @@ Gate: awaiting owner review; deployment explicitly deferred by owner this sessio
 - Created Malar Flowers via /business/new with rose ₹300/kg; `Murugan rose 2 kg` + new-customer yes saved ₹600 credit. Reopened IndexedDB and asserted all saved records. Inspected mobile/desktop; no mobile horizontal overflow.
 - /understand invalid input: HTTP 400 VALIDATION_ERROR. No real phone mic, audio transcription success, offline audio queue, v1 migration or native-language review verified.
 - Pitch evidence remains **92.5% on 40 unseen entries/payments (37/40)**, before tuning. Current bank is regression evidence, not a fresh accuracy measurement.
+- Docker ([0016](../decisions/0016-server-tamil-voice-piper.md)): `docker compose up --build` runs web :3000 and API :8000 with no `.env`; root `.env.example`; `POST /speak` speaks Tamil with Piper when the browser has no Tamil voice. Checked before this merge: build from a clean copy, every page 200, `/speak` 200 WAV and 400/503 cases, CORS, headless Chromium greeting through `/speak`. Not checked: voice quality by ear, a real phone.
 
 ## Continue
 

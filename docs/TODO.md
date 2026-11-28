@@ -11,6 +11,8 @@ Submission and verification:
 - [ ] Verify Dexie v1 migration with real existing records.
 - [ ] Demo video (3 min max), pitch deck PDF, submission by 30 Nov 2026 11:59 pm. Quote 92.5% on 40 unseen entries/payments (37/40), not the tuned regression score.
 - [ ] Rotate Gemini key after the hackathon; keep it only in ignored apps/api/.env or host environment.
+- [ ] Listen to the server Tamil voice (`docker compose up --build`, Tamil, desktop Chrome); swap to the male Rasa voice if it sounds better.
+- [ ] Pitch deck: list third-party dependencies (Chrome Web Speech, optional Gemini, Piper GPL-3.0 + CC-BY voice, Render/Vercel free tiers).
 
 Small UI follow-ups:
 - [ ] Spoken reply could mention a price taken from the price list.

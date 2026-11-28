@@ -1,3 +1,4 @@
+import { fetchSpeech, SERVER_VOICES } from "@/api/speak";
 import type { Lang } from "@/api/types";
 import { hasTemplates } from "@/i18n";
 import { FALLBACK_LOCALE, locale } from "./locale";
@@ -73,12 +74,59 @@ export function voiceFor(loc: string): SpeechSynthesisVoice | undefined {
 }
 
 /**
- * The language replies are spoken in: the transcript's language when the phone
- * has a voice and we have templates for it, else English (en-IN).
+ * The language replies are spoken in: the transcript's language when we have
+ * templates and a voice for it (the phone's own, or the server's), else English.
  */
 export function speechLang(lang: Lang): Lang {
   if (lang === "en") return "en";
-  return hasTemplates(lang) && voiceFor(locale(lang)) ? lang : "en";
+  const voice = voiceFor(locale(lang)) || SERVER_VOICES.has(lang);
+  return hasTemplates(lang) && voice ? lang : "en";
+}
+
+/** Server audio: the playing element, the queue tail, and fetched clips by text. */
+let audio: HTMLAudioElement | null = null;
+let tail: Promise<unknown> = Promise.resolve();
+const clips = new Map<string, string>();
+const MAX_CLIPS = 30;
+
+async function clipUrl(text: string, lang: Lang) {
+  const key = `${lang}|${text}`;
+  const hit = clips.get(key);
+  if (hit) return hit;
+  const url = URL.createObjectURL(await fetchSpeech(text, lang));
+  clips.set(key, url);
+  if (clips.size > MAX_CLIPS) {
+    const [oldKey, oldUrl] = clips.entries().next().value as [string, string];
+    clips.delete(oldKey);
+    URL.revokeObjectURL(oldUrl);
+  }
+  return url;
+}
+
+/** Plays one clip; false only when the browser blocked playback (no tap yet). */
+function play(url: string, gen: number) {
+  return new Promise<boolean>((resolve) => {
+    if (gen !== generation) return resolve(true);
+    const a = new Audio(url);
+    audio = a;
+    a.onended = () => resolve(true);
+    a.onerror = () => resolve(true);
+    a.play().catch((e: unknown) =>
+      resolve(!(e instanceof DOMException && e.name === "NotAllowedError")),
+    );
+  });
+}
+
+/** Speaks with the server voice; a failed fetch stays silent (text is on screen). */
+function speakServer(text: string, lang: Lang, queue: boolean, gen: number) {
+  if (!queue) audio?.pause();
+  const fetched = clipUrl(text, lang).catch(() => null);
+  const run = (queue ? tail : Promise.resolve()).then(async () => {
+    const url = await fetched;
+    return url ? play(url, gen) : true;
+  });
+  tail = run;
+  return run;
 }
 
 /** Splits a reply at sentence ends, then commas, then spaces, into short chunks. */
@@ -112,6 +160,7 @@ export function chunks(text: string, max = MAX_CHUNK_CHARS): string[] {
 /** Cuts the current reply (the mic was pressed again). */
 export function stopSpeaking() {
   generation++;
+  audio?.pause();
   if (supported()) window.speechSynthesis.cancel();
 }
 
@@ -121,11 +170,17 @@ export function stopSpeaking() {
  * browser blocked it.
  */
 export async function speak(text: string, lang: Lang, queue = false) {
-  if (!supported() || !text) return false;
-  if (!queue) window.speechSynthesis.cancel();
+  if (!text) return false;
+  if (!queue) {
+    audio?.pause();
+    if (supported()) window.speechSynthesis.cancel();
+  }
   const gen = generation;
   await waitVoices();
   if (gen !== generation) return true;
+  if (SERVER_VOICES.has(lang) && !voiceFor(locale(lang)))
+    return speakServer(text, lang, queue, gen);
+  if (!supported()) return false;
   const loc = lang === "en" ? FALLBACK_LOCALE : locale(lang);
   const v = voiceFor(loc) ?? voiceFor(FALLBACK_LOCALE);
   const parts = chunks(text);

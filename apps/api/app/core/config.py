@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     web_origin: str = "http://localhost:3000"
+    voices_dir: str = "voices"
 
     @property
     def ai_enabled(self) -> bool:

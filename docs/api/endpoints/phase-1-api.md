@@ -1,6 +1,6 @@
-# Phase 1: API (health, understand, transcribe)
+# Phase 1: API (health, understand, transcribe, speak)
 
-**Endpoints:** 3
+**Endpoints:** 4
 **Depends on:** none (stateless, no database, no auth; [0006](../../decisions/0006-records-on-phone-stateless-backend.md))
 **Entities:** none stored. Shared shapes: `Context`, `Awaiting`, `ParsedResult`, `Filter` (below)
 **Key outputs:** `ParsedResult` for the web's apply logic; the `/health` flag `ai`
@@ -288,6 +288,37 @@ curl -F audio=@note.webm -F 'meta={"language":"ta","screen":"home","awaiting":nu
 | 500 | `INTERNAL_ERROR` | Unhandled |
 
 Check order: size, validation, key, Gemini. Nothing is stored; audio is read into memory and dropped.
+
+---
+
+## POST /speak
+
+**Auth:** Public. **Idempotency:** Idempotent (pure). **Content-Type:** `application/json`. Added by [0016](../../decisions/0016-server-tamil-voice-piper.md). The web calls it only when the browser has no voice for the language and the language has a server voice (`ta`).
+
+### Request
+
+| Field | Type | Required | Validation |
+| --- | --- | --- | --- |
+| `text` | string | yes | 1-500 chars after trimming |
+| `language` | string | yes | `ta` (the only server voice) |
+
+```
+curl -X POST -H 'Content-Type: application/json' -d '{"text":"வணக்கம்","language":"ta"}' $API/speak -o reply.wav
+```
+
+### Response: 200 OK
+
+`Content-Type: audio/wav`, mono 16-bit PCM, 22050 Hz. Body is the audio, not an envelope. `Cache-Control: no-store`; the web keeps its own in-memory cache.
+
+### Errors
+
+| Status | Code | Condition |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | `text` missing, empty or over 500 chars; `language` not `ta` |
+| 503 | `VOICE_NOT_AVAILABLE` | Voice file not on the server (local dev without the download). Web stays silent |
+| 500 | `INTERNAL_ERROR` | Unhandled |
+
+Errors use the JSON envelope. Nothing is stored or logged.
 
 ---
 
