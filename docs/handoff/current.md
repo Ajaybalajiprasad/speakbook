@@ -2,8 +2,8 @@
 
 Date: 2026-11-28
 Track: full
-Stage: 4/5 built (backend and web W1 + W2); awaiting owner review
-Gate: owner review on a phone. Per-stage pauses were skipped by the owner on 2026-11-28.
+Stage: 4/5 built; now "test hard and improve" round (owner, 2026-11-28): sentence bank in tests/, voice-loop upgrade (interim words, alternatives), PWA, reference-app study, persona runs
+Gate: in progress. Not deploying until owner says "deploy". Browser facts: docs/topics/chrome-android-voice.md
 
 Built, all committed through f98ce22: backend (`/health`, `/understand`, `/transcribe`; rule parser full for Tamil and English, keywords only for the 6 others; optional Gemini `gemini-3.8-flash`), web W1 core and W2 screens. Decisions: [0012](../decisions/0012-four-demo-vendors.md), [0013](../decisions/0013-repeat-sale-is-correction.md), [0014](../decisions/0014-bills-optional-customer.md).
 
