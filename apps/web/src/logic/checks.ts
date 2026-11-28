@@ -1,4 +1,5 @@
 import type { Entry, Vendor } from "@/db/db";
+import { findItem } from "./business";
 
 function median(xs: number[]) {
   const s = [...xs].sort((a, b) => a - b);
@@ -13,7 +14,7 @@ export interface Unusual {
   alt: number | null;
 }
 
-/** Usual range: 0.5x-3x of the median of 3+ past values, else trade bounds. */
+/** Usual range: 0.5x-3x of the median of 3+ past values, else vendor bounds. */
 function usualRange(
   past: number[],
   bounds: [number, number] | undefined,
@@ -46,7 +47,7 @@ export function plausibleAlt(
 /**
  * Flags a value outside the customer's usual range, comparing like with like:
  * quantity with past quantities of the same item, a money-only amount with past
- * money-only amounts (not daily sales), a trade field with past values of that field.
+ * money-only amounts (not daily sales), a preset field with past values of that field.
  */
 export function findUnusual(
   vendor: Vendor,
@@ -92,9 +93,9 @@ export function findUnusual(
   return null;
 }
 
-/** Required fields for the item that the entry does not have yet. */
+/** Preset fields of the entry's item that it does not have yet, in preset order. */
 export function missingFields(vendor: Vendor, entry: Entry): string[] {
-  return (vendor.requiredFields[entry.item] ?? []).filter(
+  return (findItem(vendor, entry.item)?.fields ?? []).filter(
     (f) => entry.extra[f] == null || entry.extra[f] === "",
   );
 }

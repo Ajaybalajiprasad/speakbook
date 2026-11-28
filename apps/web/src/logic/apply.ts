@@ -28,6 +28,7 @@ import {
 import type { Msg, OptionLabel } from "@/i18n";
 import { type ListRow, runFilter } from "./answer";
 import { type Bill, buildBills, setBillsOnly } from "./bills";
+import { businessOf, cleanExtra, findItem } from "./business";
 import { findUnusual, missingFields } from "./checks";
 import {
   contextNames,
@@ -54,6 +55,8 @@ export interface Draft {
   checked: boolean;
   /** Customer + amount only, and the vendor said paid or credit. */
   moneyOnly?: boolean;
+  /** The item is spoken words not in the business's items (`unknown_terms`). */
+  newItem?: boolean;
 }
 
 export interface ChoiceOption {
@@ -98,6 +101,8 @@ export interface Outcome {
   serverDown?: boolean;
   /** The transcript that was parsed (the chosen alternative), when one was sent. */
   heard?: string;
+  /** Saved under an item the business does not have yet ("rose flowers"). */
+  newItem?: string;
 }
 
 export function awaitingFor(p: Pending | null): Awaiting {
@@ -141,11 +146,14 @@ async function loadCtx(lang: Lang): Promise<Ctx> {
 /** The `context` sent with /understand and /transcribe. */
 export async function requestContext(): Promise<Context> {
   const c = await loadCtx("en");
+  return contextOf(c);
+}
+
+function contextOf(c: Ctx): Context {
   return {
     today: c.today,
-    trade: c.vendor.trade,
     customers: contextNames(c.customers),
-    items: c.vendor.prices,
+    business: businessOf(c.vendor),
   };
 }
 
@@ -162,23 +170,30 @@ const ask = (msg: Msg, pending: Pending): Outcome => ({
   pending,
 });
 
-function normExtra(extra: Record<string, ExtraValue> | null | undefined) {
-  const out: Record<string, ExtraValue> = {};
-  for (const [k, v] of Object.entries(extra ?? {})) {
-    if (v == null || v === "") continue;
-    out[k] =
-      k === "vehicle_number" ? String(v).toUpperCase().replace(/\s+/g, "") : v;
-  }
-  return out;
+/**
+ * The item as stored: a known name or alias becomes the item's name; an item
+ * the business does not have (the server returns it as heard and lists it in
+ * `unknown_terms`) is kept as spoken and flagged new.
+ */
+function itemFrom(p: ParsedResult, vendor: Vendor) {
+  const known = findItem(vendor, p.item);
+  if (known) return { item: known.name, newItem: false };
+  const spoken = p.item?.trim().toLowerCase() || null;
+  return { item: spoken, newItem: !!spoken };
 }
 
-function draftFrom(p: ParsedResult, today: string): Draft {
+function draftFrom(p: ParsedResult, ctx: Ctx): Draft {
   const payment = p.intent === "payment";
+  const today = ctx.today;
+  const { item, newItem } = payment
+    ? { item: null, newItem: false }
+    : itemFrom(p, ctx.vendor);
   return {
     kind: payment ? "payment" : "sale",
     customerId: null,
     customerHeard: p.customer?.trim() || null,
-    item: p.item?.toLowerCase().trim() || null,
+    item,
+    newItem,
     quantity: p.quantity,
     unit: p.unit,
     amount: p.amount,
@@ -186,7 +201,7 @@ function draftFrom(p: ParsedResult, today: string): Draft {
     date: p.date ?? today,
     dueDate: p.due_date,
     notes: p.notes,
-    extra: normExtra(p.extra),
+    extra: cleanExtra(p.extra, findItem(ctx.vendor, item)),
     checked: false,
   };
 }
@@ -224,12 +239,7 @@ export async function runTurn(input: {
         language: input.lang,
         screen: input.screen,
         awaiting: awaitingFor(input.pending),
-        context: {
-          today: ctx.today,
-          trade: ctx.vendor.trade,
-          customers: contextNames(ctx.customers),
-          items: ctx.vendor.prices,
-        },
+        context: contextOf(ctx),
         alternatives: alts.length > 1 ? alts : undefined,
       });
       parsed = r.result;
@@ -259,7 +269,7 @@ async function handle(
   switch (p.intent) {
     case "entry":
     case "payment":
-      return proceed(draftFrom(p, ctx.today), ctx);
+      return proceed(draftFrom(p, ctx), ctx);
     case "correction":
       return correctLast(p, ctx);
     case "undo": {
@@ -468,10 +478,19 @@ async function answerPending(
       if (saidNo(p, text))
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       if (isNew) return null;
-      const extra = normExtra(p.extra);
-      const n = numberIn(p, text);
-      if (extra[pending.fields[0]] == null && n != null)
-        extra[pending.fields[0]] = n;
+      const e = await db.entries.get(pending.entryId);
+      const extra = cleanExtra(p.extra, findItem(ctx.vendor, e?.item));
+      if (!Object.keys(extra).length) {
+        // Bare numbers fill the missing preset fields in order: "14" -> shoulder.
+        const nums = p.customer
+          ? []
+          : (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+        const n = numberIn(p, text);
+        if (!nums.length && n != null) nums.push(n);
+        nums.slice(0, pending.fields.length).forEach((v, i) => {
+          extra[pending.fields[i]] = v;
+        });
+      }
       if (!Object.keys(extra).length) return again(pending);
       return mergeFields(pending.entryId, extra, ctx);
     }
@@ -688,14 +707,16 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     };
   }
 
-  const keys = Object.keys(vendor.prices);
-  let item = draft.item;
-  if (!item && (keys.length === 1 || draft.amount != null))
-    item = keys[0] ?? "item";
-  const price = item ? vendor.prices[item] : undefined;
+  // No item spoken: the business's default item, or its only one.
+  const itemName =
+    draft.item ??
+    vendor.default_item ??
+    (vendor.items.length === 1 ? vendor.items[0].name : "");
+  const known = findItem(vendor, itemName);
+  const price = known?.price ?? null;
   if (draft.amount == null && price == null)
     return ask({ k: "ask_amount" }, { kind: "amount", draft });
-  const itemName = item ?? keys[0] ?? "item";
+  const unit = draft.unit ?? known?.unit ?? null;
   const quantity = draft.quantity ?? 1;
 
   const repeat = await recentSameEntry(
@@ -716,19 +737,16 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
       extra: draft.extra,
     });
     if (u) {
-      const unit =
-        u.field === "quantity"
-          ? (draft.unit ?? vendor.units[itemName] ?? null)
-          : null;
+      const uUnit = u.field === "quantity" ? unit : null;
       return ask(
-        { k: "ask_unusual", value: u.value, alt: u.alt, unit },
+        { k: "ask_unusual", value: u.value, alt: u.alt, unit: uUnit },
         {
           kind: "unusual",
           draft,
           field: u.field,
           value: u.value,
           alt: u.alt,
-          unit,
+          unit: uUnit,
         },
       );
     }
@@ -741,7 +759,7 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     kind: "sale",
     item: itemName,
     quantity,
-    unit: draft.unit ?? vendor.units[itemName] ?? null,
+    unit,
     amount,
     paid: draft.paid,
     date: draft.date,
@@ -753,6 +771,8 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
   const msgs: Msg[] = [
     savedMsg(vendor, customer.name, entry, balance, ctx.today),
   ];
+  const newItem = draft.newItem && !known && itemName ? itemName : undefined;
+  if (newItem) msgs.push({ k: "new_item", item: newItem });
   const missing = missingFields(vendor, entry);
   if (missing.length) msgs.push({ k: "missing_field", field: missing[0] });
   return {
@@ -762,6 +782,7 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
       ? { kind: "field", entryId: entry.id, fields: missing }
       : null,
     entryId: entry.id,
+    newItem,
   };
 }
 
@@ -823,6 +844,11 @@ async function saveMoneyOnly(
   };
 }
 
+/**
+ * The save reply follows the item's data: an item with preset fields is an
+ * order ("Selvi's blouse saved"), an item with a unit a quantity ("Door 12,
+ * 2 L"), anything else the amount and balance.
+ */
 function savedMsg(
   vendor: Vendor,
   customer: string,
@@ -830,26 +856,17 @@ function savedMsg(
   balance: number,
   today: string,
 ): Msg {
-  switch (vendor.replyStyle) {
-    case "quantity":
-      return { k: "saved_qty", customer, qty: e.quantity ?? 1, unit: e.unit };
-    case "order":
-      return {
-        k: "saved_order",
-        customer,
-        item: e.item,
-        due: e.dueDate,
-        today,
-      };
-    default:
-      return {
-        k: "saved_money",
-        customer,
-        amount: e.amount,
-        paid: e.paid,
-        balance,
-      };
-  }
+  if (findItem(vendor, e.item)?.fields.length)
+    return { k: "saved_order", customer, item: e.item, due: e.dueDate, today };
+  if (e.unit)
+    return { k: "saved_qty", customer, qty: e.quantity ?? 1, unit: e.unit };
+  return {
+    k: "saved_money",
+    customer,
+    amount: e.amount,
+    paid: e.paid,
+    balance,
+  };
 }
 
 /** Adds an entry and updates the balance in one transaction. */
@@ -872,11 +889,12 @@ async function saveEntry(data: Omit<Entry, "id" | "createdAt">) {
 /** Merges a field answer ("Shoulder 14") into the open entry. */
 async function mergeFields(
   entryId: string,
-  extra: Record<string, ExtraValue>,
+  spoken: Record<string, ExtraValue>,
   ctx: Ctx,
 ): Promise<Outcome> {
   const e = await db.entries.get(entryId);
   if (!e) return didntCatch(null);
+  const extra = cleanExtra(spoken, findItem(ctx.vendor, e.item));
   const merged = { ...e, extra: { ...e.extra, ...extra } };
   await db.entries.update(entryId, { extra: merged.extra });
   const msgs: Msg[] = Object.entries(extra).map(([field, value]) => ({
@@ -923,13 +941,17 @@ async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
     const n = p.amount ?? p.quantity;
     if (n != null) ch.amount = Math.round(n);
   } else {
-    if (p.item) ch.item = p.item.toLowerCase();
+    if (p.item)
+      ch.item = findItem(ctx.vendor, p.item)?.name ?? p.item.toLowerCase();
     if (p.quantity != null) ch.quantity = p.quantity;
     if (p.unit) ch.unit = p.unit;
     if (p.amount != null) ch.amount = p.amount;
     if (p.paid) ch.paid = true;
     if (p.due_date) ch.dueDate = p.due_date;
-    const extra = normExtra(p.extra);
+    const extra = cleanExtra(
+      p.extra,
+      findItem(ctx.vendor, ch.item ?? target.item),
+    );
     if (Object.keys(extra).length) ch.extra = { ...target.extra, ...extra };
   }
   if (p.notes) ch.notes = p.notes;
@@ -945,7 +967,7 @@ async function applyChange(
   reprice: boolean,
 ): Promise<Outcome> {
   if (reprice && target.kind === "sale" && (ch.quantity != null || ch.item)) {
-    const price = ctx.vendor.prices[ch.item ?? target.item];
+    const price = findItem(ctx.vendor, ch.item ?? target.item)?.price;
     if (price != null)
       ch.amount = Math.round((ch.quantity ?? target.quantity ?? 1) * price);
   }
@@ -956,7 +978,7 @@ async function applyChange(
   });
   const name = (await db.customers.get(next.customerId))?.name ?? "";
   const msg: Msg =
-    ctx.vendor.replyStyle === "quantity" && next.kind === "sale"
+    next.kind === "sale" && next.unit
       ? {
           k: "changed_qty",
           customer: name,

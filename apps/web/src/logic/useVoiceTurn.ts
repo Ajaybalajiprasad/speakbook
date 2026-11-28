@@ -51,17 +51,17 @@ import { db } from "@/db/db";
 import { requestPersist } from "@/db/persist";
 import { customersOf, getSettings } from "@/db/queries";
 import { say } from "@/i18n";
+import { noisyText } from "@/i18n/more";
 import { earcon } from "@/voice/earcons";
-import { NOISY_TEXT } from "@/voice/meter";
 import { biasPhrases } from "@/voice/phrases";
-import { speak, speechLang } from "@/voice/speak";
-import { type HoldResult, useHoldToTalk } from "@/voice/useHoldToTalk";
 import {
   serverServiceSnapshot,
   setTypedFallback,
   speechService,
   subscribeService,
 } from "@/voice/service";
+import { speak, speechLang } from "@/voice/speak";
+import { type HoldResult, useHoldToTalk } from "@/voice/useHoldToTalk";
 import { useWakeLock } from "@/voice/useWakeLock";
 import { vibrateError, vibrateOk, vibrateQuestion } from "@/voice/vibrate";
 import type { ListRow } from "./answer";
@@ -141,7 +141,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     ]);
     return {
       names: customers.flatMap((c) => [c.name, ...c.aliases]),
-      items: Object.keys(vendor?.prices ?? {}),
+      items: (vendor?.items ?? []).flatMap((i) => [i.name, ...i.aliases]),
     };
   }, [vendorId]);
   const bias = useMemo(
@@ -214,8 +214,8 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
         );
       if (r.type === "audio") {
         if (r.noisy) {
-          const sl = speechLang(lang) === "ta" ? "ta" : "en";
-          speak(NOISY_TEXT[sl] ?? "", sl);
+          const sl = speechLang(lang);
+          speak(noisyText(sl), sl);
         }
         if (r.live) {
           // No speech service in this browser: the server transcribes now.
@@ -315,6 +315,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
         choice_index: index,
         filter: null,
         confidence: 1,
+        unknown_terms: [],
       };
       const o = await runTurn({
         parsed,

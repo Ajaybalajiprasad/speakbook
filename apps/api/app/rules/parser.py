@@ -1,7 +1,12 @@
 """Rule-based reader for /understand (no key needed; decisions 0003 and 0010).
 
 Pipeline: pull out a vehicle number, tokenise, normalise every token to a phonetic key, mark
-context customers, merge number words into numbers, then pick the intent and fill fields.
+context customers, mark the business's items and fields, merge number words into numbers, then
+pick the intent and fill fields.
+
+No trade-specific logic (decision 0015): items, prices, units and the ordered field presets come
+from `context.business`. The lexicons' item and field words only translate a spoken word into a
+name the business defines ("paal" -> milk, "idupu" -> waist).
 """
 
 import datetime as dt
@@ -13,13 +18,16 @@ from app.rules.lexicon.en import NUMBERS as EN_NUMBERS
 from app.rules.normalize import is_tamil, key
 from app.rules.numbers import combine, parse_digits, tidy
 from app.understand.schemas import (
+    Business,
     ChoiceAwaiting,
     FieldAwaiting,
     Filter,
+    Item,
     NumberAwaiting,
     ParsedResult,
     UnderstandRequest,
     YesNoAwaiting,
+    is_id_field,
 )
 
 CLEAR = 0.9
@@ -51,20 +59,20 @@ _SUFFIXES = (
     "vukita", "ukita", "kita", "vukum", "ukum", "vuku", "uku", "ku", "vuta", "uta", "ota",
     "vum", "um", "vai", "ai", "e",
 )  # fmt: skip
-_IMPLIED_UNIT = {
-    "tea": "cup", "coffee": "cup", "milk": "L", "curd": "L", "rice": "kg", "sugar": "kg",
-    "vada": "pc", "idli": "pc", "dosa": "pc", "samosa": "pc", "bun": "pc", "biscuit": "pc",
-    "egg": "pc",
-}  # fmt: skip
+PLATE_FIELD = "vehicle_number"  # a plate's key when no business field is id-like
 _UNDO_PHRASE = re.compile(
     r"\b(?:take|took)\s+(?:that|it|this|the last one)?\s*out\b|\bscratch that\b"
 )
 # "vehicle number is ...", "amount should be ...": restating one field of the last entry.
-_FIELD_IS = re.compile(
-    r"^\W*(?:the\s+)?(?:vehicle|vandi|bike|car|scooter)?\s*(?:number|no|amount|price|rate|"
-    r"quantity|qty|chest|waist|shoulder|length|hip|sleeve|neck)\s+(?:is|was|should be)\b",
-    re.IGNORECASE,
-)
+_GENERIC_FIELDS = ("number", "no", "amount", "price", "rate", "quantity", "qty")
+
+
+def _field_is(text: str, business: Business) -> bool:
+    names = {n for i in business.items for n in [*i.fields, *i.field_aliases]}
+    words = sorted({*_GENERIC_FIELDS, *(n.replace("_", " ") for n in names)}, key=len, reverse=True)
+    alt = "|".join(r"\s+".join(map(re.escape, w.split())) for w in words if w.strip())
+    pattern = rf"^\W*(?:the\s+)?(?:{alt})\s+(?:is|was|should be)\b"
+    return bool(re.search(pattern, text, re.IGNORECASE))
 
 
 @dataclass
@@ -191,39 +199,86 @@ def _mark_customers(toks: list[Tok], customers: list[str]) -> str | None:
     return name
 
 
-def _merge_items(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> list[Tok]:
-    """Join a multi-word context item ("oil change", "brake shoe") into one item token, and
-    keep "change" after a job word ("oil change") from reading as a correction."""
-    spans = [(name, _name_keys(name)) for name in items]
-    spans = sorted((x for x in spans if len(x[1]) > 1), key=lambda x: -len(x[1]))
+def _plural(tk: str, k: str) -> bool:
+    return tk == k or (tk.endswith("s") and tk[:-1] == k)  # "teas", "services"
+
+
+def _vocab(business: Business) -> list[tuple[list[str], str]]:
+    """(token keys, category) for every item name/alias and field name/alias, longest first."""
+    out: list[tuple[list[str], str]] = []
+    for it in business.items:
+        for form in (it.name, *it.aliases):
+            out.append((_name_keys(form), f"bitem:{it.name}"))
+        for fld in it.fields:
+            out.append((_name_keys(fld.replace("_", " ")), f"bfield:{fld}"))
+        for alias, fld in it.field_aliases.items():
+            out.append((_name_keys(alias), f"bfield:{fld}"))
+    return sorted((x for x in out if x[0]), key=lambda x: -len(x[0]))
+
+
+def _single_match(tok: Tok, k: str) -> bool:
+    if tok.digit or tok.used:
+        return False
+    if _plural(tok.key, k):
+        return True
+    return is_tamil(tok.raw) and len(k) >= 3 and _loose(k) == _loose(tok.key)
+
+
+def _mark_business(toks: list[Tok], business: Business) -> list[Tok]:
+    """Mark the business's items (`bitem:`) and fields (`bfield:`); join multi-word names
+    ("oil change", "vehicle number") into one token. A lexicon item or field word counts when
+    it translates to a name the business defines; other lexicon item words are `uitem:`."""
+    vocab = _vocab(business)
+    multi = [v for v in vocab if len(v[0]) > 1]
     out: list[Tok] = []
     i = 0
     while i < len(toks):
-        for name, keys in spans:
+        for keys, cat in multi:
             part = toks[i : i + len(keys)]
             if len(part) == len(keys) and all(
-                not t.used and t.key == k for t, k in zip(part, keys, strict=True)
+                not t.used and not t.digit and t.key == k for t, k in zip(part, keys, strict=True)
             ):
                 raw = " ".join(t.raw for t in part)
-                out.append(Tok(raw, key(name.replace(" ", "")), {f"item:{name}"}))
+                out.append(Tok(raw, "".join(keys), {cat}))
                 i += len(keys)
                 break
         else:
-            t = toks[i]
-            prev = out[-1] if out else None
-            job = prev is not None and any(c.startswith("work:") for c in prev.cats)
-            if job and t.raw.lower() == "change" and prev is not None:
-                prev.raw += " change"
-                t.cats = {"stop"}
-            out.append(t)
+            out.append(toks[i])
             i += 1
+    item_keys = {
+        it.name: {k for form in (it.name, *it.aliases) for k in [key(form.replace(" ", ""))]}
+        for it in business.items
+    }
+    all_fields = {f for it in business.items for f in it.fields}
+    for t in out:
+        if t.used or t.digit or any(c.startswith(("bitem:", "bfield:")) for c in t.cats):
+            continue
+        for keys, cat in vocab:
+            if len(keys) == 1 and _single_match(t, keys[0]):
+                t.cats.add(cat)
+                break
+        # Lexicon words: "paal" is item:milk, "idupu" is field:waist.
+        for c in list(t.cats):
+            for prefix in ("item:", "work:"):
+                if c.startswith(prefix) and not _pref(t.cats, "bitem:"):
+                    word = c[len(prefix) :]
+                    k = key(word.replace(" ", ""))
+                    hit = next((n for n, ks in item_keys.items() if k in ks), None)
+                    t.cats.add(f"bitem:{hit}" if hit else f"uitem:{word}")
+            if c.startswith("field:") and not _pref(t.cats, "bfield:"):
+                word = c[len("field:") :]
+                t.cats.add(f"bfield:{word}")
+                if word not in all_fields:
+                    t.cats.add("ufield")
+        if _pref(t.cats, "bitem:"):
+            t.num = None  # an item named like a number word is the item
     return out
 
 
 _HOMOPHONES = {"to": 2.0, "too": 2.0, "for": 4.0}
 
 
-def _homophone_numbers(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> None:
+def _homophone_numbers(toks: list[Tok]) -> None:
     """The recognizer writes "two" as "to" and "four" as "for": "Door 18 ku to litre", "Raja
     for tea". Only directly before a unit or an item, and not after a number ("50 for tea"),
     so "send bill to Door 12" keeps its "to"."""
@@ -232,13 +287,24 @@ def _homophone_numbers(toks: list[Tok], lex: Lexicon, items: dict[str, int]) -> 
         if value is None or t.used:
             continue
         nxt = toks[i + 1]
-        before_item = bool(_pref(nxt.cats, "unit:")) or _is_item(nxt, lex, items)
+        before_item = bool(_pref(nxt.cats, "unit:")) or _is_item(nxt)
         if i > 0 and toks[i - 1].num is not None and not toks[i - 1].used:
-            if value == 4.0 and _is_item(nxt, lex, items):
+            if value == 4.0 and _is_item(nxt):
                 t.cats = {"amount_marker"}  # "paid 50 for tea": 50 is the price
             continue
         if before_item:
             t.num, t.cats = value, set()
+
+
+def _mark_units(toks: list[Tok], business: Business) -> None:
+    """A vendor's own unit word ("muzham") is a unit like "litre"."""
+    units = {key(it.unit): it.unit for it in business.items if it.unit and len(it.unit) > 1}
+    for t in toks:
+        if t.used or t.digit or _pref(t.cats, "unit:") or _pref(t.cats, "bitem:"):
+            continue
+        u = units.get(t.key) or (units.get(t.key[:-1]) if t.key.endswith("s") else None)
+        if u is not None:
+            t.cats.add(f"unit:{u}")
 
 
 def _merge_numbers(toks: list[Tok]) -> list[Tok]:
@@ -308,23 +374,13 @@ def _unclear() -> ParsedResult:
     return _blank("unclear", 0.0)
 
 
-def _match_item(tok: Tok, lex: Lexicon, items: dict[str, int]) -> str | None:
-    canon = _pref(tok.cats, "item:")
-    job = _pref(tok.cats, "work:")  # சர்வீஸ், பஞ்சர் when the vendor sells them as items
-    for name in items:
-        k = key(name.replace(" ", ""))
-        if k == tok.key or (tok.key.endswith("s") and tok.key[:-1] == k):  # "teas"
-            return name
-        if canon and (name.lower() == canon or _pref(lex.lookup(name)[2], "item:") == canon):
-            return name
-        if job and name.lower() == job:
-            return name
-    return canon
+def _match_item(tok: Tok) -> str | None:
+    """The business item this token names, else None."""
+    return _pref(tok.cats, "bitem:")
 
 
-def _is_item(tok: Tok, lex: Lexicon, items: dict[str, int]) -> bool:
-    m = _match_item(tok, lex, items)
-    return bool(m) and (any(c.startswith("item:") for c in tok.cats) or m in items)
+def _is_item(tok: Tok) -> bool:
+    return _match_item(tok) is not None
 
 
 def _door_customer(toks: list[Tok]) -> str | None:
@@ -363,16 +419,23 @@ class Fields:
     unit: str | None = None
     amount: int | None = None
     item: str | None = None
+    unknown_item: str | None = None
     extra: dict[str, float | int | str] = field(default_factory=dict)
+    unknown: list[str] = field(default_factory=list)
     date: dt.date | None = None
     due_date: dt.date | None = None
     paid: bool | None = None
     evidence: bool = False
 
 
+def _numeric_fields(it: Item | None) -> list[str]:
+    return [f for f in it.fields if not is_id_field(f)] if it is not None else []
+
+
 def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fields:
     f = Fields()
     today = req.context.today
+    business = req.context.business
     n = len(toks)
 
     def free_num(i: int) -> Tok | None:
@@ -380,9 +443,13 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
             return toks[i]
         return None
 
-    # Trade fields: "chest 36", "36 chest".
+    def add_unknown(term: str) -> None:
+        if term not in f.unknown:
+            f.unknown.append(term)
+
+    # Named fields: "chest 36", "36 chest", "idupu 30".
     for i, t in enumerate(toks):
-        name = _pref(t.cats, "field:") if not t.used else None
+        name = _pref(t.cats, "bfield:") if not t.used else None
         if not name:
             continue
         num = free_num(i + 1) or free_num(i - 1)
@@ -403,7 +470,7 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
             num.used = True
             f.evidence = True
 
-    # Quantity with unit: "rendu litre", "500 ml".
+    # Quantity with unit: "rendu litre", "500 ml", "moonu muzham".
     for i, t in enumerate(toks):
         unit = _pref(t.cats, "unit:") if not t.used else None
         if not unit:
@@ -419,26 +486,38 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
             f.quantity = num.num * scale
             num.used = True
 
-    # Items.
-    for t in toks:
+    # Items: the business's own, by name, alias or translation. A number right before the item
+    # word is its count ("two blouse", "ரெண்டு ப்ளவுஸ்"), unless it ends a run of numbers.
+    unknown_word = None
+    for i, t in enumerate(toks):
         if t.used:
             continue
-        item = _match_item(t, lex, req.context.items)
-        is_item_word = any(c.startswith("item:") for c in t.cats)
-        if item and (is_item_word or item in req.context.items):
-            if f.item is None:
-                f.item = item
-            t.used = True
-            f.evidence = True
-
-    # Work done (mechanic) and vehicle are handled by the caller; work words here.
-    work = [w for t in toks if not t.used and (w := _pref(t.cats, "work:"))]
-    if work:
-        f.extra["work"] = " ".join(dict.fromkeys(work))
-        for t in toks:
-            if _pref(t.cats, "work:"):
-                t.used = True
+        item = _match_item(t)
+        if item is None:
+            if unknown_word is None and (u := _pref(t.cats, "uitem:")):
+                unknown_word = (t, u)
+            continue
+        if f.item is None:
+            f.item = item
+            j = i - 1
+            while j >= 0 and not toks[j].used and "stop" in toks[j].cats:
+                j -= 1
+            prev = free_num(j)
+            run = free_num(j - 1) is not None
+            if prev is not None and prev.num is not None and not run and f.quantity is None:
+                f.quantity = prev.num
+                prev.used = True
+        t.used = True
         f.evidence = True
+    if f.item is None and unknown_word is not None:
+        # A known item word this vendor does not sell ("coffee" at a milk vendor).
+        t, word = unknown_word
+        t.used = True
+        f.unknown_item = word
+        f.evidence = True
+    for t in toks:
+        if not t.used and _pref(t.cats, "uitem:"):
+            t.used = True  # a second known item word ("tea and vada") is not a name or note
 
     # Dates.
     for t in toks:
@@ -485,16 +564,48 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         elif "kw:due" in t.cats:
             t.used = True
 
-    # Bare numbers: first is the quantity, a second one the amount. A job (service, oil
-    # change) is not counted, so a lone number with it is the price ("rendu tyre" stays a count:
-    # no job costs under 20 rupees).
+    # Bare numbers.
     bare = [t for t in toks if not t.used and t.num is not None]
-    job = req.context.trade == "mechanic" or "work" in f.extra
-    price = bare[0].num if len(bare) == 1 else None
-    if job and f.unit is None and f.amount is None and price is not None and price >= 20:
-        f.amount = int(round(price))
-        bare[0].used = True
-        f.evidence = True
+    spoken = business.item(f.item)
+    it = spoken or (business.item(business.default_item) if f.item is None else None)
+    if f.unknown_item is not None:
+        it = None
+    price = spoken.price if spoken is not None else None
+    defined = it.fields if it is not None else [x for i in business.items for x in i.fields]
+    for name in f.extra:
+        if name not in defined:
+            add_unknown(name)  # "sleeve 20" for an item without a sleeve field
+    fields = _numeric_fields(it)
+    if fields:
+        # An item with a preset: rupees only at or above its price; one other number is the
+        # count; two or more are the vendor's own measurements, in preset order.
+        if f.amount is None and price is not None:
+            rupees = [t for t in bare if t.num is not None and t.num >= price]
+            if rupees:
+                f.amount = int(round(rupees[-1].num or 0))
+                rupees[-1].used = True
+                bare.remove(rupees[-1])
+        if len(bare) == 1 and f.quantity is None:
+            f.quantity = bare[0].num  # "pant rendu", "blouse rendu, chest 34": a count
+            bare[0].used = True
+            bare = []
+        free = [x for x in fields if x not in f.extra]
+        for t in bare:
+            t.used = True
+            f.evidence = True
+            if free and t.num is not None:
+                f.extra[free.pop(0)] = tidy(t.num)
+            else:
+                add_unknown(str(tidy(t.num or 0)))
+        return f
+
+    # No preset: the first number is the quantity, a second one the amount. A single number at
+    # or above the spoken item's price is rupees ("puncture 100", "oil change 350").
+    if price is not None and f.amount is None and f.quantity is None and f.unit is None:
+        if len(bare) == 1 and bare[0].num is not None and bare[0].num >= price:
+            f.amount = int(round(bare[0].num))
+            bare[0].used = True
+            f.evidence = True
     for t in toks:
         if t.used or t.num is None:
             continue
@@ -573,12 +684,7 @@ def _question(
     elif has("date:yesterday"):
         date_from = date_to = today - dt.timedelta(days=1)
 
-    item = None
-    for t in content:
-        m = _match_item(t, lex, req.context.items)
-        if m and (any(c.startswith("item:") for c in t.cats) or m in req.context.items):
-            item = m
-            break
+    item = next((m for t in content if (m := _match_item(t))), None)
 
     latest = has("kw:latest")
     # "enna enna", "what all": a list of what was done.
@@ -591,7 +697,7 @@ def _question(
 
     extra: dict[str, float | int | str] = {}
     if vehicle:
-        extra["vehicle_number"] = vehicle
+        extra[_plate_field(req.context.business, None)] = vehicle
 
     if unpaid and not (latest or history):
         # One named customer's balance is a sum, not a list.
@@ -633,8 +739,9 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     vehicle, text = _extract_vehicle(req.text)
     toks = _tokenize(text, lex)
     customer = _mark_customers(toks, ctx.customers)
-    toks = _merge_items(toks, lex, ctx.items)
-    _homophone_numbers(toks, lex, ctx.items)
+    toks = _mark_business(toks, ctx.business)
+    _mark_units(toks, ctx.business)
+    _homophone_numbers(toks)
     toks = _merge_numbers(toks)
     # "GPay panninaanga", "cash pannitaar": a pay method with "did" is a payment verb.
     if _has(toks, "kw:cash"):
@@ -677,12 +784,10 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     lead_no = lead > 0 and "kw:no" in content[0].cats
     asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q")
     corr = [t for t in content if "kw:corr" in t.cats] if not asking else []
-    restate = not asking and customer is None and bool(_FIELD_IS.search(req.text))
+    restate = not asking and customer is None and _field_is(req.text, ctx.business)
     if lead_no or corr or restate:
         fresh = (
-            not lead_no
-            and customer is not None
-            and any(_is_item(t, lex, ctx.items) for t in content if not t.used)
+            not lead_no and customer is not None and any(_is_item(t) for t in content if not t.used)
         )
         if not fresh:
             signal = content[:lead] + corr
@@ -690,26 +795,30 @@ def parse(req: UnderstandRequest) -> ParsedResult:
                 t.used = True
             rest = [t for t in content if not t.used]
             # "Not puncture, service": the item right after the "not" is the old value.
-            items_said = [t for t in rest if _is_item(t, lex, ctx.items)]
+            items_said = [t for t in rest if _is_item(t)]
             if lead_no and len(items_said) > 1 and items_said[0] is rest[0]:
                 rest[0].used = True
             if rest or customer or vehicle:
                 f = _extract_fields(toks, lex, req)
                 if vehicle:
-                    f.extra["vehicle_number"] = vehicle
+                    f.extra[_plate_field(ctx.business, f.item)] = vehicle
                     f.evidence = True
                 if f.evidence or customer:
+                    item = f.item or f.unknown_item
+                    unknown = _unknown_terms(f)
                     return _blank(
                         "correction",
+                        CLEAR if not unknown else GUESSED,
                         customer=customer,
-                        item=f.item,
+                        item=item,
                         quantity=tidy(f.quantity) if f.quantity is not None else None,
-                        unit=f.unit or _implied_unit(f.item, lex),
+                        unit=f.unit or _item_unit(ctx.business, f.item),
                         amount=f.amount,
                         paid=bool(f.paid),
                         date=f.date,
                         due_date=f.due_date,
                         extra=f.extra,
+                        unknown_terms=unknown,
                     )
             if lead_no and not rest:
                 return _blank("no")
@@ -730,7 +839,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
 
     if isinstance(awaiting, FieldAwaiting) and not blocking:
         name = awaiting.field
-        if vehicle and name == "vehicle_number":
+        if vehicle and is_id_field(name):
             return _blank("entry", extra={name: vehicle})
         if not any(t.num is not None for t in toks) and not vehicle:
             # A worded answer ("oil change and brake shoe") is kept as said.
@@ -756,9 +865,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
             return _blank("entry", extra=extra)
 
     # "Vijay rendu tea baaki" is a credit sale; "baaki" alone asks who owes.
-    sale = any(_is_item(t, lex, ctx.items) for t in content) and any(
-        t.num is not None for t in content
-    )
+    sale = any(_is_item(t) for t in content) and any(t.num is not None for t in content)
     is_question = (
         req.screen == "ask"
         or "?" in req.text
@@ -771,10 +878,11 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     door = None if customer else _door_customer(toks)
     f = _extract_fields(toks, lex, req)
     if vehicle:
-        f.extra["vehicle_number"] = vehicle
+        f.extra[_plate_field(ctx.business, f.item)] = vehicle
         f.evidence = True
 
-    spoken_item = f.item is not None and not _has(toks, "kw:advance")  # "blouse advance paid"
+    # "blouse advance paid" is a payment, not a sale.
+    spoken_item = (f.item or f.unknown_item) is not None and not _has(toks, "kw:advance")
     # "Ganesh 50 rupai GPay": a pay method with money and nothing bought is a payment.
     method_only = any("kw:cash" in t.cats for t in toks) and (
         f.amount is not None or f.quantity is not None
@@ -785,9 +893,12 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     if customer is None and door is None and (f.evidence or is_payment):
         guessed = _guess_customer(toks)
     who = customer or door or guessed
+    if not is_payment and f.item is None and f.unknown_item is None:
+        f.unknown_item = _unknown_item_words(toks)  # "two kg rose flowers 300"
+    unknown = _unknown_terms(f)
     left = _leftover(toks)
     notes = " ".join(t.raw for t in left) or None
-    confidence = CLEAR if (guessed is None and notes is None) else GUESSED
+    confidence = CLEAR if (guessed is None and notes is None and not unknown) else GUESSED
 
     if is_payment:
         amount = (
@@ -812,7 +923,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     if not f.evidence and who is None:
         return _unclear()
 
-    item = f.item
+    item = f.item or f.unknown_item
     quantity, amount = f.quantity, f.amount
     bare_amount = (
         who is not None
@@ -824,15 +935,15 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         and not _has(toks, "kw:advance")
     )
     # Rupees only from the cheapest item's price up: "Door 12 rendu" (milk 60) is 2 L.
-    cheapest = min(ctx.items.values(), default=None)
+    cheapest = min(ctx.business.prices, default=None)
     if bare_amount and cheapest is not None and (quantity or 0) < cheapest:
         bare_amount = False
     if bare_amount:
         # "Kumar 840": a sum of money, not a count; the web asks paid or credit.
         quantity, amount = None, int(round(quantity or 0))
-    elif item is None and len(ctx.items) == 1:
-        item = next(iter(ctx.items))
-    unit = f.unit or _implied_unit(item, lex)
+    elif item is None and ctx.business.default_item is not None:
+        item = ctx.business.item(ctx.business.default_item).name  # type: ignore[union-attr]
+    unit = f.unit or _item_unit(ctx.business, item)
     if not f.evidence:
         confidence = GUESSED
     return _blank(
@@ -848,13 +959,49 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         due_date=f.due_date,
         notes=notes,
         extra=f.extra,
+        unknown_terms=unknown,
     )
 
 
-def _implied_unit(item: str | None, lex: Lexicon) -> str | None:
-    if item is None:
-        return None
-    return _IMPLIED_UNIT.get(_pref(lex.lookup(item)[2], "item:") or item)
+def _item_unit(business: Business, item: str | None) -> str | None:
+    it = business.item(item)
+    return it.unit if it is not None else None
+
+
+def _plate_field(business: Business, item: str | None) -> str:
+    """The id-like field a plate goes to: the item's own, else any item's, else the default."""
+    it = business.item(item)
+    for fields in ([it.fields] if it else []) + [i.fields for i in business.items]:
+        for f in fields:
+            if is_id_field(f):
+                return f
+    return PLATE_FIELD
+
+
+def _unknown_terms(f: Fields) -> list[str]:
+    return ([f.unknown_item] if f.unknown_item else []) + f.unknown
+
+
+def _unknown_item_words(toks: list[Tok]) -> str | None:
+    """Unknown words in an item's place: up to three plain words right after a number or unit
+    ("two kg rose flowers 300"). Marked used so they are not notes."""
+    for i, t in enumerate(toks):
+        if t.used or t.cats or t.num is not None:
+            continue
+        prev = toks[i - 1] if i > 0 else None
+        if prev is None or prev.customer is not None:
+            continue  # "Door 12 delivered": the 12 is the customer's
+        if not (prev.num is not None or _pref(prev.cats, "unit:")):
+            continue
+        run = [t]
+        for nxt in toks[i + 1 : i + 3]:
+            if nxt.used or nxt.cats or nxt.num is not None:
+                break
+            run.append(nxt)
+        for r in run:
+            r.used = True
+        return " ".join(r.raw for r in run).lower()
+    return None
 
 
 def _pref_all(toks: list[Tok], prefix: str) -> set[str]:

@@ -24,7 +24,9 @@ export function AskScreen() {
     <main className="flex flex-col gap-5">
       <PageTitle k="navAsk" />
 
-      {typed && <TypedBox onSubmit={turn.submitText} />}
+      {typed && (
+        <TypedBox onSubmit={turn.submitText} labelled={turn.noService} />
+      )}
 
       <div ref={result} className="flex flex-col gap-5">
         <VoicePanel turn={turn} />

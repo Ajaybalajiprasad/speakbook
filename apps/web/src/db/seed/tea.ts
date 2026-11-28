@@ -4,12 +4,36 @@ import type { SeedVendor } from "./types";
 export const tea: SeedVendor = {
   vendor: {
     name: "Ganga Tea Stall",
-    trade: "tea",
-    prices: { tea: 15, coffee: 20, vada: 10 },
-    units: { tea: "cup", coffee: "cup", vada: "pc" },
-    requiredFields: {},
+    trade: "tea stall",
+    default_item: null,
+    // No unit: a counted item replies with the amount and balance, not "2 cups".
+    items: [
+      {
+        name: "tea",
+        aliases: ["chai", "டீ"],
+        price: 15,
+        unit: null,
+        fields: [],
+        field_aliases: {},
+      },
+      {
+        name: "coffee",
+        aliases: ["kaapi", "காபி"],
+        price: 20,
+        unit: null,
+        fields: [],
+        field_aliases: {},
+      },
+      {
+        name: "vada",
+        aliases: ["vadai", "வடை"],
+        price: 10,
+        unit: null,
+        fields: [],
+        field_aliases: {},
+      },
+    ],
     bounds: { quantity: [1, 10] },
-    replyStyle: "money",
   },
   customers: [
     { key: "kumar", name: "Kumar", language: "ta", phone: "919840000101" },

@@ -66,18 +66,24 @@ export async function recomputeBalance(customerId: string) {
   return balance;
 }
 
-/** The 4 most frequent extra keys (plus quantity for unit trades). */
+/**
+ * Customer columns: the 4 preset fields (any item's `fields`) most used across
+ * the vendor's sales, plus "quantity" when sales carry a unit. Ties keep preset order.
+ */
 export async function topFields(vendorId: string): Promise<string[]> {
+  const vendor = await db.vendors.get(vendorId);
+  const preset = [...new Set(vendor?.items.flatMap((i) => i.fields) ?? [])];
   const counts = new Map<string, number>();
   for (const e of await entriesOf(vendorId)) {
     if (e.kind !== "sale") continue;
-    if (e.unit && e.unit !== "pc" && e.quantity != null)
+    if (e.unit && e.quantity != null)
       counts.set("quantity", (counts.get("quantity") ?? 0) + 1);
     for (const k of Object.keys(e.extra))
-      counts.set(k, (counts.get(k) ?? 0) + 1);
+      if (preset.includes(k)) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
+  const rank = (k: string) => (k === "quantity" ? -1 : preset.indexOf(k));
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))
     .slice(0, 4)
     .map(([k]) => k);
 }
@@ -105,8 +111,7 @@ export async function latestFieldValues(vendorId: string, fields: string[]) {
     const mine = out.get(e.customerId) ?? {};
     for (const f of fields) {
       if (f === "quantity") {
-        if (e.quantity != null && e.unit && e.unit !== "pc")
-          mine[f] = `${e.quantity} ${e.unit}`;
+        if (e.quantity != null && e.unit) mine[f] = `${e.quantity} ${e.unit}`;
       } else if (e.extra[f] != null) mine[f] = String(e.extra[f]);
     }
     out.set(e.customerId, mine);

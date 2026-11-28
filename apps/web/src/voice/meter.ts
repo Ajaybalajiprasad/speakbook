@@ -65,9 +65,3 @@ export function startMeter(
     onLevel(0);
   };
 }
-
-/** Spoken after a noisy offline recording. Lives here until i18n has a key for it. */
-export const NOISY_TEXT: Partial<Record<"en" | "ta", string>> = {
-  en: "Too noisy, come closer.",
-  ta: "சத்தம் அதிகம், அருகில் வந்து பேசுங்கள்.",
-};

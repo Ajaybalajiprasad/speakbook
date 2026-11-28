@@ -36,6 +36,7 @@ export const gu = makeStrings({
     paidAdvance: (c, a, x) => `${c} એ ${a} રૂપિયા ભર્યા. એડવાન્સ ${x}.`,
     paidBalance: (c, a, b) => `${c} એ ${a} રૂપિયા ભર્યા. બાકી ${b}.`,
     askCustomer: "કયો ગ્રાહક?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: આપ્યા, કે ઉધાર?`,
     askAmount: "કેટલા?",
     askUnusual: (v, alt) => (alt == null ? `${v} કહ્યું?` : `${v} કહ્યું કે ${alt}?`),
     newCustomer: (n) => `નવો ગ્રાહક ${n}, સેવ કરું?`,
@@ -59,6 +60,7 @@ export const gu = makeStrings({
         : n === 1
           ? `એક ગ્રાહકનું બિલ તૈયાર. WhatsApp ખોલું છું.`
           : `${n} ગ્રાહકોનાં બિલ તૈયાર. WhatsApp ખોલું છું.`,
+    newItem: (i) => `${i} — નવી વસ્તુ, તમારી યાદીમાં સેવ કરી.`,
     greeting: "નમસ્તે! દબાવીને બોલો.",
   },
   labels: {

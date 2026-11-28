@@ -16,3 +16,4 @@ One line per decision: `- [NNNN title](NNNN-title.md) - status - date`.
 - [0012 Four demo vendors: milk, tailor, mechanic, tea stall](0012-four-demo-vendors.md) - accepted - 2026-11-28
 - [0013 A repeated sale within 2 minutes is a correction](0013-repeat-sale-is-correction.md) - accepted - 2026-11-28
 - [0014 The bills intent takes an optional customer](0014-bills-optional-customer.md) - accepted - 2026-11-28
+- [0015 Business profile with ordered field presets; Gemini first, rules as fallback](0015-business-profile-presets.md) - accepted - 2026-11-28

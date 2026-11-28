@@ -7,11 +7,18 @@ export const milk: SeedVendor = {
   vendor: {
     name: "Annam Milk",
     trade: "milk",
-    prices: { milk: 60 },
-    units: { milk: "L" },
-    requiredFields: {},
+    default_item: "milk",
+    items: [
+      {
+        name: "milk",
+        aliases: ["paal", "பால்"],
+        price: 60,
+        unit: "L",
+        fields: [],
+        field_aliases: {},
+      },
+    ],
     bounds: { quantity: [0.25, 6] },
-    replyStyle: "quantity",
   },
   customers: [
     { key: "d12", name: "Door 12", language: "ta", phone: "919840000012" },

@@ -1,8 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
-import type { ExtraValue, Lang, Screen } from "@/api/types";
-
-/** How the save reply is phrased for a vendor (brief steps 2, 3, 4). */
-export type ReplyStyle = "quantity" | "order" | "money";
+import type { Business, ExtraValue, Lang, Screen } from "@/api/types";
+import { SEEDS } from "./seed/list";
 
 export interface Settings {
   id: "app";
@@ -14,16 +12,14 @@ export interface Settings {
   earcons?: boolean;
 }
 
-export interface Vendor {
+/**
+ * A business is data: its items, prices, units and ordered field presets
+ * (the `Business` wire shape, stored as is). No logic branches on `trade`.
+ */
+export interface Vendor extends Business {
   id: string;
-  name: string;
-  trade: string;
-  prices: Record<string, number>;
-  units: Record<string, string>;
-  requiredFields: Record<string, string[]>;
-  /** Trade bounds for the unusual check when a customer has under 3 past values. */
+  /** Usual range per field ("quantity", "chest") when a customer has under 3 past values. */
   bounds: Record<string, [number, number]>;
-  replyStyle: ReplyStyle;
 }
 
 export interface Customer {
@@ -82,6 +78,68 @@ db.version(1).stores({
     "id, vendorId, [vendorId+createdAt], [vendorId+customerId], [vendorId+date]",
   queue: "id, [vendorId+createdAt]",
 });
+
+/** v1 vendor rows, before items became data. */
+interface VendorV1 {
+  id: string;
+  name: string;
+  trade: string;
+  prices?: Record<string, number>;
+  units?: Record<string, string>;
+  requiredFields?: Record<string, string[]>;
+  bounds?: Record<string, [number, number]>;
+  replyStyle?: string;
+}
+
+/** v1 price/unit/requiredFields maps -> `items`. "pc" was a placeholder unit, not a measure. */
+export function itemsFromV1(v: VendorV1): Business["items"] {
+  const names = [
+    ...new Set([
+      ...Object.keys(v.prices ?? {}),
+      ...Object.keys(v.units ?? {}),
+      ...Object.keys(v.requiredFields ?? {}),
+    ]),
+  ];
+  return names.map((name) => {
+    const unit = v.units?.[name] ?? null;
+    return {
+      name,
+      aliases: [],
+      price: v.prices?.[name] ?? null,
+      unit: unit === "pc" ? null : unit,
+      fields: v.requiredFields?.[name] ?? [],
+      field_aliases: {},
+    };
+  });
+}
+
+/** v2: vendor prices/units/requiredFields/replyStyle become `items` + `default_item`. */
+db.version(2)
+  .stores({})
+  .upgrade(async (tx) => {
+    await tx
+      .table("vendors")
+      .toCollection()
+      .modify((raw: VendorV1 & Partial<Vendor>) => {
+        // A demo vendor takes its current seed preset; any other is converted.
+        const seeded = SEEDS.find((sv) => sv.vendor.name === raw.name)?.vendor;
+        const items = seeded?.items ?? itemsFromV1(raw);
+        raw.items = items;
+        raw.default_item =
+          seeded?.default_item ?? (items.length === 1 ? items[0].name : null);
+        raw.bounds = seeded?.bounds ?? raw.bounds ?? {};
+        delete raw.prices;
+        delete raw.units;
+        delete raw.requiredFields;
+        delete raw.replyStyle;
+      });
+    await tx
+      .table("entries")
+      .toCollection()
+      .modify((e: Entry) => {
+        if (e.unit === "pc") e.unit = null;
+      });
+  });
 
 /** Balance effect of one entry: unpaid sales add, payments subtract. */
 export function balanceDelta(e: Pick<Entry, "kind" | "paid" | "amount">) {

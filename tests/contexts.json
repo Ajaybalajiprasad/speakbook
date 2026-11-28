@@ -1,57 +1,413 @@
 {
-  "_note": "Request contexts per trade, built from apps/web/src/db/seed/*. customers = names + aliases (deduplicated). today is Saturday 2026-11-28. contract_* are the contexts of the 17 worked examples in docs/api/endpoints/phase-1-api.md.",
+  "_note": "Request contexts, built from apps/web/src/db/seed/* in the business shape (decision 0015). customers = names + aliases (deduplicated). today is Saturday 2026-11-28. contract_* are the contexts of the worked examples in docs/api/endpoints/phase-1-api.md (one item each, so default_item is that item, as the old one-item rule did). flower is a fifth business defined only here. Tea units cup/pc are kept from the bank's expectations; the web seed has null units for tea.",
   "milk": {
     "today": "2026-11-28",
-    "trade": "milk",
-    "customers": ["Door 12", "Door 5", "Selvi", "Door 18", "Ravi", "Kumar"],
-    "items": { "milk": 60 }
+    "customers": [
+      "Door 12",
+      "Door 5",
+      "Selvi",
+      "Door 18",
+      "Ravi",
+      "Kumar"
+    ],
+    "business": {
+      "name": "Annam Milk",
+      "trade": "milk",
+      "default_item": "milk",
+      "items": [
+        {
+          "name": "milk",
+          "aliases": [
+            "paal",
+            "பால்"
+          ],
+          "price": 60,
+          "unit": "L",
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
   },
   "tailor": {
     "today": "2026-11-28",
-    "trade": "tailor",
-    "customers": ["Selvi", "Meena", "Lakshmi", "Priya", "Ramesh"],
-    "items": { "blouse": 400, "chudidar": 600, "pant": 350 }
+    "customers": [
+      "Selvi",
+      "Meena",
+      "Lakshmi",
+      "Priya",
+      "Ramesh"
+    ],
+    "business": {
+      "name": "Sri Tailors",
+      "trade": "tailor",
+      "default_item": null,
+      "items": [
+        {
+          "name": "blouse",
+          "aliases": [
+            "ravikkai",
+            "ரவிக்கை"
+          ],
+          "price": 400,
+          "unit": null,
+          "fields": [
+            "length",
+            "chest",
+            "waist",
+            "shoulder",
+            "sleeve"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "maarbu": "chest",
+            "மார்பு": "chest",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "tholpattai": "shoulder",
+            "thol": "shoulder",
+            "தோள்": "shoulder",
+            "kai": "sleeve",
+            "கை": "sleeve"
+          }
+        },
+        {
+          "name": "chudidar",
+          "aliases": [
+            "churidar",
+            "சுடிதார்"
+          ],
+          "price": 600,
+          "unit": null,
+          "fields": [
+            "length",
+            "chest",
+            "waist",
+            "hip",
+            "sleeve"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "maarbu": "chest",
+            "மார்பு": "chest",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "kai": "sleeve",
+            "கை": "sleeve",
+            "hip": "hip"
+          }
+        },
+        {
+          "name": "pant",
+          "aliases": [
+            "pants",
+            "பேண்ட்"
+          ],
+          "price": 350,
+          "unit": null,
+          "fields": [
+            "waist",
+            "length",
+            "hip"
+          ],
+          "field_aliases": {
+            "neelam": "length",
+            "நீளம்": "length",
+            "idupu": "waist",
+            "idup": "waist",
+            "இடுப்பு": "waist",
+            "hip": "hip"
+          }
+        }
+      ]
+    }
   },
   "mechanic": {
     "today": "2026-11-28",
-    "trade": "mechanic",
-    "customers": ["Arun", "Babu", "Karthik", "Senthil", "Imran"],
-    "items": { "service": 500, "puncture": 100, "oil change": 350 }
+    "customers": [
+      "Arun",
+      "Babu",
+      "Karthik",
+      "Senthil",
+      "Imran"
+    ],
+    "business": {
+      "name": "Speed Bike Works",
+      "trade": "bike mechanic",
+      "default_item": null,
+      "items": [
+        {
+          "name": "service",
+          "aliases": [
+            "servicing",
+            "சர்வீஸ்"
+          ],
+          "price": 500,
+          "unit": null,
+          "fields": [
+            "vehicle_number",
+            "km",
+            "work"
+          ],
+          "field_aliases": {
+            "vandi": "vehicle_number",
+            "number": "vehicle_number",
+            "kilometre": "km",
+            "kilometer": "km",
+            "velai": "work"
+          }
+        },
+        {
+          "name": "puncture",
+          "aliases": [
+            "panchar",
+            "பஞ்சர்"
+          ],
+          "price": 100,
+          "unit": null,
+          "fields": [],
+          "field_aliases": {}
+        },
+        {
+          "name": "oil change",
+          "aliases": [
+            "oil"
+          ],
+          "price": 350,
+          "unit": null,
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
   },
   "tea": {
     "today": "2026-11-28",
-    "trade": "tea",
-    "customers": ["Kumar", "Ganesh", "Raja", "Anbu", "Vijay"],
-    "items": { "tea": 15, "coffee": 20, "vada": 10 }
+    "customers": [
+      "Kumar",
+      "Ganesh",
+      "Raja",
+      "Anbu",
+      "Vijay"
+    ],
+    "business": {
+      "name": "Ganga Tea Stall",
+      "trade": "tea stall",
+      "default_item": null,
+      "items": [
+        {
+          "name": "tea",
+          "aliases": [
+            "chai",
+            "டீ"
+          ],
+          "price": 15,
+          "unit": "cup",
+          "fields": [],
+          "field_aliases": {}
+        },
+        {
+          "name": "coffee",
+          "aliases": [
+            "kaapi",
+            "காபி"
+          ],
+          "price": 20,
+          "unit": "cup",
+          "fields": [],
+          "field_aliases": {}
+        },
+        {
+          "name": "vada",
+          "aliases": [
+            "vadai",
+            "வடை"
+          ],
+          "price": 10,
+          "unit": "pc",
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
+  },
+  "flower": {
+    "today": "2026-11-28",
+    "customers": [
+      "Selvi",
+      "Kamala",
+      "Murugan Stores",
+      "Lakshmi",
+      "Door 7"
+    ],
+    "business": {
+      "name": "Meena Flowers",
+      "trade": "flower shop",
+      "default_item": null,
+      "items": [
+        {
+          "name": "rose",
+          "aliases": [
+            "roja",
+            "ரோஜா"
+          ],
+          "price": 300,
+          "unit": "kg",
+          "fields": [],
+          "field_aliases": {}
+        },
+        {
+          "name": "jasmine",
+          "aliases": [
+            "malli",
+            "மல்லி",
+            "mallipoo",
+            "மல்லிகை"
+          ],
+          "price": 40,
+          "unit": "muzham",
+          "fields": [],
+          "field_aliases": {}
+        },
+        {
+          "name": "garland",
+          "aliases": [
+            "maalai",
+            "மாலை"
+          ],
+          "price": 150,
+          "unit": "pc",
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
   },
   "empty": {
     "today": "2026-11-28",
-    "trade": "milk",
     "customers": [],
-    "items": {}
+    "business": {
+      "name": "",
+      "trade": "",
+      "default_item": null,
+      "items": []
+    }
   },
   "contract_milk": {
     "today": "2026-11-28",
-    "trade": "milk",
-    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
-    "items": { "milk": 60 }
+    "customers": [
+      "Kumar",
+      "Door 12",
+      "Door 5",
+      "Selvi",
+      "Ravi"
+    ],
+    "business": {
+      "name": "Annam Milk",
+      "trade": "milk",
+      "default_item": "milk",
+      "items": [
+        {
+          "name": "milk",
+          "aliases": [],
+          "price": 60,
+          "unit": "L",
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
   },
   "contract_tea": {
     "today": "2026-11-28",
-    "trade": "tea",
-    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
-    "items": { "tea": 15 }
+    "customers": [
+      "Kumar",
+      "Door 12",
+      "Door 5",
+      "Selvi",
+      "Ravi"
+    ],
+    "business": {
+      "name": "Ganga Tea Stall",
+      "trade": "tea stall",
+      "default_item": "tea",
+      "items": [
+        {
+          "name": "tea",
+          "aliases": [],
+          "price": 15,
+          "unit": "cup",
+          "fields": [],
+          "field_aliases": {}
+        }
+      ]
+    }
   },
   "contract_tailor": {
     "today": "2026-11-28",
-    "trade": "tailor",
-    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
-    "items": { "blouse": 400 }
+    "customers": [
+      "Kumar",
+      "Door 12",
+      "Door 5",
+      "Selvi",
+      "Ravi"
+    ],
+    "business": {
+      "name": "Sri Tailors",
+      "trade": "tailor",
+      "default_item": "blouse",
+      "items": [
+        {
+          "name": "blouse",
+          "aliases": [],
+          "price": 400,
+          "unit": null,
+          "fields": [
+            "length",
+            "chest",
+            "waist",
+            "shoulder",
+            "sleeve"
+          ],
+          "field_aliases": {
+            "idupu": "waist",
+            "இடுப்பு": "waist"
+          }
+        }
+      ]
+    }
   },
   "contract_mechanic": {
     "today": "2026-11-28",
-    "trade": "mechanic",
-    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
-    "items": { "service": 500 }
+    "customers": [
+      "Kumar",
+      "Door 12",
+      "Door 5",
+      "Selvi",
+      "Ravi"
+    ],
+    "business": {
+      "name": "Speed Bike Works",
+      "trade": "bike mechanic",
+      "default_item": "service",
+      "items": [
+        {
+          "name": "service",
+          "aliases": [],
+          "price": 500,
+          "unit": null,
+          "fields": [
+            "vehicle_number",
+            "km",
+            "work"
+          ],
+          "field_aliases": {}
+        }
+      ]
+    }
   }
 }

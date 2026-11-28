@@ -36,6 +36,7 @@ export const ml = makeStrings({
     paidAdvance: (c, a, x) => `${c} ${a} രൂപ അടച്ചു. അഡ്വാൻസ് ${x}.`,
     paidBalance: (c, a, b) => `${c} ${a} രൂപ അടച്ചു. ബാക്കി ${b}.`,
     askCustomer: "ഏത് കസ്റ്റമർ?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: കൊടുത്തോ, കടമാണോ?`,
     askAmount: "എത്ര?",
     askUnusual: (v, alt) =>
       alt == null ? `${v} എന്നാണോ പറഞ്ഞത്?` : `${v} ആണോ ${alt} ആണോ പറഞ്ഞത്?`,
@@ -60,6 +61,7 @@ export const ml = makeStrings({
         : n === 1
           ? `ഒരു കസ്റ്റമർക്ക് ബിൽ തയ്യാർ. WhatsApp തുറക്കുന്നു.`
           : `${n} കസ്റ്റമർമാർക്ക് ബിൽ തയ്യാർ. WhatsApp തുറക്കുന്നു.`,
+    newItem: (i) => `${i} — പുതിയ ഇനം, നിങ്ങളുടെ ലിസ്റ്റിൽ സേവ് ചെയ്തു.`,
     greeting: "നമസ്കാരം! അമർത്തി സംസാരിക്കൂ.",
   },
   labels: {

@@ -44,6 +44,7 @@ export const kn = makeStrings({
     paidAdvance: (c, a, x) => `${c} ${a} ರೂಪಾಯಿ ಪಾವತಿಸಿದರು. ಮುಂಗಡ ${x}.`,
     paidBalance: (c, a, b) => `${c} ${a} ರೂಪಾಯಿ ಪಾವತಿಸಿದರು. ಬಾಕಿ ${b}.`,
     askCustomer: "ಯಾವ ಗ್ರಾಹಕ?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: ಕೊಟ್ಟರಾ, ಸಾಲವಾ?`,
     askAmount: "ಎಷ್ಟು?",
     askUnusual: (v, alt) =>
       alt == null ? `${v} ಎಂದು ಹೇಳಿದಿರಾ?` : `${v} ಹೇಳಿದಿರಾ, ${alt} ಹೇಳಿದಿರಾ?`,
@@ -68,6 +69,7 @@ export const kn = makeStrings({
         : n === 1
           ? `ಒಬ್ಬ ಗ್ರಾಹಕರ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`
           : `${n} ಗ್ರಾಹಕರಿಗೆ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`,
+    newItem: (i) => `${i} — ಹೊಸ ಐಟಂ, ನಿಮ್ಮ ಪಟ್ಟಿಗೆ ಉಳಿಸಿದೆ.`,
     greeting: "ನಮಸ್ಕಾರ! ಒತ್ತಿ ಮಾತನಾಡಿ.",
   },
   labels: {

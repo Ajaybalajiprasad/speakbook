@@ -36,6 +36,7 @@ export const mr = makeStrings({
     paidAdvance: (c, a, x) => `${c} यांनी ${a} रुपये भरले. आगाऊ ${x}.`,
     paidBalance: (c, a, b) => `${c} यांनी ${a} रुपये भरले. बाकी ${b}.`,
     askCustomer: "कोणता ग्राहक?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: दिले, की उधार?`,
     askAmount: "किती?",
     askUnusual: (v, alt) =>
       alt == null ? `${v} म्हणालात का?` : `${v} म्हणालात की ${alt}?`,
@@ -60,6 +61,7 @@ export const mr = makeStrings({
         : n === 1
           ? `एका ग्राहकाचे बिल तयार. WhatsApp उघडत आहे.`
           : `${n} ग्राहकांची बिले तयार. WhatsApp उघडत आहे.`,
+    newItem: (i) => `${i} — नवीन वस्तू, तुमच्या यादीत सेव्ह केली.`,
     greeting: "नमस्कार! दाबून बोला.",
   },
   labels: {

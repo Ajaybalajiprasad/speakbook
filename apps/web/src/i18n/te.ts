@@ -36,6 +36,7 @@ export const te = makeStrings({
     paidAdvance: (c, a, x) => `${c} ${a} రూపాయలు చెల్లించారు. ముందస్తు ${x}.`,
     paidBalance: (c, a, b) => `${c} ${a} రూపాయలు చెల్లించారు. బాకీ ${b}.`,
     askCustomer: "ఏ కస్టమర్?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: ఇచ్చారా, అప్పా?`,
     askAmount: "ఎంత?",
     askUnusual: (v, alt) =>
       alt == null ? `${v} అన్నారా?` : `${v} అన్నారా, ${alt} అన్నారా?`,
@@ -60,6 +61,7 @@ export const te = makeStrings({
         : n === 1
           ? `ఒక కస్టమర్ బిల్లు సిద్ధం. WhatsApp తెరుస్తున్నాను.`
           : `${n} కస్టమర్లకు బిల్లులు సిద్ధం. WhatsApp తెరుస్తున్నాను.`,
+    newItem: (i) => `${i} — కొత్త వస్తువు, మీ జాబితాలో సేవ్ చేశాను.`,
     greeting: "నమస్కారం! నొక్కి మాట్లాడండి.",
   },
   labels: {

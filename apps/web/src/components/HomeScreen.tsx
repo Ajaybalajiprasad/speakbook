@@ -113,7 +113,9 @@ export function HomeScreen() {
         <LangToggle />
       </header>
 
-      {typed && <TypedBox onSubmit={turn.submitText} />}
+      {typed && (
+        <TypedBox onSubmit={turn.submitText} labelled={turn.noService} />
+      )}
 
       <div ref={result} className="flex flex-col gap-5">
         <VoicePanel turn={turn} />

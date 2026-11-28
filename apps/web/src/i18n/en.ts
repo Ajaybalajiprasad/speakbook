@@ -161,6 +161,8 @@ function render(m: Msg): string {
           : `Bills ready for ${m.count} customers. Opening WhatsApp.`;
     case "greeting":
       return "Hello! Press and speak.";
+    case "new_item":
+      return `New item: ${m.item}.`;
   }
 }
 
@@ -249,7 +251,7 @@ export const en: Strings = {
       ...lines.map((l) =>
         l.kind === "payment"
           ? `${monthDay(l.date)}: paid ₹${l.amount}`
-          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${l.quantity}${l.unit ? ` ${l.unit}` : ""}` : ""} - ₹${l.amount}${l.paid ? " (cash)" : ""}`,
+          : `${monthDay(l.date)}: ${l.item || "Amount"}${l.quantity != null ? ` ${l.quantity}${l.unit ? ` ${l.unit}` : ""}` : ""} - ₹${l.amount}${l.paid ? " (cash)" : ""}`,
       ),
       `Total due: ₹${total}`,
     ].join("\n"),

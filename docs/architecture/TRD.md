@@ -87,12 +87,20 @@ apps/api/app/
   "awaiting": null,
   "context": {
     "today": "2026-11-28",
-    "trade": "tea",
     "customers": ["Kumar", "Door 12", "Selvi"],
-    "items": { "tea": 15, "coffee": 20 }
+    "business": {
+      "name": "Ganga Tea Stall", "trade": "tea stall", "default_item": null,
+      "items": [
+        { "name": "tea", "aliases": ["chai", "டீ"], "price": 15, "unit": "cup", "fields": [], "field_aliases": {} },
+        { "name": "blouse", "aliases": [], "price": 400, "unit": null,
+          "fields": ["length", "chest", "waist"], "field_aliases": { "idupu": "waist" } }
+      ]
+    }
   }
 }
 ```
+
+- `context.business` is the vendor's own profile: free-text `trade`, optional `default_item`, and items with aliases, price, unit and an ordered `fields` preset plus spoken `field_aliases` ([0015](../decisions/0015-business-profile-presets.md)). The parser has no per-trade code: "Selvi blouse 51 52 55" fills the blouse preset in order. Full rules in the [contract](../api/endpoints/phase-1-api.md#how-the-parser-uses-business).
 
 - `screen`: `home` or `ask` (on `ask` the parser prefers `question`).
 - `awaiting`: what the app just asked, so a short answer parses right: `{"kind":"field","field":"shoulder"}`, `{"kind":"yes_no"}`, `{"kind":"choice","options":["Selvi (Door 5)","Selvi (Door 18)"]}`, `{"kind":"number"}`, or `null`.
@@ -105,12 +113,13 @@ apps/api/app/
   "intent": "entry | payment | question | correction | undo | bills | yes | no | choice | unclear",
   "customer": "Kumar", "item": "tea", "quantity": 2, "unit": "cup",
   "amount": null, "paid": false, "date": "2026-11-28", "due_date": null,
-  "notes": null, "extra": {}, "choice_index": null,
+  "notes": null, "extra": {}, "unknown_terms": [], "choice_index": null,
   "filter": null, "confidence": 0.9
 }
 ```
 
-- Brief fields kept as-is; added `bills` (V8), `yes`/`no`/`choice`/`unclear` (answers to the one clarifying question), `paid` (cash now), `choice_index`, `filter`, `confidence`.
+- Brief fields kept as-is; added `bills` (V8), `yes`/`no`/`choice`/`unclear` (answers to the one clarifying question), `paid` (cash now), `choice_index`, `filter`, `confidence`, `unknown_terms` (spoken items or fields the business has not defined, and numbers beyond the preset).
+- `unit` is a string: `L`, `kg`, `cup`, `pc` when spoken, else the item's own `unit` (any vendor unit, e.g. `muzham`).
 - `amount` is filled only if spoken; the web computes quantity × price. `quantity` may be decimal (1.5 L); `amount` is integer rupees.
 - Number words in any of the 8 languages (script or romanised, e.g. "rendu", "இரண்டு", "muppathi aaru") are digits in the output.
 - `correction` carries only the fields to change ("No, three litres" -> `quantity: 3`).
@@ -177,14 +186,14 @@ IndexedDB database `speakbook`, Dexie schema version 1. Every read and write fil
 | Table | Key fields | Indexes |
 | --- | --- | --- |
 | `settings` | single row `id:"app"`: `appLanguage`, `billLanguage`, `activeVendorId`, `seeded` | id |
-| `vendors` | `id`, `name`, `trade` (`milk`, `tailor`, `mechanic`), `prices {item: rupees}`, `units {item: unit}`, `requiredFields {item: [field]}` | id |
+| `vendors` | `id`, `name`, `trade` (free text), `default_item`, `items [{name, aliases[], price, unit, fields[], field_aliases{}}]` (sent as `context.business`), `bounds` | id |
 | `customers` | `id`, `vendorId`, `name`, `aliases[]` ("Door 12"), `language`, `phone?`, `balance` (integer, denormalised) | `vendorId`, `[vendorId+name]` |
 | `entries` | `id`, `vendorId`, `customerId`, `kind` (`sale` or `payment`), `item`, `quantity`, `unit`, `amount`, `paid`, `date`, `dueDate`, `notes`, `extra {}`, `createdAt` | `vendorId`, `[vendorId+createdAt]`, `[vendorId+customerId]`, `[vendorId+date]` |
 | `queue` | `id`, `vendorId`, `audio` (Blob), `mimeType`, `language`, `screen`, `createdAt`, `status` (`pending`, `retry`, `say_again`) | `[vendorId+createdAt]` |
 
 Rules:
 
-- `extra` is schema-less (chest, waist, shoulder, vehicle_number, work...). Vehicle numbers are stored normalised (upper case, no spaces).
+- `extra` holds the item's preset fields (chest, waist, vehicle_number, work...); keys come from the vendor's `fields`. Id-like values (plates) are stored normalised (upper case, no spaces).
 - Balance = sum of unpaid `sale` amounts − sum of `payment` amounts. A sale counts as credit unless `paid` ("cash", "paid"). `balance` is updated in the same Dexie transaction as every entry add, edit or delete; `recomputeBalance(customerId)` exists for correction and undo.
 - Today's sales = sum of `sale.amount` where `date` = today (credit and cash).
 - Pending credit = sum of positive balances.
@@ -209,12 +218,12 @@ Only the offline queue holds audio, as Blobs in IndexedDB; deleted when applied 
 
 | Service | Purpose | Failure handling |
 | --- | --- | --- |
-| Gemini API (`gemini-3.8-flash`, `google-genai` async client, `response_mime_type="application/json"` + Pydantic `response_schema`) | Parse transcripts; transcribe + parse queued audio (inline `Part.from_bytes`, `audio/webm`) | `/understand`: 2.5 s timeout, any error or schema mismatch -> rules. `/transcribe`: 15 s timeout -> `EXTERNAL_SERVICE_ERROR` |
+| Gemini API (`gemini-3.8-flash`, `google-genai` async client, `response_mime_type="application/json"` + `response_json_schema` with no free-form objects: `extra` is a list of `{name, value}` converted back) | Parse transcripts (primary reader when keyed); transcribe + parse queued audio (inline `Part.from_bytes`, `audio/webm`) | `/understand`: about 3 s budget, one quick retry on 503 "high demand", then any error (429 quota, 504, timeout, schema mismatch) -> rules. `/transcribe`: 15 s timeout -> `EXTERNAL_SERVICE_ERROR`. Free tier: 20 requests per day per model for `gemini-3.8-flash` (seen 2026-11-28) |
 | Chrome Web Speech API | Speech to text, `lang = xx-IN`, `interimResults` off | `no-speech`/empty -> "Didn't catch that"; `language-not-supported` -> retry with en-IN; `network` -> treat as offline next press |
 | `speechSynthesis` | Replies | No voice for `xx-IN` -> en-IN voice with the English template (PRD known limit) |
 | WhatsApp `https://wa.me/<phone>?text=` | Bills | No phone -> `https://wa.me/?text=` (vendor picks contact). Nothing sent automatically |
 
-Prompt: system text with the ParsedResult schema, the intent rules above, the context (customers, items, today, trade) and the 8-language number rule; user text is the transcript. Temperature 0.
+Prompt: system text with the ParsedResult schema, the intent rules above, the business rules (items only from `business.items`, named fields first, then preset order, quantity/amount only with a unit, rupee word or price-level number, unknown items as spoken in `unknown_terms`), the context (customers, the whole `business` profile, today) and the 8-language number rule, plus few-shot pairs from the contract's worked examples; user text is the transcript. Temperature 0, thinking level low.
 
 ## 10. State machines
 
@@ -278,6 +287,6 @@ Hosting (optional live link): web on Vercel (root `apps/web`), API on Render fre
 - Chrome on Android may block `SpeechRecognition` and `MediaRecorder` on the mic at the same time; use one per press.
 - `navigator.onLine` can be true with no internet; a recognition `network` error is the real signal.
 - `navigator.vibrate` does nothing on iOS; Android Chrome only (PRD device target).
-- Latency budget (PRD about 3 s): recognition end ~0.5 s, `/understand` rules < 0.1 s or Gemini ≤ 2.5 s then rules, save and speak < 0.3 s. A cold Render start breaks it.
-- Gemini free-tier quota per day is limited; the demo must also work in rules mode.
+- Latency budget (PRD about 3 s): recognition end ~0.5 s, `/understand` rules < 0.1 s or Gemini ≤ about 3 s then rules, save and speak < 0.3 s. A cold Render start breaks it.
+- Gemini free-tier quota is 20 requests per day for `gemini-3.8-flash` (429 `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, seen 2026-11-28), and the model often returns 503 "high demand" or 504; the demo must also work in rules mode.
 - Outside this stage: `apps/api/AGENTS.md` mentions repositories and `shared/auth`, which this TRD drops; update it when the API is built.

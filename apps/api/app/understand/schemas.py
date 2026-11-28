@@ -1,9 +1,10 @@
 """Shared shapes from docs/api/endpoints/phase-1-api.md."""
 
 import datetime as dt
+import re
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 Language = Literal["ta", "te", "kn", "ml", "bn", "mr", "gu", "en"]
 Screen = Literal["home", "ask"]
@@ -24,11 +25,64 @@ AnswerKind = Literal["unpaid_list", "latest", "history", "total", "count"]
 CustomerName = Annotated[str, StringConstraints(max_length=60)]
 
 
+Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+
+ID_WORDS = {"number", "no", "id", "vehicle"}
+
+
+def is_id_field(name: str) -> bool:
+    """A field that takes an id token (a plate), never a bare number: vehicle_number, bill_no."""
+    return bool(ID_WORDS & set(re.split(r"[\s_]+", name.lower())))
+
+
+class Item(BaseModel):
+    name: Short
+    aliases: list[Short] = Field(default_factory=list, max_length=10)
+    price: int | None = None
+    unit: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+    fields: list[Short] = Field(default_factory=list, max_length=12)
+    field_aliases: dict[Short, Short] = Field(default_factory=dict, max_length=40)
+
+    @model_validator(mode="after")
+    def _aliases_name_fields(self) -> "Item":
+        if self.unit is not None and not self.unit:
+            self.unit = None
+        for alias, target in self.field_aliases.items():
+            if target not in self.fields:
+                raise ValueError(f"field_aliases[{alias!r}] must be one of fields")
+        return self
+
+
+class Business(BaseModel):
+    name: Annotated[str, StringConstraints(max_length=80)] = ""
+    trade: Annotated[str, StringConstraints(max_length=60)] = ""
+    default_item: str | None = None
+    items: list[Item] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def _unique_default(self) -> "Business":
+        names = [i.name.lower() for i in self.items]
+        if len(set(names)) != len(names):
+            raise ValueError("item names must be unique")
+        if self.default_item is not None and self.default_item.lower() not in names:
+            raise ValueError("default_item must be one of the item names")
+        return self
+
+    def item(self, name: str | None) -> Item | None:
+        if name is None:
+            return None
+        low = name.lower()
+        return next((i for i in self.items if i.name.lower() == low), None)
+
+    @property
+    def prices(self) -> list[int]:
+        return [i.price for i in self.items if i.price is not None]
+
+
 class Context(BaseModel):
     today: dt.date
-    trade: str
     customers: list[CustomerName] = Field(max_length=200)
-    items: dict[str, int] = Field(max_length=50)
+    business: Business
 
 
 class FieldAwaiting(BaseModel):
@@ -100,13 +154,14 @@ class ParsedResult(BaseModel):
     customer: str | None = None
     item: str | None = None
     quantity: float | int | None = None
-    unit: Literal["L", "kg", "cup", "pc"] | None = None
+    unit: Annotated[str, StringConstraints(max_length=20)] | None = None
     amount: int | None = None
     paid: bool = False
     date: dt.date | None = None
     due_date: dt.date | None = None
     notes: str | None = None
     extra: dict[str, ExtraValue] = Field(default_factory=dict)
+    unknown_terms: list[str] = Field(default_factory=list)
     choice_index: int | None = None
     filter: Filter | None = None
     confidence: float = Field(default=0.0, ge=0, le=1)

@@ -3,9 +3,33 @@
 import { useState } from "react";
 import type { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useApp } from "./AppProvider";
-import { m } from "@/i18n/more";
+import { m, type MoreKey } from "@/i18n/more";
 import { IconCheck, IconSend, IconUndo, IconWarn } from "./icons";
 import { L, LM } from "./ui";
+
+const withUnit = (n: number, unit: string | null) =>
+  unit ? `${n} ${unit}` : String(n);
+
+/** A big two-up answer button: native label with the English one under it, or a plain value. */
+function AnswerButton({
+  k,
+  text,
+  onClick,
+}: {
+  k?: MoreKey;
+  text?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="btn btn-outline btn-lg w-full min-w-0 px-2"
+      onClick={onClick}
+    >
+      {k ? <LM k={k} className="items-center" /> : text}
+    </button>
+  );
+}
 
 type Turn = ReturnType<typeof useVoiceTurn>;
 
@@ -94,6 +118,33 @@ export function VoicePanel({ turn }: { turn: Turn }) {
               ))}
             </div>
           )}
+          {pending?.kind === "paid_or_credit" && (
+            <div className="flex flex-col gap-3">
+              <AnswerButton k="paidBtn" onClick={() => turn.choose(0)} />
+              <AnswerButton k="creditBtn" onClick={() => turn.choose(1)} />
+            </div>
+          )}
+          {pending?.kind === "unusual" && (
+            <div className="grid grid-cols-2 gap-3">
+              {pending.alt == null ? (
+                <>
+                  <AnswerButton k="yes" onClick={() => turn.choose(0)} />
+                  <AnswerButton k="no" onClick={() => turn.choose(1)} />
+                </>
+              ) : (
+                <>
+                  <AnswerButton
+                    text={withUnit(pending.value, pending.unit)}
+                    onClick={() => turn.choose(0)}
+                  />
+                  <AnswerButton
+                    text={withUnit(pending.alt, pending.unit)}
+                    onClick={() => turn.choose(1)}
+                  />
+                </>
+              )}
+            </div>
+          )}
           {phase === "saved" && (
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -135,17 +186,34 @@ export function VoicePanel({ turn }: { turn: Turn }) {
           {t.noSpeech}
         </p>
       )}
+      {view.note === "no_service" && (
+        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
+          <LM k="noService" />
+        </p>
+      )}
+      {view.note === "recording_mode" && (
+        <p className="rounded-2xl border-2 border-line bg-surface p-4 text-lg font-bold [overflow-wrap:anywhere]">
+          <LM k="recordingMode" />
+        </p>
+      )}
     </section>
   );
 }
 
 /** Typed input standing in for the mic; shown only with `?type=1`. */
-export function TypedBox({ onSubmit }: { onSubmit: (text: string) => void }) {
+export function TypedBox({
+  onSubmit,
+  labelled = false,
+}: {
+  onSubmit: (text: string) => void;
+  /** No voice in this browser: say clearly what the box is for. */
+  labelled?: boolean;
+}) {
   const { t } = useApp();
   const [text, setText] = useState("");
   return (
     <form
-      className="fixed inset-x-0 top-0 z-40 flex gap-2 border-b-2 border-line bg-bg p-2"
+      className="fixed inset-x-0 top-0 z-40 flex flex-wrap gap-2 border-b-2 border-line bg-bg p-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
@@ -153,7 +221,13 @@ export function TypedBox({ onSubmit }: { onSubmit: (text: string) => void }) {
         setText("");
       }}
     >
+      {labelled && (
+        <label htmlFor="typed-box" className="w-full text-base font-bold">
+          <LM k="typeBelow" small />
+        </label>
+      )}
       <input
+        id="typed-box"
         className="min-h-14 min-w-0 flex-1 rounded-xl border-2 border-ink px-3 text-lg"
         value={text}
         onChange={(e) => setText(e.target.value)}

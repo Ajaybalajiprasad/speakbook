@@ -6,13 +6,7 @@ import {
   type Entry,
   type Vendor,
 } from "../db";
-import { mechanic } from "./mechanic";
-import { milk } from "./milk";
-import { tailor } from "./tailor";
-import { tea } from "./tea";
-import type { SeedVendor } from "./types";
-
-const SEEDS: SeedVendor[] = [milk, tailor, mechanic, tea];
+import { SEEDS } from "./list";
 
 let running: Promise<void> | null = null;
 
@@ -58,7 +52,8 @@ async function seed() {
           const kind = se.kind ?? "sale";
           const item = kind === "payment" ? "payment" : (se.item ?? "");
           const quantity = kind === "payment" ? null : (se.quantity ?? 1);
-          const price = vendor.prices[item] ?? 0;
+          const it = vendor.items.find((x) => x.name === item);
+          const price = it?.price ?? 0;
           const amount = se.amount ?? Math.round((quantity ?? 1) * price);
           const e: Entry = {
             id: crypto.randomUUID(),
@@ -67,7 +62,7 @@ async function seed() {
             kind,
             item,
             quantity,
-            unit: kind === "payment" ? null : (vendor.units[item] ?? null),
+            unit: kind === "payment" ? null : (it?.unit ?? null),
             amount,
             paid: kind === "payment" ? true : (se.paid ?? false),
             date,

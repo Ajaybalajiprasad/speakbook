@@ -2,8 +2,9 @@
 
 import type { Phase } from "@/logic/useVoiceTurn";
 import { useApp } from "./AppProvider";
+import { noisyText } from "@/i18n/more";
 import { IconMic, IconWarn } from "./icons";
-import { L, type LabelKey, LM } from "./ui";
+import { L, type LabelKey } from "./ui";
 
 interface Hold {
   listening: boolean;
@@ -27,7 +28,7 @@ export function MicDock({
   level?: number;
   noisy?: boolean;
 }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const state = hold.listening
     ? "listening"
     : phase === "parsing"
@@ -59,7 +60,7 @@ export function MicDock({
             {noisy && (
               <p className="mb-2 flex items-start gap-2 text-lg font-bold text-owed">
                 <IconWarn className="mt-0.5 shrink-0" />
-                <LM k="noisy" />
+                <span>{noisyText(lang)}</span>
               </p>
             )}
             {state === "listening" && (

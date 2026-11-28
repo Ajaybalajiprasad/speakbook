@@ -4,12 +4,41 @@ import type { SeedVendor } from "./types";
 export const mechanic: SeedVendor = {
   vendor: {
     name: "Speed Bike Works",
-    trade: "mechanic",
-    prices: { service: 500, puncture: 100, "oil change": 350 },
-    units: { service: "pc", puncture: "pc", "oil change": "pc" },
-    requiredFields: { service: ["vehicle_number"] },
+    trade: "bike mechanic",
+    default_item: null,
+    items: [
+      {
+        name: "service",
+        aliases: ["servicing", "சர்வீஸ்"],
+        price: 500,
+        unit: null,
+        fields: ["vehicle_number", "km", "work"],
+        field_aliases: {
+          vandi: "vehicle_number",
+          number: "vehicle_number",
+          kilometre: "km",
+          kilometer: "km",
+          velai: "work",
+        },
+      },
+      {
+        name: "puncture",
+        aliases: ["panchar", "பஞ்சர்"],
+        price: 100,
+        unit: null,
+        fields: [],
+        field_aliases: {},
+      },
+      {
+        name: "oil change",
+        aliases: ["oil"],
+        price: 350,
+        unit: null,
+        fields: [],
+        field_aliases: {},
+      },
+    ],
     bounds: { quantity: [1, 4] },
-    replyStyle: "money",
   },
   customers: [
     { key: "arun", name: "Arun", language: "ta", phone: "919840000301" },

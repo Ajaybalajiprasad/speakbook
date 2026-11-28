@@ -119,6 +119,8 @@ function render(m: Msg): string {
           : `${m.count} வாடிக்கையாளர்களுக்கு பில் தயார். WhatsApp திறக்கிறது.`;
     case "greeting":
       return "வணக்கம்! அழுத்திப் பேசுங்கள்.";
+    case "new_item":
+      return `புதிய பொருள்: ${m.item}, உங்கள் பட்டியலில் சேமிக்கப்பட்டது.`;
   }
 }
 
@@ -208,7 +210,7 @@ export const ta: Strings = {
       ...lines.map((l) =>
         l.kind === "payment"
           ? `${monthDay(l.date)}: கட்டியது ₹${l.amount}`
-          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ₹${l.amount}${l.paid ? " (ரொக்கம்)" : ""}`,
+          : `${monthDay(l.date)}: ${l.item || "தொகை"}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ₹${l.amount}${l.paid ? " (ரொக்கம்)" : ""}`,
       ),
       `மொத்த பாக்கி: ₹${total}`,
     ].join("\n"),

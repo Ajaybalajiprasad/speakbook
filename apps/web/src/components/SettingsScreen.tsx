@@ -1,6 +1,7 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getHealth } from "@/api/health";
 import type { Lang } from "@/api/types";
@@ -14,7 +15,7 @@ import {
 import { LANG_NAMES, LANGS } from "@/i18n";
 import { earcon } from "@/voice/earcons";
 import { useApp } from "./AppProvider";
-import { IconCheck } from "./icons";
+import { IconCheck, IconChevron } from "./icons";
 import { L, type LabelKey, LM, PageTitle } from "./ui";
 
 function Group({ k, children }: { k: LabelKey; children: React.ReactNode }) {
@@ -133,6 +134,17 @@ export function SettingsScreen() {
           ))}
         </div>
       </Group>
+
+      <section className="flex flex-col gap-3">
+        <Link href="/business" className="btn btn-outline justify-between">
+          <LM k="myBusiness" />
+          <IconChevron />
+        </Link>
+        <Link href="/business/new" className="btn btn-outline justify-between">
+          <LM k="newBusiness" />
+          <IconChevron />
+        </Link>
+      </section>
 
       <Group k="ai">
         <p className="rounded-2xl bg-surface p-4 text-xl font-bold">

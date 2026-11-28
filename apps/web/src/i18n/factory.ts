@@ -1,6 +1,5 @@
 import type { ExtraValue } from "@/api/types";
 import { daysBetween, weekday } from "@/db/dates";
-import { en } from "./en";
 import type { Labels, Msg, OptionLabel, Strings } from "./types";
 
 /** Everything one language must supply; the sentence shapes are shared. */
@@ -29,6 +28,7 @@ export interface Pack {
     paidBalance: (c: string, a: number, b: number) => string;
     askCustomer: string;
     askAmount: string;
+    askPaidOrCredit: (c: string, a: number) => string;
     askUnusual: (v: number, alt: number | null) => string;
     newCustomer: (n: string) => string;
     notSaved: string;
@@ -47,6 +47,7 @@ export interface Pack {
     count: (n: number) => string;
     billsReady: (n: number, customer?: string) => string;
     greeting: string;
+    newItem: (item: string) => string;
   };
   bill: (v: string, c: string) => string;
 }
@@ -99,9 +100,8 @@ export function makeStrings(p: Pack): Strings {
         return t.askAmount;
       case "ask_unusual":
         return t.askUnusual(m.value, m.alt);
-      // Not translated yet for these six languages: English.
       case "ask_paid_or_credit":
-        return en.render(m);
+        return t.askPaidOrCredit(m.customer, m.amount);
       case "ask_similar":
         return `${m.options.map(option).join(` ${p.or} `)}?`;
       case "ask_new_customer":
@@ -138,6 +138,8 @@ export function makeStrings(p: Pack): Strings {
         return t.billsReady(m.count, m.customer);
       case "greeting":
         return t.greeting;
+      case "new_item":
+        return t.newItem(m.item);
     }
   }
 
@@ -150,7 +152,7 @@ export function makeStrings(p: Pack): Strings {
         ...lines.map((l) =>
           l.kind === "payment"
             ? `${monthDay(l.date)}: ${p.paidWord} ${p.rs}${l.amount}`
-            : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ${p.rs}${l.amount}${l.paid ? ` (${p.cashWord})` : ""}`,
+            : `${monthDay(l.date)}: ${l.item || p.labels.amount}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ${p.rs}${l.amount}${l.paid ? ` (${p.cashWord})` : ""}`,
         ),
         `${p.totalDue}: ${p.rs}${total}`,
       ].join("\n"),

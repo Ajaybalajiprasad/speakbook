@@ -65,7 +65,8 @@ export function LM({
 
 /** An item in the app language, with the English word small after it. */
 export function Item({ name }: { name: string }) {
-  const { lang } = useApp();
+  const { lang, t } = useApp();
+  if (!name.trim()) return <>{t.amount}</>;
   const native = itemName(lang, name);
   return (
     <>

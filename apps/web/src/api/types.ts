@@ -3,11 +3,31 @@
 export type Lang = "ta" | "te" | "kn" | "ml" | "bn" | "mr" | "gu" | "en";
 export type Screen = "home" | "ask";
 
+/** One thing the business sells or makes. `fields` is the ordered preset a
+ * spoken list of bare numbers fills ("Selvi blouse 51 52 55"). */
+export interface BusinessItem {
+  name: string;
+  aliases: string[];
+  price: number | null;
+  unit: string | null;
+  fields: string[];
+  /** Spoken word -> canonical field name ("neelam" -> "length"). */
+  field_aliases: Record<string, string>;
+}
+
+export interface Business {
+  name: string;
+  /** Free text ("tailor", "flower stall"); a hint only, never a code branch. */
+  trade: string;
+  /** Item used when none is spoken (a one-product business). */
+  default_item: string | null;
+  items: BusinessItem[];
+}
+
 export interface Context {
   today: string;
-  trade: string;
   customers: string[];
-  items: Record<string, number>;
+  business: Business;
 }
 
 export type Awaiting =
@@ -59,6 +79,8 @@ export interface ParsedResult {
   choice_index: number | null;
   filter: Filter | null;
   confidence: number;
+  /** Spoken item words not in `business.items` ("rose flowers"). */
+  unknown_terms: string[];
 }
 
 /** One recognizer hypothesis for the same utterance. */

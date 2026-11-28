@@ -176,5 +176,7 @@ WORDS: dict[str, list[str]] = {
         "aiyo", "ayyo", "aiyyo", "ஐயோ", "அய்யோ", "amma", "அம்மா", "ammaa",
         "kizhamai", "கிழமை", "ஓட", "oda",
         "vandhu", "வந்து", "அப்புறம்", "appuram", "ithu", "இது", "athu", "அது",
+        "kuduthen", "kuduthaen", "koduthen", "koduthaen", "kuduthiruken", "குடுத்தேன்",
+        "கொடுத்தேன்", "ippo", "இப்போ", "ippa", "இப்ப",
     ],
 }  # fmt: skip

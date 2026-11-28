@@ -2,6 +2,7 @@ import type { ExtraValue, Filter } from "@/api/types";
 import type { Customer, Entry } from "@/db/db";
 import { customersOf, entriesOf } from "@/db/queries";
 import type { Msg } from "@/i18n";
+import { isCode } from "./business";
 import { matchCustomers, norm } from "./match";
 
 export interface ListRow {
@@ -17,14 +18,12 @@ export interface Answer {
   rows: ListRow[];
 }
 
-function sameValue(a: ExtraValue | undefined, b: ExtraValue, key: string) {
+/** Numbers by value; text ignoring case, punctuation and spaces ("TN 22" = "tn22"). */
+function sameValue(a: ExtraValue | undefined, b: ExtraValue) {
   if (a == null) return false;
-  if (key === "vehicle_number")
-    return (
-      norm(String(a)).replace(/ /g, "") === norm(String(b)).replace(/ /g, "")
-    );
   if (typeof b === "number") return Number(a) === b;
-  return norm(String(a)) === norm(String(b));
+  const flat = (v: ExtraValue) => norm(String(v)).replace(/ /g, "");
+  return flat(a) === flat(b);
 }
 
 function inRange(date: string, f: Filter) {
@@ -33,7 +32,16 @@ function inRange(date: string, f: Filter) {
   );
 }
 
-const describe = (e: Entry) => String(e.extra.work ?? e.item);
+/** The item plus any free-text field values ("service, oil change and brake shoe"). */
+const describe = (e: Entry) =>
+  [
+    e.item,
+    ...Object.values(e.extra).filter(
+      (v): v is string => typeof v === "string" && !isCode(v),
+    ),
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 /** Runs a question filter on the active vendor's records and picks the answer sentence. */
 export async function runFilter(vendorId: string, f: Filter): Promise<Answer> {
@@ -89,7 +97,7 @@ export async function runFilter(vendorId: string, f: Filter): Promise<Answer> {
       inRange(e.date, f) &&
       (!f.item || norm(e.item) === norm(f.item)) &&
       (!f.unpaid_only || (e.kind === "sale" && !e.paid)) &&
-      Object.entries(f.extra).every(([k, v]) => sameValue(e.extra[k], v, k)),
+      Object.entries(f.extra).every(([k, v]) => sameValue(e.extra[k], v)),
   );
   rows.sort((a, b) =>
     f.sort === "amount_desc"

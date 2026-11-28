@@ -38,6 +38,7 @@ export const bn = makeStrings({
     paidAdvance: (c, a, x) => `${c} ${a} টাকা দিয়েছেন। অগ্রিম ${x}।`,
     paidBalance: (c, a, b) => `${c} ${a} টাকা দিয়েছেন। বাকি ${b}।`,
     askCustomer: "কোন কাস্টমার?",
+    askPaidOrCredit: (c, a) => `${c} ₹${a}: দিয়েছে, না বাকি?`,
     askAmount: "কত?",
     askUnusual: (v, alt) =>
       alt == null ? `${v} বলেছেন?` : `${v} বলেছেন, নাকি ${alt}?`,
@@ -62,6 +63,7 @@ export const bn = makeStrings({
         : n === 1
           ? `একজন কাস্টমারের বিল তৈরি। WhatsApp খুলছি।`
           : `${n} জন কাস্টমারের বিল তৈরি। WhatsApp খুলছি।`,
+    newItem: (i) => `${i} — নতুন আইটেম, আপনার তালিকায় সেভ করেছি।`,
     greeting: "নমস্কার! চেপে ধরে বলুন।",
   },
   labels: {
