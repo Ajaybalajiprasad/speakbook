@@ -23,11 +23,11 @@ Backend -> W1: `/understand` and `/health` give live parsing; W1 can start with 
 4. `POST /transcribe` (multipart, size limit, 15 s timeout, errors).
 
 ### Backend exit criteria
-- [ ] Every endpoint in the contract implemented with the contracted envelope and errors
-- [ ] One real `curl` per endpoint, success and main error case, matches the contract (`/transcribe` without key returns `AI_NOT_CONFIGURED`)
-- [ ] Contract examples 1-17 sent to `/understand` with no key: Tamil and English ones return the listed `result`
+- [x] Every endpoint in the contract implemented with the contracted envelope and errors
+- [x] One real `curl` per endpoint, success and main error case, matches the contract (`/transcribe` without key returns `AI_NOT_CONFIGURED`)
+- [x] Contract examples 1-17 sent to `/understand` with no key: Tamil and English ones return the listed `result`
 - [ ] With a key set: `/health` shows `ai:true`, `/understand` returns `source:"ai"`, a bad key or timeout falls back to `source:"rules"`, `/transcribe` returns a transcript
-- [ ] `pnpm check` passes
+- [x] `pnpm check` passes
 
 ## Web
 
@@ -35,11 +35,11 @@ Backend -> W1: `/understand` and `/health` give live parsing; W1 can start with 
 Order: Dexie schema and `db/` queries (balances, sales, top fields), seed (3 vendors, 5 customers, 2 weeks of entries), `src/api/` modules, `voice/` (hold-to-talk, speak, vibrate, locale map), `logic/` (match, checks, apply, answer, bills), `i18n/` templates, bare `/`.
 
 ### Web W1 exit criteria
-- [ ] First open seeds 3 vendors with 5 customers and 2 weeks of entries each; reload does not reseed; vendor switch shows that vendor only (DevTools IndexedDB)
+- [x] First open seeds 3 vendors with 5 customers and 2 weeks of entries each; reload does not reseed; vendor switch shows that vendor only (DevTools IndexedDB)
 - [ ] Hold the mic on Chrome and say "Door 12 rendu litre": reply spoken, entry and balance saved, one vibration on phone
 - [ ] Voice flow steps 2-10 work in Tamil and in English on the bare `/` (shoulder question merges; credit then payment gives balance 0; question list; vehicle history; bills; correction; undo)
 - [ ] Missing customer, similar names and unusual value each ask exactly one question and merge the answer
-- [ ] Under 1 s or empty speech saves nothing and says "Didn't catch that, say it again."
+- [x] Under 1 s or empty speech saves nothing and says "Didn't catch that, say it again."
 - [ ] Airplane mode: a held recording is queued and the badge counts it; back online it is sent (with a key) or marked "say it again" (without)
 - [ ] `pnpm check` passes
 
