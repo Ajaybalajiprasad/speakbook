@@ -55,3 +55,10 @@ Order: layout and bottom nav, Home, Customers, Customer detail, Ask, Settings, B
 - [x] "Send bills" opens `/bills` with one WhatsApp button per customer and the text pre-filled
 - [ ] Walked the 10 voice-flow steps in Tamil and English at desktop narrow width, once on an Android phone
 - [ ] `pnpm check` passes
+
+### Core logic audit (2026-11-28)
+- [x] Approved optional sale/payment query filter follows contract → backend → client.
+- [x] Ordinary entries add; explicit corrections target one record, with balance recomputation.
+- [x] Generic numeric/text/ID fields, missing items and low-confidence/overflow follow-ups preserve data.
+- [x] Unusual-value checks run before new records, follow-up edits and corrections.
+- [x] Final checks and browser verification recorded in the current handoff.

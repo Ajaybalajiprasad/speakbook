@@ -27,6 +27,9 @@ export interface Pack {
     paidAdvance: (c: string, a: number, adv: number) => string;
     paidBalance: (c: string, a: number, b: number) => string;
     askCustomer: string;
+    askItem: string;
+    confirmEntry: (details: string) => string;
+    clarifyValues: (terms: string) => string;
     askAmount: string;
     askPaidOrCredit: (c: string, a: number) => string;
     askUnusual: (v: number, alt: number | null) => string;
@@ -61,7 +64,7 @@ export function makeStrings(p: Pack): Strings {
     return d > 0 && d <= 7 ? p.days[weekday(iso)] : monthDay(iso);
   };
   const qty = (n: number, unit: string | null) => {
-    const u = unit ? p.units[unit] : "";
+    const u = unit ? (p.units[unit] ?? unit) : "";
     return u ? `${n} ${u}` : String(n);
   };
   const option = (o: OptionLabel) =>
@@ -96,6 +99,12 @@ export function makeStrings(p: Pack): Strings {
         return t.paidBalance(m.customer, m.amount, m.balance);
       case "ask_customer":
         return t.askCustomer;
+      case "ask_item":
+        return t.askItem;
+      case "confirm_entry":
+        return t.confirmEntry(m.details);
+      case "clarify_values":
+        return t.clarifyValues(m.terms);
       case "ask_amount":
         return t.askAmount;
       case "ask_unusual":

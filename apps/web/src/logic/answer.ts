@@ -36,6 +36,7 @@ function inRange(date: string, f: Filter) {
 const describe = (e: Entry) =>
   [
     e.item,
+    e.notes,
     ...Object.values(e.extra).filter(
       (v): v is string => typeof v === "string" && !isCode(v),
     ),
@@ -44,11 +45,16 @@ const describe = (e: Entry) =>
     .join(", ");
 
 /** Runs a question filter on the active vendor's records and picks the answer sentence. */
-export async function runFilter(vendorId: string, f: Filter): Promise<Answer> {
+export async function runFilter(
+  vendorId: string,
+  f: Filter,
+  customerId?: string,
+): Promise<Answer> {
   const customers = await customersOf(vendorId);
   const byId = new Map(customers.map((c) => [c.id, c]));
   let scope: Customer[] = customers;
-  if (f.customer) {
+  if (customerId) scope = customers.filter((c) => c.id === customerId);
+  else if (f.customer) {
     const ids = new Set(
       matchCustomers(f.customer, customers).map((m) => m.customer.id),
     );
@@ -94,6 +100,7 @@ export async function runFilter(vendorId: string, f: Filter): Promise<Answer> {
   let rows = all.filter(
     (e) =>
       ids.has(e.customerId) &&
+      (!f.kind || e.kind === f.kind) &&
       inRange(e.date, f) &&
       (!f.item || norm(e.item) === norm(f.item)) &&
       (!f.unpaid_only || (e.kind === "sale" && !e.paid)) &&

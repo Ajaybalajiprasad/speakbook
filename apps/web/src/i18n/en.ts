@@ -59,7 +59,7 @@ function field(f: string) {
 
 function qty(n: number, unit: string | null) {
   const u = unit ? UNITS[unit] : undefined;
-  if (!u) return num(n);
+  if (!u) return unit ? `${num(n)} ${unit}` : num(n);
   return `${num(n)} ${n === 1 ? u[0] : u[1]}`;
 }
 
@@ -112,6 +112,12 @@ function render(m: Msg): string {
       return `${m.customer} paid ${m.amount} rupees. Balance ${m.balance}.`;
     case "ask_customer":
       return "Which customer?";
+    case "ask_item":
+      return "Which item?";
+    case "confirm_entry":
+      return `I heard ${m.details}, save?`;
+    case "clarify_values":
+      return `What do these values refer to: ${m.terms}?`;
     case "ask_amount":
       return "How much?";
     case "ask_unusual":

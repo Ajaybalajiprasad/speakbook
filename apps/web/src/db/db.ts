@@ -121,13 +121,27 @@ db.version(2)
       .table("vendors")
       .toCollection()
       .modify((raw: VendorV1 & Partial<Vendor>) => {
-        // A demo vendor takes its current seed preset; any other is converted.
+        // Preserve the vendor's saved values; seeds only supply missing metadata.
         const seeded = SEEDS.find((sv) => sv.vendor.name === raw.name)?.vendor;
-        const items = seeded?.items ?? itemsFromV1(raw);
+        const legacy = itemsFromV1(raw);
+        const items = legacy.map((item) => {
+          const metadata = seeded?.items.find((i) => i.name === item.name);
+          const fields =
+            raw.requiredFields?.[item.name] ?? metadata?.fields ?? [];
+          return {
+            ...item,
+            aliases: metadata?.aliases ?? [],
+            fields,
+            field_aliases: Object.fromEntries(
+              Object.entries(metadata?.field_aliases ?? {}).filter(([, f]) =>
+                fields.includes(f),
+              ),
+            ),
+          };
+        });
         raw.items = items;
-        raw.default_item =
-          seeded?.default_item ?? (items.length === 1 ? items[0].name : null);
-        raw.bounds = seeded?.bounds ?? raw.bounds ?? {};
+        raw.default_item = items.length === 1 ? items[0].name : null;
+        raw.bounds = raw.bounds ?? seeded?.bounds ?? {};
         delete raw.prices;
         delete raw.units;
         delete raw.requiredFields;

@@ -1,6 +1,6 @@
 # Parser score
 
-Run 2026-11-28T20:37:35 | mode: in process (rules) | cases: 373
+Run 2026-11-28T21:04:45 | mode: in process (rules) | cases: 373
 
 | Metric | Score |
 | --- | --- |

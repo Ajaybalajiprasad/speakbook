@@ -30,3 +30,5 @@ Setup: `pnpm install` and `uv --directory apps/api sync`. `pnpm dev` runs both a
 - Logic is general for any small business: items, prices, units and ordered field presets are vendor data; no per-trade special cases in parser or checks.
 
 - Keep id-like fields as strings through AI conversion, including all-digit identifiers with leading zeros.
+- Ordinary entries add separate ledger records; only explicit corrections or answers to an open question edit a record.
+- Run Next.js build and typecheck sequentially because both rewrite `.next/types`.

@@ -35,7 +35,7 @@ const FIELDS: Record<string, string> = {
 
 const field = (f: string) => FIELDS[f] ?? f.replaceAll("_", " ");
 const qty = (n: number, unit: string | null) =>
-  `${n}${unit && UNITS[unit] ? ` ${UNITS[unit]}` : ""}`;
+  `${n}${unit ? ` ${UNITS[unit] ?? unit}` : ""}`;
 const monthDay = (iso: string) =>
   `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 const when = (iso: string, today: string) => {
@@ -70,6 +70,12 @@ function render(m: Msg): string {
       return `${m.customer} ${m.amount} ரூபாய் கட்டினார். பாக்கி ${m.balance}.`;
     case "ask_customer":
       return "எந்த வாடிக்கையாளர்?";
+    case "ask_item":
+      return "எந்தப் பொருள்?";
+    case "confirm_entry":
+      return `${m.details}, சேமிக்கவா?`;
+    case "clarify_values":
+      return `இந்த எண்கள் எதைக் குறிக்கின்றன: ${m.terms}?`;
     case "ask_amount":
       return "எவ்வளவு?";
     case "ask_unusual":

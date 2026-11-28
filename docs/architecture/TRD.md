@@ -182,7 +182,7 @@ Client-generated `crypto.randomUUID()` strings as Dexie primary keys; no prefixe
 
 ## 6. Data model
 
-IndexedDB database `speakbook`, Dexie schema version 1. Every read and write filters by the active `vendorId`, so one vendor's records never show under another (PRD privacy).
+IndexedDB database `speakbook`, Dexie schema version 2. Every read and write filters by the active `vendorId`, so one vendor's records never show under another (PRD privacy).
 
 | Table | Key fields | Indexes |
 | --- | --- | --- |
@@ -245,12 +245,12 @@ None on the server. In the web: on the `online` event (and on app open while onl
   1. Release under 1 s or empty transcript -> "Didn't catch that, say it again.", two vibrations, nothing saved.
   2. Call `/understand` with `awaiting` if a question is open.
   3. Match customer by name/alias (case-insensitive, prefix and edit distance ≤ 1): two matches -> choice question with tap sheet; none -> "New customer X, save?" and create only on `yes`.
-  4. Fill amount = quantity × price when not spoken; missing item or customer -> one question ("Which customer?", "How much?").
-  5. Unusual check: quantity or a numeric `extra` outside 0.5×-3× of that customer's median for the same field (min 3 past values; else trade bounds from seed) -> "Did you say 20 or 2?" before saving.
+  4. Resolve the item from business data; ask for a missing item or a missing measured quantity instead of assuming it. Fill amount = quantity × price only in the item's priced unit; if units differ, ask the amount. Low confidence (<0.7) requires read-back confirmation before writing; unresolved overflow values require a named clarification. Corrections with unresolved fragments are rejected without changing records.
+  5. Unusual check: quantity or a numeric `extra` outside 0.5×-3× of that customer's median for the same field and item (and unit for quantities) (min 3 past values; else trade bounds from seed) -> "Did you say 20 or 2?" before saving.
   6. Save in one Dexie transaction (entry + balance), speak the reply template, vibrate once, show ResultCard with ✓ (dismiss) and ✗ (undo).
   7. After saving, a missing `requiredFields` value -> ask for it; the answer merges into the same entry.
-  - `correction` edits the last entry; `undo` deletes it; both update the balance and speak.
-  - `question` -> run `filter` -> answer template + list; zero rows -> "No records found for that."
+  - Ordinary entries always add (0016); no time-based overwrite. `correction` edits the last entry or the uniquely selected customer's entry; `undo` deletes it; both update the balance and speak. Unknown/ambiguous customer targets never fall back to another customer. Follow-up edits and corrections run unusual-value checks before writing.
+  - `question` -> run `filter` (including optional sale/payment kind) -> answer template + list; zero rows -> "No records found for that."
   - `bills` -> build one bill per customer with a balance or entries this month, speak "Bills ready for N customers. Opening WhatsApp.", open `/bills` where each row's WhatsApp button opens its `wa.me` link (a tap is needed: browsers block opening many links from one gesture).
 - Home greeting: spoken in the app language on open; Chrome may block speech before the first tap, so if blocked it plays on the first touch.
 - Bills: each bill uses the customer's `language`, else Settings `billLanguage`; date-wise entries and total.

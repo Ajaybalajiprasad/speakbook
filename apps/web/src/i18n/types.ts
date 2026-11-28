@@ -33,6 +33,9 @@ export type Msg =
   | { k: "field_added"; field: string; value: ExtraValue }
   | { k: "paid"; customer: string; amount: number; balance: number }
   | { k: "ask_customer" }
+  | { k: "ask_item" }
+  | { k: "confirm_entry"; details: string }
+  | { k: "clarify_values"; terms: string }
   | { k: "ask_amount" }
   | {
       k: "ask_unusual";

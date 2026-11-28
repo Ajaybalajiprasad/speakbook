@@ -53,9 +53,10 @@ export async function processQueue(
           language: q.language,
           screen: q.screen,
           awaiting: null,
-          context: await requestContext(),
+          context: await requestContext(q.vendorId),
         });
         const o = await runTurn({
+          vendorId: q.vendorId,
           parsed: r.result,
           source: r.source,
           text: r.transcript,
@@ -63,7 +64,18 @@ export async function processQueue(
           screen: q.screen,
           pending: null,
         });
-        await db.queue.delete(q.id);
+        // Do not show another business's question after a switch during transcription.
+        if ((await getSettings())?.activeVendorId !== q.vendorId) {
+          if (o.entryId || o.ok === true) await db.queue.delete(q.id);
+          return;
+        }
+        if (o.pending && !o.entryId) {
+          // Keep the original audio until its draft is saved or explicitly declined.
+          o.pending.queueId = q.id;
+          await db.queue.update(q.id, { status: "say_again" });
+        } else if (o.ok === false) {
+          await db.queue.update(q.id, { status: "say_again" });
+        } else await db.queue.delete(q.id);
         onOutcome(o, r.transcript);
         if (o.pending) return;
       } catch (e) {

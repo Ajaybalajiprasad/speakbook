@@ -124,6 +124,13 @@ export function VoicePanel({ turn }: { turn: Turn }) {
               <AnswerButton k="creditBtn" onClick={() => turn.choose(1)} />
             </div>
           )}
+          {(pending?.kind === "confirm" ||
+            pending?.kind === "new_customer") && (
+            <div className="grid grid-cols-2 gap-3">
+              <AnswerButton k="yes" onClick={() => turn.choose(0)} />
+              <AnswerButton k="no" onClick={() => turn.choose(1)} />
+            </div>
+          )}
           {pending?.kind === "unusual" && (
             <div className="grid grid-cols-2 gap-3">
               {pending.alt == null ? (

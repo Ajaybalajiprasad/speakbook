@@ -52,6 +52,7 @@ export type Intent =
 export type ExtraValue = number | string;
 
 export interface Filter {
+  kind?: "sale" | "payment" | null;
   target: "balances" | "entries";
   customer: string | null;
   item: string | null;

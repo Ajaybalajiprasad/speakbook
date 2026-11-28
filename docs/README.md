@@ -13,5 +13,6 @@ Documents marked "stage N" are created at that stage of the `project-flow` skill
 | [Decisions](decisions/INDEX.md) and [spec issues](decisions/spec-issues.md) | Settled choices; unresolved conflicts between documents |
 | [Current handoff](handoff/current.md) | Current stage, state and evidence |
 | [TODO](TODO.md) | Single active work list |
+| [Core logic](topics/core-logic.md) | Shared business pipeline, invariants and verification evidence |
 
 Update the owned document when behaviour changes. A change to API behaviour updates the contract before the code.

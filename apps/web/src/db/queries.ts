@@ -78,10 +78,15 @@ export async function topFields(vendorId: string): Promise<string[]> {
     if (e.kind !== "sale") continue;
     if (e.unit && e.quantity != null)
       counts.set("quantity", (counts.get("quantity") ?? 0) + 1);
-    for (const k of Object.keys(e.extra))
-      if (preset.includes(k)) counts.set(k, (counts.get(k) ?? 0) + 1);
+    for (const [k, v] of Object.entries(e.extra))
+      if (v != null && v !== "") counts.set(k, (counts.get(k) ?? 0) + 1);
   }
-  const rank = (k: string) => (k === "quantity" ? -1 : preset.indexOf(k));
+  const rank = (k: string) =>
+    k === "quantity"
+      ? -1
+      : preset.includes(k)
+        ? preset.indexOf(k)
+        : preset.length;
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))
     .slice(0, 4)

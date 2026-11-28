@@ -4,6 +4,7 @@ import type {
   Awaiting,
   Context,
   ExtraValue,
+  Filter,
   Lang,
   ParsedResult,
   Screen,
@@ -53,6 +54,10 @@ export interface Draft {
   notes: string | null;
   extra: Record<string, ExtraValue>;
   checked: boolean;
+  checkedFields?: string[];
+  confirmed?: boolean;
+  needsConfirmation?: boolean;
+  unresolved?: string[];
   /** Customer + amount only, and the vendor said paid or credit. */
   moneyOnly?: boolean;
   /** The item is spoken words not in the business's items (`unknown_terms`). */
@@ -73,9 +78,28 @@ export interface ChoiceOption {
  */
 export type Pending = (
   | { kind: "customer"; draft: Draft }
-  | { kind: "choice"; draft: Draft; options: ChoiceOption[] }
+  | {
+      kind: "choice";
+      draft: Draft;
+      options: ChoiceOption[];
+      correction?: ParsedResult;
+      filter?: Filter;
+    }
+  | { kind: "item"; draft: Draft }
+  | {
+      kind: "confirm";
+      draft: Draft;
+      change?: {
+        entryId: string;
+        patch: Partial<Entry>;
+        reprice: boolean;
+        mode: "field" | "correction";
+      };
+    }
+  | { kind: "clarify"; draft: Draft }
   | { kind: "new_customer"; draft: Draft; name: string }
   | { kind: "amount"; draft: Draft }
+  | { kind: "quantity"; draft: Draft }
   | {
       kind: "unusual";
       draft: Draft;
@@ -83,12 +107,20 @@ export type Pending = (
       value: number;
       alt: number | null;
       unit: string | null;
+      change?: {
+        entryId: string;
+        patch: Partial<Entry>;
+        reprice: boolean;
+        mode: "field" | "correction";
+      };
     }
   | { kind: "paid_or_credit"; draft: Draft; customer: string }
   | { kind: "field"; entryId: string; fields: string[] }
-) & { retried?: boolean };
+) & { retried?: boolean; vendorId?: string; queueId?: string };
 
 export interface Outcome {
+  /** Internal: this turn answered the existing question rather than starting another entry. */
+  answeredPending?: boolean;
   msgs: Msg[];
   /** true: saved (one vibration); false: error (two); null: neither. */
   ok: boolean | null;
@@ -111,11 +143,15 @@ export function awaitingFor(p: Pending | null): Awaiting {
       return { kind: "field", field: p.fields[0] };
     case "choice":
       return { kind: "choice", options: p.options.map((o) => o.text) };
+    case "paid_or_credit":
+      return { kind: "choice", options: ["Paid", "Credit"] };
     case "new_customer":
+    case "confirm":
       return { kind: "yes_no" };
     case "unusual":
       return p.alt == null ? { kind: "yes_no" } : { kind: "number" };
     case "amount":
+    case "quantity":
       return { kind: "number" };
     default:
       return null;
@@ -130,9 +166,10 @@ interface Ctx {
   lang: Lang;
 }
 
-async function loadCtx(lang: Lang): Promise<Ctx> {
+async function loadCtx(lang: Lang, vendorId?: string): Promise<Ctx> {
   const settings = await getSettings();
-  const vendor = settings && (await db.vendors.get(settings.activeVendorId));
+  const vendor =
+    settings && (await db.vendors.get(vendorId ?? settings.activeVendorId));
   if (!settings || !vendor) throw new Error("Store not seeded");
   return {
     settings,
@@ -144,8 +181,8 @@ async function loadCtx(lang: Lang): Promise<Ctx> {
 }
 
 /** The `context` sent with /understand and /transcribe. */
-export async function requestContext(): Promise<Context> {
-  const c = await loadCtx("en");
+export async function requestContext(vendorId?: string): Promise<Context> {
+  const c = await loadCtx("en", vendorId);
   return contextOf(c);
 }
 
@@ -182,6 +219,12 @@ function itemFrom(p: ParsedResult, vendor: Vendor) {
   return { item: spoken, newItem: !!spoken };
 }
 
+function unresolvedTerms(p: ParsedResult) {
+  return p.unknown_terms.filter(
+    (term) => norm(term) !== norm(p.item ?? "") && !(term in p.extra),
+  );
+}
+
 function draftFrom(p: ParsedResult, ctx: Ctx): Draft {
   const payment = p.intent === "payment";
   const today = ctx.today;
@@ -203,6 +246,8 @@ function draftFrom(p: ParsedResult, ctx: Ctx): Draft {
     notes: p.notes,
     extra: cleanExtra(p.extra, findItem(ctx.vendor, item)),
     checked: false,
+    needsConfirmation: p.confidence < 0.7,
+    unresolved: unresolvedTerms(p),
   };
 }
 
@@ -211,6 +256,8 @@ function draftFrom(p: ParsedResult, ctx: Ctx): Draft {
  * result (offline queue, tap on a choice), plus the open question if any.
  */
 export async function runTurn(input: {
+  /** Queued audio belongs to its recorded business even if the active one changes. */
+  vendorId?: string;
   text?: string;
   /** Recognizer alternatives (best first); sent when there are 2 or more. */
   alternatives?: Alternative[];
@@ -220,12 +267,16 @@ export async function runTurn(input: {
   screen: Screen;
   pending: Pending | null;
 }): Promise<Outcome> {
-  const ctx = await loadCtx(input.lang);
+  const ctx = await loadCtx(input.lang, input.vendorId);
+  const pending =
+    input.pending?.vendorId && input.pending.vendorId !== ctx.vendor.id
+      ? null
+      : input.pending;
   let parsed = input.parsed;
   let source = input.source;
   let text = input.text?.trim() ?? "";
   if (!parsed) {
-    if (!text) return didntCatch(input.pending);
+    if (!text) return didntCatch(pending);
     const alts = (input.alternatives ?? [])
       .map((a) => ({
         text: a.text.trim().slice(0, 500),
@@ -238,7 +289,7 @@ export async function runTurn(input: {
         text: text.slice(0, 500),
         language: input.lang,
         screen: input.screen,
-        awaiting: awaitingFor(input.pending),
+        awaiting: awaitingFor(pending),
         context: contextOf(ctx),
         alternatives: alts.length > 1 ? alts : undefined,
       });
@@ -249,10 +300,15 @@ export async function runTurn(input: {
       const down =
         e instanceof ApiError &&
         (e.code === "NETWORK_ERROR" || e.status >= 500);
-      return didntCatch(input.pending, down);
+      return didntCatch(pending, down);
     }
   }
-  const out = await handle(parsed, text, input.pending, ctx);
+  const out = await handle(parsed, text, pending, ctx);
+  if (out.pending) out.pending.vendorId = ctx.vendor.id;
+  if (pending?.queueId && out.answeredPending) {
+    if (out.pending && !out.entryId) out.pending.queueId = pending.queueId;
+    else if (out.ok !== false) await db.queue.delete(pending.queueId);
+  }
   return { ...out, parsed, source, heard: text };
 }
 
@@ -264,7 +320,7 @@ async function handle(
 ): Promise<Outcome> {
   if (pending) {
     const r = await answerPending(p, text, pending, ctx);
-    if (r) return r;
+    if (r) return { ...r, answeredPending: true };
   }
   switch (p.intent) {
     case "entry":
@@ -280,6 +336,30 @@ async function handle(
     }
     case "question": {
       if (!p.filter) return didntCatch(null);
+      if (p.filter.customer) {
+        const matches = matchCustomers(p.filter.customer, ctx.customers);
+        if (matches.length > 1) {
+          const options = matches
+            .slice(0, 5)
+            .map((m) => ({
+              id: m.customer.id,
+              label: optionLabel(m),
+              text: optionText(m),
+            }))
+            .sort((a, b) =>
+              a.text.localeCompare(b.text, undefined, { numeric: true }),
+            );
+          return ask(
+            { k: "ask_similar", options: options.map((o) => o.label) },
+            {
+              kind: "choice",
+              draft: draftFrom(p, ctx),
+              options,
+              filter: p.filter,
+            },
+          );
+        }
+      }
       const a = await runFilter(ctx.vendor.id, p.filter);
       return { msgs: [a.msg], ok: null, pending: null, rows: a.rows };
     }
@@ -408,7 +488,7 @@ function pickIndex(p: ParsedResult, text: string): number | null {
 const saidYes = (p: ParsedResult, text: string) =>
   p.intent === "yes" || hasWord(text, YES);
 const saidNo = (p: ParsedResult, text: string) =>
-  p.intent === "no" || hasWord(text, NO);
+  p.intent === "no" || (p.intent !== "correction" && hasWord(text, NO));
 
 /** A number from the parse, else the first digits in the text. */
 function numberIn(p: ParsedResult, text: string): number | null {
@@ -423,11 +503,21 @@ function questionOf(p: Pending): Msg {
   switch (p.kind) {
     case "customer":
       return { k: "ask_customer" };
+    case "item":
+      return { k: "ask_item" };
+    case "confirm":
+      return { k: "confirm_entry", details: describeDraft(p.draft) };
+    case "clarify":
+      return {
+        k: "clarify_values",
+        terms: (p.draft.unresolved ?? []).join(", "),
+      };
     case "choice":
       return { k: "ask_similar", options: p.options.map((o) => o.label) };
     case "new_customer":
       return { k: "ask_new_customer", name: p.name };
     case "amount":
+    case "quantity":
       return { k: "ask_amount" };
     case "unusual":
       return { k: "ask_unusual", value: p.value, alt: p.alt, unit: p.unit };
@@ -467,7 +557,14 @@ async function answerPending(
   pending: Pending,
   ctx: Ctx,
 ): Promise<Outcome | null> {
-  if (["correction", "undo", "question", "bills"].includes(p.intent))
+  if (["undo", "question", "bills"].includes(p.intent)) return null;
+  if (
+    p.intent === "correction" &&
+    (p.customer ||
+      !["field", "amount", "quantity", "unusual", "clarify", "item"].includes(
+        pending.kind,
+      ))
+  )
     return null;
   const isNew =
     (p.intent === "entry" || p.intent === "payment") && !!p.customer;
@@ -475,6 +572,8 @@ async function answerPending(
 
   switch (pending.kind) {
     case "field": {
+      if (p.intent === "correction" && (p.item || p.unit || p.amount != null))
+        return null;
       if (saidNo(p, text))
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       if (isNew) return null;
@@ -492,7 +591,22 @@ async function answerPending(
         });
       }
       if (!Object.keys(extra).length) return again(pending);
-      return mergeFields(pending.entryId, extra, ctx);
+      if (unresolvedTerms(p).length) return again(pending);
+      if (p.confidence < 0.7)
+        return ask(
+          { k: "confirm_entry", details: describeDraft(draftFrom(p, ctx)) },
+          {
+            kind: "confirm",
+            draft: draftFrom(p, ctx),
+            change: {
+              entryId: pending.entryId,
+              patch: { extra },
+              reprice: false,
+              mode: "field",
+            },
+          },
+        );
+      return validateChange(pending.entryId, { extra }, ctx, false, "field");
     }
     case "choice": {
       let picked: ChoiceOption | undefined;
@@ -521,6 +635,12 @@ async function answerPending(
         if (i != null) picked = pending.options[i];
       }
       if (!picked) return again(pending);
+      if (pending.correction)
+        return correctLast(pending.correction, ctx, picked.id);
+      if (pending.filter) {
+        const a = await runFilter(ctx.vendor.id, pending.filter, picked.id);
+        return { msgs: [a.msg], ok: null, pending: null, rows: a.rows };
+      }
       return proceed({ ...pending.draft, customerId: picked.id }, ctx);
     }
     case "new_customer": {
@@ -542,19 +662,147 @@ async function answerPending(
       if (!name) return again(pending);
       return proceed({ ...pending.draft, customerHeard: name }, ctx);
     }
+    case "item": {
+      if (isNew) return null;
+      if (!p.item) return again(pending);
+      const item = itemFrom(p, ctx.vendor);
+      return proceed(
+        {
+          ...pending.draft,
+          ...item,
+          quantity: p.quantity ?? pending.draft.quantity,
+          amount: p.amount ?? pending.draft.amount,
+          unit: p.unit ?? pending.draft.unit,
+          dueDate: p.due_date ?? pending.draft.dueDate,
+          notes: p.notes ?? pending.draft.notes,
+          extra: {
+            ...pending.draft.extra,
+            ...cleanExtra(p.extra, findItem(ctx.vendor, item.item)),
+          },
+          unresolved: unresolvedTerms(p),
+          needsConfirmation:
+            pending.draft.needsConfirmation || p.confidence < 0.7,
+          confirmed: !!pending.draft.confirmed && p.confidence >= 0.7,
+        },
+        ctx,
+      );
+    }
+    case "confirm": {
+      const i = pickIndex(p, text);
+      if (saidYes(p, text) || i === 0) {
+        if (pending.change)
+          return validateChange(
+            pending.change.entryId,
+            pending.change.patch,
+            ctx,
+            pending.change.reprice,
+            pending.change.mode,
+          );
+        return proceed({ ...pending.draft, confirmed: true }, ctx);
+      }
+      if (saidNo(p, text) || i === 1)
+        return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
+      if (isNew) return null;
+      return again(pending);
+    }
+    case "clarify": {
+      if (isNew) return null;
+      if (unresolvedTerms(p).length) return again(pending);
+      if (
+        p.amount == null &&
+        !Object.keys(p.extra).length &&
+        !(p.quantity != null && p.unit)
+      )
+        return again(pending);
+      return proceed(
+        {
+          ...pending.draft,
+          amount: p.amount ?? pending.draft.amount,
+          quantity: p.quantity ?? pending.draft.quantity,
+          unit: p.unit ?? pending.draft.unit,
+          extra: {
+            ...pending.draft.extra,
+            ...cleanExtra(p.extra, findItem(ctx.vendor, pending.draft.item)),
+          },
+          unresolved: [],
+          needsConfirmation:
+            pending.draft.needsConfirmation || p.confidence < 0.7,
+          confirmed: p.confidence >= 0.7,
+        },
+        ctx,
+      );
+    }
+    case "quantity": {
+      if (isNew) return null;
+      if (unresolvedTerms(p).length) return again(pending);
+      const n = p.quantity ?? p.amount ?? numberIn(p, text);
+      if (n == null) return again(pending);
+      return proceed(
+        {
+          ...pending.draft,
+          quantity: n,
+          unit: p.unit ?? pending.draft.unit,
+          amount: p.amount ?? pending.draft.amount,
+          extra: {
+            ...pending.draft.extra,
+            ...cleanExtra(p.extra, findItem(ctx.vendor, pending.draft.item)),
+          },
+          needsConfirmation:
+            pending.draft.needsConfirmation || p.confidence < 0.7,
+          confirmed: !!pending.draft.confirmed && p.confidence >= 0.7,
+        },
+        ctx,
+      );
+    }
     case "amount": {
       if (isNew) return null;
+      if (unresolvedTerms(p).length || (p.unit && p.amount == null))
+        return again(pending);
       const n = number ?? numberIn(p, text);
       if (n == null) return again(pending);
-      return proceed({ ...pending.draft, amount: Math.round(n) }, ctx);
+      return proceed(
+        {
+          ...pending.draft,
+          amount: Math.round(n),
+          quantity:
+            p.amount != null
+              ? (p.quantity ?? pending.draft.quantity)
+              : pending.draft.quantity,
+          extra: {
+            ...pending.draft.extra,
+            ...cleanExtra(p.extra, findItem(ctx.vendor, pending.draft.item)),
+          },
+          needsConfirmation:
+            pending.draft.needsConfirmation || p.confidence < 0.7,
+          confirmed: !!pending.draft.confirmed && p.confidence >= 0.7,
+        },
+        ctx,
+      );
     }
     case "unusual": {
       const set = (v: number) => {
         const d = {
           ...pending.draft,
           extra: { ...pending.draft.extra },
-          checked: true,
+          checkedFields: [
+            ...(pending.draft.checkedFields ?? []),
+            pending.field,
+          ],
         };
+        if (pending.change) {
+          const patch = { ...pending.change.patch };
+          if (pending.field === "quantity") patch.quantity = v;
+          else if (pending.field === "amount") patch.amount = Math.round(v);
+          else patch.extra = { ...patch.extra, [pending.field]: v };
+          return validateChange(
+            pending.change.entryId,
+            patch,
+            ctx,
+            pending.change.reprice,
+            pending.change.mode,
+            d.checkedFields,
+          );
+        }
         if (pending.field === "quantity") d.quantity = v;
         else if (pending.field === "amount") d.amount = Math.round(v);
         else d.extra[pending.field] = v;
@@ -566,8 +814,20 @@ async function answerPending(
       if (pending.alt == null && i === 0) return set(pending.value);
       if (pending.alt == null && i === 1)
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
-      // A number (also inside "Kumar 840") answers before a new entry is assumed.
-      const n = numberIn(p, text);
+      if (isNew && !sameCustomer(p.customer, pending.draft, ctx)) return null;
+      // A number for the same customer can answer the open value question.
+      if (unresolvedTerms(p).length || (p.amount != null && p.quantity != null))
+        return again(pending);
+      if (
+        pending.field === "quantity" &&
+        p.unit &&
+        p.unit !== pending.draft.unit
+      )
+        return again(pending);
+      const n =
+        pending.field === "quantity"
+          ? (p.quantity ?? p.amount)
+          : numberIn(p, text);
       if (n != null) return set(n);
       if (saidYes(p, text)) return set(pending.value);
       if (saidNo(p, text)) {
@@ -579,6 +839,7 @@ async function answerPending(
       return again(pending);
     }
     case "paid_or_credit": {
+      if (isNew && !sameCustomer(p.customer, pending.draft, ctx)) return null;
       const i = pickIndex(p, text);
       const paid = i === 0 || p.intent === "payment" || hasWord(text, PAID);
       const credit = i === 1 || hasWord(text, CREDIT);
@@ -611,6 +872,94 @@ async function createCustomer(vendorId: string, name: string, lang: Lang) {
   };
   await db.customers.add(c);
   return c;
+}
+
+function sameCustomer(name: string | null, draft: Draft, ctx: Ctx) {
+  if (!name) return true;
+  const matches = matchCustomers(name, ctx.customers);
+  return matches.length === 1 && matches[0].customer.id === draft.customerId;
+}
+
+function describeDraft(d: Draft): string {
+  return [
+    d.customerHeard,
+    d.item,
+    d.notes,
+    d.quantity != null ? `${d.quantity} ${d.unit ?? ""}` : null,
+    d.amount != null ? `${d.amount} rupees` : null,
+    ...Object.entries(d.extra).map(
+      ([k, v]) => `${k.replaceAll("_", " ")} ${v}`,
+    ),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** Check only the changed values against matching history before updating a record. */
+async function validateChange(
+  entryId: string,
+  patch: Partial<Entry>,
+  ctx: Ctx,
+  reprice: boolean,
+  mode: "field" | "correction",
+  checkedFields: string[] = [],
+): Promise<Outcome> {
+  const target = await db.entries.get(entryId);
+  if (!target || target.vendorId !== ctx.vendor.id) return didntCatch(null);
+  const next = {
+    ...target,
+    ...patch,
+    extra: { ...target.extra, ...patch.extra },
+  };
+  const history = (
+    await entriesOfCustomer(ctx.vendor.id, target.customerId)
+  ).filter((e) => e.id !== entryId);
+  const u = findUnusual(
+    ctx.vendor,
+    history,
+    {
+      item: next.item,
+      quantity: patch.quantity ?? null,
+      unit: next.unit,
+      amount: next.quantity == null ? (patch.amount ?? null) : null,
+      extra: patch.extra ?? {},
+    },
+    checkedFields,
+  );
+  if (u) {
+    const draft: Draft = {
+      kind: target.kind,
+      customerId: target.customerId,
+      customerHeard: null,
+      item: next.item,
+      quantity: next.quantity,
+      unit: next.unit,
+      amount: next.amount,
+      paid: next.paid,
+      date: next.date,
+      dueDate: next.dueDate,
+      notes: next.notes,
+      extra: next.extra,
+      checked: false,
+      checkedFields,
+    };
+    const unit = u.field === "quantity" ? next.unit : null;
+    return ask(
+      { k: "ask_unusual", value: u.value, alt: u.alt, unit },
+      {
+        kind: "unusual",
+        draft,
+        field: u.field,
+        value: u.value,
+        alt: u.alt,
+        unit,
+        change: { entryId, patch, reprice, mode },
+      },
+    );
+  }
+  return mode === "field"
+    ? mergeFields(entryId, patch.extra ?? {}, ctx)
+    : applyChange(target, patch, ctx, reprice);
 }
 
 /** Resolves the customer, fills amounts, runs checks, saves. */
@@ -671,6 +1020,18 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
       },
     );
 
+  // Unknown fragments must be resolved; low-confidence parses need confirmation.
+  if (draft.unresolved?.length)
+    return ask(
+      { k: "clarify_values", terms: draft.unresolved.join(", ") },
+      { kind: "clarify", draft },
+    );
+  if (draft.needsConfirmation && !draft.confirmed)
+    return ask(
+      { k: "confirm_entry", details: describeDraft(draft) },
+      { kind: "confirm", draft },
+    );
+
   if (draft.kind === "sale" && draft.moneyOnly && draft.amount != null)
     return saveMoneyOnly(draft, customer, ctx);
 
@@ -712,30 +1073,35 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     draft.item ??
     vendor.default_item ??
     (vendor.items.length === 1 ? vendor.items[0].name : "");
+  if (!itemName) return ask({ k: "ask_item" }, { kind: "item", draft });
   const known = findItem(vendor, itemName);
   const price = known?.price ?? null;
-  if (draft.amount == null && price == null)
-    return ask({ k: "ask_amount" }, { kind: "amount", draft });
   const unit = draft.unit ?? known?.unit ?? null;
-  const quantity = draft.quantity ?? 1;
-
-  const repeat = await recentSameEntry(
-    ctx,
-    customerId,
-    itemName,
-    draft,
-    quantity,
-  );
-  if (repeat) return applyChange(repeat, { quantity }, ctx, true);
+  if (draft.amount == null && (price == null || (known && unit !== known.unit)))
+    return ask({ k: "ask_amount" }, { kind: "amount", draft });
+  if (
+    draft.quantity == null &&
+    draft.amount == null &&
+    unit &&
+    !Object.keys(draft.extra).length
+  )
+    return ask({ k: "ask_amount" }, { kind: "quantity", draft });
+  const quantity = draft.quantity ?? (draft.amount != null && unit ? null : 1);
 
   if (!draft.checked) {
     const history = await entriesOfCustomer(vendor.id, customerId);
-    const u = findUnusual(vendor, history, {
-      item: itemName,
-      quantity,
-      amount: null,
-      extra: draft.extra,
-    });
+    const u = findUnusual(
+      vendor,
+      history,
+      {
+        item: itemName,
+        quantity,
+        unit,
+        amount: null,
+        extra: draft.extra,
+      },
+      draft.checkedFields,
+    );
     if (u) {
       const uUnit = u.field === "quantity" ? unit : null;
       return ask(
@@ -752,7 +1118,7 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     }
   }
 
-  const amount = draft.amount ?? Math.round(quantity * (price ?? 0));
+  const amount = draft.amount ?? Math.round((quantity ?? 1) * (price ?? 0));
   const { entry, balance } = await saveEntry({
     vendorId: vendor.id,
     customerId,
@@ -795,12 +1161,17 @@ async function saveMoneyOnly(
   const amount = Math.round(draft.amount ?? 0);
   if (!draft.checked) {
     const history = await entriesOfCustomer(ctx.vendor.id, customer.id);
-    const u = findUnusual(ctx.vendor, history, {
-      item: "",
-      quantity: null,
-      amount,
-      extra: {},
-    });
+    const u = findUnusual(
+      ctx.vendor,
+      history,
+      {
+        item: "",
+        quantity: null,
+        amount,
+        extra: {},
+      },
+      draft.checkedFields,
+    );
     if (u)
       return ask(
         { k: "ask_unusual", value: u.value, alt: u.alt, unit: null },
@@ -858,7 +1229,7 @@ function savedMsg(
 ): Msg {
   if (findItem(vendor, e.item)?.fields.length)
     return { k: "saved_order", customer, item: e.item, due: e.dueDate, today };
-  if (e.unit)
+  if (e.unit && e.quantity != null)
     return { k: "saved_qty", customer, qty: e.quantity ?? 1, unit: e.unit };
   return {
     k: "saved_money",
@@ -929,15 +1300,41 @@ async function latestOfCustomer(ctx: Ctx, customerId: string) {
  * "No, three litres": changes only the spoken fields. A named customer picks
  * that customer's latest entry (today first); otherwise the vendor's last entry.
  */
-async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
+async function correctLast(
+  p: ParsedResult,
+  ctx: Ctx,
+  customerId?: string,
+): Promise<Outcome> {
+  if (unresolvedTerms(p).length) return didntCatch(null);
   let target: Entry | undefined;
   const named = p.customer ? matchCustomers(p.customer, ctx.customers) : [];
-  if (named.length === 1)
+  if (customerId) target = await latestOfCustomer(ctx, customerId);
+  else if (p.customer) {
+    if (!named.length)
+      return { msgs: [{ k: "no_records" }], ok: null, pending: null };
+    if (named.length > 1) {
+      const options = named
+        .slice(0, 5)
+        .map((m) => ({
+          id: m.customer.id,
+          label: optionLabel(m),
+          text: optionText(m),
+        }))
+        .sort((a, b) =>
+          a.text.localeCompare(b.text, undefined, { numeric: true }),
+        );
+      return ask(
+        { k: "ask_similar", options: options.map((o) => o.label) },
+        { kind: "choice", draft: draftFrom(p, ctx), options, correction: p },
+      );
+    }
     target = await latestOfCustomer(ctx, named[0].customer.id);
-  else target = await lastEntry(ctx.vendor.id);
+  } else target = await lastEntry(ctx.vendor.id);
   if (!target) return { msgs: [{ k: "no_records" }], ok: null, pending: null };
   const ch: Partial<Entry> = {};
   if (target.kind === "payment") {
+    if (p.item || p.unit || Object.keys(p.extra).length)
+      return didntCatch(null);
     const n = p.amount ?? p.quantity;
     if (n != null) ch.amount = Math.round(n);
   } else {
@@ -952,11 +1349,29 @@ async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
       p.extra,
       findItem(ctx.vendor, ch.item ?? target.item),
     );
-    if (Object.keys(extra).length) ch.extra = { ...target.extra, ...extra };
+    if (Object.keys(extra).length) ch.extra = extra;
   }
   if (p.notes) ch.notes = p.notes;
   if (!Object.keys(ch).length) return didntCatch(null);
-  return applyChange(target, ch, ctx, p.amount == null);
+  if (p.confidence < 0.7) {
+    const draft = draftFrom(p, ctx);
+    draft.customerHeard =
+      ctx.customers.find((c) => c.id === target.customerId)?.name ?? null;
+    return ask(
+      { k: "confirm_entry", details: describeDraft(draft) },
+      {
+        kind: "confirm",
+        draft,
+        change: {
+          entryId: target.id,
+          patch: ch,
+          reprice: p.amount == null,
+          mode: "correction",
+        },
+      },
+    );
+  }
+  return validateChange(target.id, ch, ctx, p.amount == null, "correction");
 }
 
 /** Updates one entry, re-prices it when asked, recomputes the balance, replies "Changed. …". */
@@ -971,6 +1386,7 @@ async function applyChange(
     if (price != null)
       ch.amount = Math.round((ch.quantity ?? target.quantity ?? 1) * price);
   }
+  if (ch.extra) ch.extra = { ...target.extra, ...ch.extra };
   const next = { ...target, ...ch };
   await db.transaction("rw", db.entries, db.customers, async () => {
     await db.entries.update(target.id, ch);
@@ -978,7 +1394,7 @@ async function applyChange(
   });
   const name = (await db.customers.get(next.customerId))?.name ?? "";
   const msg: Msg =
-    next.kind === "sale" && next.unit
+    next.kind === "sale" && next.unit && next.quantity != null
       ? {
           k: "changed_qty",
           customer: name,
@@ -987,43 +1403,6 @@ async function applyChange(
         }
       : { k: "changed_money", customer: name, amount: next.amount };
   return { msgs: [msg], ok: true, pending: null, entryId: target.id };
-}
-
-const SAME_ENTRY_MS = 2 * 60_000;
-
-function sameExtra(
-  a: Record<string, ExtraValue>,
-  b: Record<string, ExtraValue>,
-) {
-  return Object.entries(b).every(([k, v]) => String(a[k]) === String(v));
-}
-
-/**
- * A sale for the same customer, item and date saved under 2 minutes ago that
- * differs only in quantity: the vendor is restating it, not adding a second one.
- */
-async function recentSameEntry(
-  ctx: Ctx,
-  customerId: string,
-  item: string,
-  draft: Draft,
-  quantity: number,
-) {
-  const now = Date.now();
-  const rows = await entriesOfCustomer(ctx.vendor.id, customerId);
-  return rows
-    .filter(
-      (e) =>
-        e.kind === "sale" &&
-        e.item === item &&
-        e.date === draft.date &&
-        now - Date.parse(e.createdAt) < SAME_ENTRY_MS &&
-        e.quantity !== quantity &&
-        e.paid === draft.paid &&
-        sameExtra(e.extra, draft.extra) &&
-        draft.amount == null,
-    )
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 }
 
 /** Deletes one entry (voice "Undo" on the last one, or ✗ on the card). */

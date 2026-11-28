@@ -46,12 +46,14 @@ The parser has no trade-specific logic: items, prices, units and the order of fi
 | `fields` | string[] | no | Ordered preset of the details recorded with this item ("length", "chest", "waist"), max 12, each 1-40 chars, `snake_case` advised. May be empty |
 | `field_aliases` | object `{alias: field}` | no | Spoken names of the fields ("idupu": "waist", "இடுப்பு": "waist"), max 40 keys, alias max 40 chars. Each value must be one of `fields`, else 400 |
 
-A field whose name contains the word `number`, `no`, `id` or `vehicle` (split on `_` and spaces) is **id-like**: it takes an id token such as a vehicle plate, never a bare number.
+> **Proposed, awaiting owner decision (not implemented):** add optional `Item.required_fields`, a subset of `fields`. Omitted/null keeps all preset fields required; `[]` makes them optional. Positional order remains `fields`. This separates the order of values from mandatory follow-up questions; see [TODO](../../TODO.md).
+
+A field whose name contains the word `number`, `no`, `id` or `vehicle` (split on `_` and spaces) is **id-like**: its value is preserved as a string, including numeric identifiers and leading zeros; positional bare numbers do not fill it.
 
 #### How the parser uses `business`
 
 1. **Items** come only from `items` (names and aliases; case, spacing, Tamil/Latin script and common spellings are tolerated, and the parser's built-in translations of common item words, e.g. "paal" for "milk", count only when they name one of these items). No item is ever taken from another trade.
-2. **Named fields** first: a field name or alias next to a number ("waist 30", "இடுப்பு 30", "30 waist") sets `extra.<field>`.
+2. **Named fields** first: a field name or alias next to a number ("waist 30", "இடுப்பு 30", "30 waist") sets `extra.<field>`. Configured text values stay as text ("colour red", "work description oil change"). Id-like fields preserve their string spelling and leading zeros ("tracking id 00123"), and never consume a following quantity or rupee amount.
 3. **Preset filling**: when two or more bare numbers remain, they fill the item's remaining non-id fields in preset order ("Selvi blouse 51 52 55" with `fields ["length","chest","waist",...]` is length 51, chest 52, waist 55). Numbers beyond the preset are reported in `unknown_terms` (as digits) with `confidence` 0.5.
 4. **Quantity and amount** for an item with fields: a unit word ("2 kg"), a rupee word or ₹ ("400 rupees"), a number directly before the item word ("two blouse", "ரெண்டு ப்ளவுஸ்"), a single remaining bare number ("pant rendu", "blouse rendu, chest 34" are quantity 2), and a bare number at or above the item's own `price`, which is the amount ("service ... 650" with service 500). So a lone measurement needs its field name ("blouse length 51"). For an item without fields: the first bare number is the quantity, a second one the amount, and a single bare number at or above the spoken item's price is the amount ("puncture 100").
 5. **Unknown item**: words in the item's place that match no item ("Murugan two kg rose flowers 300" at a tailor) become `item` as spoken ("rose flowers") and are listed in `unknown_terms`; another item is never substituted. A field word the item does not define ("sleeve 20" for an item without `sleeve`) is still set in `extra` and listed in `unknown_terms`.
@@ -91,7 +93,7 @@ The parser cannot tell which field a `number` answer is for, so it always uses `
 | `filter` | Filter | yes | Only for `question` |
 | `confidence` | number 0-1 | no | Rules: 0.9 clear parse, 0.5 guessed (including any `unknown_terms`), 0.0 `unclear`. AI: model's own value |
 
-`correction` carries only the fields to change; every other field is `null` / `false` / `{}` / `[]`. A field answer carries only `extra`. Fields not listed as set in an example are `null` (`paid` false, `extra` `{}`, `confidence` as given).
+`correction` carries only the fields to change; every other field is `null` / `false` / `{}` / `[]`. A field answer carries only `extra`. The client asks for missing items/measured quantities, confirms low-confidence parses before writes, and resolves unexplained preset overflow instead of dropping it. Ordinary entries add rows; explicit corrections and follow-up answers update a selected row ([0017](../../decisions/0017-explicit-corrections.md)). Fields not listed as set in an example are `null` (`paid` false, `extra` `{}`, `confidence` as given).
 
 ### Intents
 
@@ -116,6 +118,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 | --- | --- | --- | --- |
 | `target` | `balances` or `entries` | no | `balances`: customers with a balance; `entries`: sale/payment rows |
 | `customer` | string | yes | Customer as in `ParsedResult.customer` |
+| `kind` | `sale` or `payment` | yes | Optional entry-kind restriction for `target:"entries"`; omitted/null means both. Explicit sales/revenue questions use `sale`; receipts/payments questions use `payment`. Totals sum only the matching kind; balances remain computed from all ledger rows |
 | `item` | string | yes | |
 | `extra` | object | no | Exact-match item fields, e.g. `{"vehicle_number":"TN22AB1234"}`; `{}` if none |
 | `date_from`, `date_to` | `YYYY-MM-DD` | yes | Inclusive. "This month" = first of the month to `today` |

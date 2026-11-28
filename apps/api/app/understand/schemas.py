@@ -137,6 +137,7 @@ ExtraValue = float | int | str
 
 
 class Filter(BaseModel):
+    kind: Literal["sale", "payment"] | None = None
     target: Literal["balances", "entries"] = "entries"
     customer: str | None = None
     item: str | None = None

@@ -52,6 +52,8 @@ WORDS: dict[str, list[str]] = {
     ],
     "kw:history": ["history", "all", "every", "past"],
     "kw:total": ["much", "total", "sum"],
+    "query:sale": ["sale", "sales", "revenue", "sold", "sell"],
+    "query:payment": ["payment", "payments", "receipts", "received"],
     "kw:count": ["many", "count", "number"],
     "kw:month": ["month"],
     "kw:week": ["week"],

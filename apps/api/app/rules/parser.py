@@ -217,8 +217,10 @@ def _vocab(business: Business) -> list[tuple[list[str], str]]:
 
 
 def _single_match(tok: Tok, k: str) -> bool:
-    if tok.digit or tok.used:
+    if tok.used:
         return False
+    if tok.digit:
+        return tok.key == k
     if _plural(tok.key, k):
         return True
     return is_tamil(tok.raw) and len(k) >= 3 and _loose(k) == _loose(tok.key)
@@ -236,7 +238,7 @@ def _mark_business(toks: list[Tok], business: Business) -> list[Tok]:
         for keys, cat in multi:
             part = toks[i : i + len(keys)]
             if len(part) == len(keys) and all(
-                not t.used and not t.digit and t.key == k for t, k in zip(part, keys, strict=True)
+                not t.used and t.key == k for t, k in zip(part, keys, strict=True)
             ):
                 raw = " ".join(t.raw for t in part)
                 out.append(Tok(raw, "".join(keys), {cat}))
@@ -251,7 +253,7 @@ def _mark_business(toks: list[Tok], business: Business) -> list[Tok]:
     }
     all_fields = {f for it in business.items for f in it.fields}
     for t in out:
-        if t.used or t.digit or any(c.startswith(("bitem:", "bfield:")) for c in t.cats):
+        if t.used or any(c.startswith(("bitem:", "bfield:")) for c in t.cats):
             continue
         for keys, cat in vocab:
             if len(keys) == 1 and _single_match(t, keys[0]):
@@ -298,7 +300,7 @@ def _homophone_numbers(toks: list[Tok]) -> None:
 
 def _mark_units(toks: list[Tok], business: Business) -> None:
     """A vendor's own unit word ("muzham") is a unit like "litre"."""
-    units = {key(it.unit): it.unit for it in business.items if it.unit and len(it.unit) > 1}
+    units = {key(it.unit): it.unit for it in business.items if it.unit}
     for t in toks:
         if t.used or t.digit or _pref(t.cats, "unit:") or _pref(t.cats, "bitem:"):
             continue
@@ -447,17 +449,53 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         if term not in f.unknown:
             f.unknown.append(term)
 
-    # Named fields: "chest 36", "36 chest", "idupu 30".
+    # Named numeric, text and identifier fields all come from business data.
     for i, t in enumerate(toks):
         name = _pref(t.cats, "bfield:") if not t.used else None
         if not name:
             continue
+        if is_id_field(name):
+            values: list[Tok] = []
+            for candidate in toks[i + 1 : i + 5]:
+                if candidate.used or candidate.cats:
+                    break
+                if candidate.num is not None and any(v.num is not None for v in values):
+                    break
+                values.append(candidate)
+            if not values and (prev := free_num(i - 1)) is not None:
+                values = [prev]
+            if values:
+                f.extra[name] = "".join(v.raw for v in values).upper()
+                for v in values:
+                    v.used = True
+                t.used, f.evidence = True, True
+            continue
         num = free_num(i + 1) or free_num(i - 1)
         if num is not None and num.num is not None:
             f.extra[name] = tidy(num.num)
-            num.used = True
-            t.used = True
+            num.used = t.used = True
             f.evidence = True
+            continue
+        words: list[Tok] = []
+        for candidate in toks[i + 1 :]:
+            barriers = {"kw:paid", "kw:cash", "kw:credit", "amount_marker"}
+            structured = any(
+                c.startswith(("bfield:", "bitem:", "unit:", "date:", "weekday:"))
+                for c in candidate.cats
+            )
+            if (
+                candidate.used
+                or candidate.num is not None
+                or structured
+                or candidate.cats & barriers
+            ):
+                break
+            words.append(candidate)
+        if words:
+            f.extra[name] = " ".join(v.raw for v in words)
+            for v in words:
+                v.used = True
+            t.used, f.evidence = True, True
 
     # Amounts: "180 rupees", "rs 180", "₹180".
     for i, t in enumerate(toks):
@@ -518,6 +556,23 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
     for t in toks:
         if not t.used and _pref(t.cats, "uitem:"):
             t.used = True  # a second known item word ("tea and vada") is not a name or note
+
+    if f.item is None and f.unknown_item is None:
+        f.unknown_item = _unknown_item_words(toks)
+
+    # Unconfigured label/value pairs next to a spoken item stay as extra data.
+    if f.item is not None and any(t.customer is not None for t in toks):
+        for i, t in enumerate(toks[:-1]):
+            if t.used or t.cats or t.num is not None:
+                continue
+            num = free_num(i + 1)
+            price = business.item(f.item).price  # type: ignore[union-attr]
+            if num is not None and num.num is not None and (price is None or num.num < price):
+                name = t.raw.lower()
+                f.extra[name] = tidy(num.num)
+                add_unknown(name)
+                t.used = num.used = True
+                f.evidence = True
 
     # Dates.
     for t in toks:
@@ -588,6 +643,7 @@ def _extract_fields(toks: list[Tok], lex: Lexicon, req: UnderstandRequest) -> Fi
         if len(bare) == 1 and f.quantity is None:
             f.quantity = bare[0].num  # "pant rendu", "blouse rendu, chest 34": a count
             bare[0].used = True
+            f.evidence = True
             bare = []
         free = [x for x in fields if x not in f.extra]
         for t in bare:
@@ -628,6 +684,11 @@ def _leftover(toks: list[Tok]) -> list[Tok]:
 
 
 def _choice(toks: list[Tok], lex: Lexicon, options: list[str]) -> ParsedResult | None:
+    if [o.lower() for o in options] == ["paid", "credit"]:
+        paid = _has(toks, "kw:paid") or _has(toks, "kw:cash")
+        credit = _has(toks, "kw:credit")
+        if paid != credit:
+            return _blank("choice", choice_index=0 if paid else 1)
     keys = [set(_name_keys(o)) for o in options]
     common = set.intersection(*keys) if keys else set()
     spoken = {str(tidy(t.num)) if t.num is not None else t.key for t in toks}
@@ -695,7 +756,9 @@ def _question(
     total = has("kw:total")
     count = has("kw:count") and not total
 
-    extra: dict[str, float | int | str] = {}
+    extracted = _extract_fields(toks, lex, req)
+    extra: dict[str, float | int | str] = dict(extracted.extra)
+    customer = customer or _guess_customer(toks)
     if vehicle:
         extra[_plate_field(req.context.business, None)] = vehicle
 
@@ -718,8 +781,18 @@ def _question(
     cue = cue or date_from is not None
     if not cue:
         return _unclear()  # a bare "enna?" / "what?" asks nothing
+    words = {t.raw.lower() for t in content}
+    kind = None
+    if target == "entries":
+        if _has(toks, "query:sale") or words & {"sales", "sale", "revenue", "sold"}:
+            kind = "sale"
+        elif (has("kw:paid") and not unpaid) or _has(toks, "query:payment"):
+            kind = "payment"
+        elif words & {"payment", "payments", "receipts"}:
+            kind = "payment"
     flt = Filter(
         target=target,
+        kind=kind,
         customer=customer,
         item=item,
         extra=extra,
@@ -755,7 +828,10 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         return _unclear()
 
     # Answer to "which one?".
-    if isinstance(awaiting, ChoiceAwaiting):
+    new_entry = any(t.num is not None and not t.used for t in toks) and (
+        customer is not None or _has(toks, "kw:paid") or any(_is_item(t) for t in toks)
+    )
+    if isinstance(awaiting, ChoiceAwaiting) and not new_entry:
         picked = _choice(toks, lex, awaiting.options)
         if picked is not None:
             return picked
@@ -783,7 +859,11 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         lead += 1
     lead_no = lead > 0 and "kw:no" in content[0].cats
     asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q")
-    corr = [t for t in content if "kw:corr" in t.cats] if not asking else []
+    corr = (
+        [t for t in content if "kw:corr" in t.cats]
+        if (not asking and not isinstance(awaiting, FieldAwaiting))
+        else []
+    )
     restate = not asking and customer is None and _field_is(req.text, ctx.business)
     if lead_no or corr or restate:
         fresh = (
@@ -806,10 +886,11 @@ def parse(req: UnderstandRequest) -> ParsedResult:
                 if f.evidence or customer:
                     item = f.item or f.unknown_item
                     unknown = _unknown_terms(f)
+                    who = customer or _guess_customer(toks)
                     return _blank(
                         "correction",
-                        CLEAR if not unknown else GUESSED,
-                        customer=customer,
+                        CLEAR if not unknown and who == customer else GUESSED,
+                        customer=who,
                         item=item,
                         quantity=tidy(f.quantity) if f.quantity is not None else None,
                         unit=f.unit or _item_unit(ctx.business, f.item),
@@ -834,13 +915,34 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     blocking = customer is not None or _has(toks, "kw:paid")
     if isinstance(awaiting, NumberAwaiting) and not blocking:
         nums = [t for t in toks if t.num is not None and not t.used]
-        if nums and nums[0].num is not None:
+        structured = any(
+            _is_item(t)
+            or _pref(t.cats, "unit:")
+            or _pref(t.cats, "bfield:")
+            or "amount_marker" in t.cats
+            for t in toks
+        )
+        if len(nums) == 1 and nums[0].num is not None and not structured:
             return _blank("entry", quantity=tidy(nums[0].num))
 
     if isinstance(awaiting, FieldAwaiting) and not blocking:
         name = awaiting.field
         if vehicle and is_id_field(name):
             return _blank("entry", extra={name: vehicle})
+        if is_id_field(name):
+            values = [t.raw for t in toks if not t.used and not t.cats]
+            if values:
+                return _blank("entry", extra={name: "".join(values).upper()})
+        nums = [t for t in toks if not t.used and t.num is not None]
+        named = any(_pref(t.cats, "bfield:") for t in toks)
+        if nums and not named and not any(_is_item(t) or _pref(t.cats, "unit:") for t in toks):
+            unknown = [str(tidy(t.num or 0)) for t in nums[1:]]
+            return _blank(
+                "entry",
+                GUESSED if unknown else CLEAR,
+                extra={name: tidy(nums[0].num or 0)},
+                unknown_terms=unknown,
+            )
         if not any(t.num is not None for t in toks) and not vehicle:
             # A worded answer ("oil change and brake shoe") is kept as said.
             words = [t for t in _TOKEN.findall(req.text) if t != "₹"]
@@ -866,8 +968,13 @@ def parse(req: UnderstandRequest) -> ParsedResult:
 
     # "Vijay rendu tea baaki" is a credit sale; "baaki" alone asks who owes.
     sale = any(_is_item(t) for t in content) and any(t.num is not None for t in content)
+    query_cue = any(_has(toks, c) for c in ("kw:latest", "kw:history")) or (
+        any(_has(toks, c) for c in ("kw:total", "kw:count"))
+        and not any(t.num is not None and not t.used for t in toks)
+    )
     is_question = (
-        req.screen == "ask"
+        query_cue
+        or req.screen == "ask"
         or "?" in req.text
         or _has(toks, "kw:q")
         or (_has(toks, "kw:unpaid") and not sale)
@@ -1007,7 +1114,10 @@ def _unknown_item_words(toks: list[Tok]) -> str | None:
             customer_before -= 1
         before_quantity = (
             customer_before >= 0
-            and toks[customer_before].customer is not None
+            and (
+                toks[customer_before].customer is not None
+                or (not toks[customer_before].cats and toks[customer_before].num is None)
+            )
             and len(following) == 2
             and following[0].num is not None
             and bool(_pref(following[1].cats, "unit:"))

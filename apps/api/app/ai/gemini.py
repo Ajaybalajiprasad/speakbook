@@ -41,6 +41,7 @@ class KeyValue(BaseModel):
 
 
 class AiFilter(BaseModel):
+    kind: Literal["sale", "payment"] | None
     target: Literal["balances", "entries"]
     customer: str | None
     item: str | None
@@ -110,9 +111,12 @@ Rules:
 - paid defaults false (credit); true for cash/paid and always for payment.
 - date = context.today for entry/payment, except awaiting answers; null for other intents.
   due_date is delivery/due date; bare weekday is its NEXT occurrence after today.
+- A full new entry/payment naming a customer takes precedence over awaiting; do not turn
+  "Ravi paid 200" into a choice or an answer for a different pending customer.
 - awaiting field F: bare number/phrase -> entry with ONLY extra[F]. awaiting number:
   bare number -> entry with ONLY quantity. awaiting yes_no: yes/no. "No" plus new value
   is correction. Do not fill defaults, date, customer or item in answers/corrections.
+- Filter.kind: sale for sales/revenue, payment for payments/receipts, null for both.
 - screen ask: prefer question. Filter target balances or entries; this month is first
   of month to today; unpaid_only for unpaid; amount_desc for unpaid lists, date_desc for
   latest/history; answer unpaid_list/latest/history/total/count. Filter.extra also uses

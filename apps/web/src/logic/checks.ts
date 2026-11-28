@@ -55,9 +55,11 @@ export function findUnusual(
   draft: {
     item: string;
     quantity: number | null;
+    unit?: string | null;
     amount: number | null;
     extra: Record<string, unknown>;
   },
+  checkedFields: readonly string[] = [],
 ): Unusual | null {
   const sales = history.filter((e) => e.kind === "sale");
   const fields: [string, number, number[]][] = [];
@@ -66,14 +68,21 @@ export function findUnusual(
       "quantity",
       draft.quantity,
       sales
-        .filter((e) => e.item === draft.item && e.quantity != null)
+        .filter(
+          (e) =>
+            e.item === draft.item &&
+            e.quantity != null &&
+            (draft.unit === undefined || e.unit === draft.unit),
+        )
         .map((e) => e.quantity as number),
     ]);
   else if (draft.amount != null)
     fields.push([
       "amount",
       draft.amount,
-      sales.filter((e) => e.quantity == null).map((e) => e.amount),
+      sales
+        .filter((e) => e.item === draft.item && e.quantity == null)
+        .map((e) => e.amount),
     ]);
   for (const [k, v] of Object.entries(draft.extra)) {
     if (typeof v !== "number") continue;
@@ -81,11 +90,13 @@ export function findUnusual(
       k,
       v,
       sales
+        .filter((e) => e.item === draft.item)
         .map((e) => e.extra[k])
         .filter((x): x is number => typeof x === "number"),
     ]);
   }
   for (const [field, value, past] of fields) {
+    if (checkedFields.includes(field)) continue;
     const range = usualRange(past, vendor.bounds[field]);
     if (!range || (value >= range[0] && value <= range[1])) continue;
     return { field, value, alt: plausibleAlt(value, range) };
