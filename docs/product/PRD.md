@@ -1,6 +1,6 @@
 # SpeakBook — Product Requirements Document
 
-**Version:** 0.1 | **Status:** Draft | **Date:** 2026-11-28
+**Version:** 0.2 | **Status:** Approved | **Date:** 2026-11-28
 
 Source: [brief](brief.md) (spec) and [pitch](pitch.md) draft 3 (problem, users, metrics). Hackathon submission deadline: 30 Nov 2026, 11:59 pm.
 
@@ -11,7 +11,7 @@ Source: [brief](brief.md) (spec) and [pitch](pitch.md) draft 3 (problem, users, 
 | What | A mobile-first web voice notebook: a vendor holds one button, says an entry, and hears it read back. |
 | For | One-person or family-run small vendors in India: milk, tailoring, bike repair, tea stalls. |
 | Differentiator | Speak in a regional language, English or a mix. The app adapts its columns to the trade (litres, measurements, vehicle numbers) with no setup. |
-| Earns | Not decided (see Open questions). v0 is a free prototype. |
+| Earns | Not needed for the hackathon; v0 is a free prototype. |
 
 ## 2. Problem statement
 
@@ -55,7 +55,7 @@ Customers and family helpers are beneficiaries only: they receive bills or check
 6. Credit and payment: "Kumar, two teas, credit" then "Kumar paid 180"; balance shown, green at zero.
 7. Ask: on Ask screen, "Who hasn't paid this month?" or "Last service for TN 22 AB 1234?"; hear a one-sentence answer and see the list.
 8. Month end: say "Send bills"; WhatsApp opens with one pre-filled bill per customer.
-9. No network: recordings wait with a pending badge and are processed later.
+9. No network: the mic records audio instead; recordings wait with a pending badge and are understood when the phone is back online (needs the optional AI key; without it each waiting item asks the vendor to say it again).
 
 ## 6. Core features
 
@@ -126,13 +126,13 @@ Phases are in build order; each depends only on earlier ones. Brief references: 
 
 | Feature | Description |
 | --- | --- |
-| Pending queue (W offline) | With no network, recordings are queued; a "pending" badge shows the count. |
-| Processing on return | When back online, queued items are processed in order and confirmations are spoken. |
-| Limit | Offline capture depends on the open question below; until settled, v0 shows the badge and queue state only for what the device can capture. |
+| Offline recording (W offline) | When the phone is offline, holding the mic records audio instead of live speech recognition. The recording is kept on the phone in a queue; a "pending" badge shows the count. |
+| Processing on return | When back online, queued recordings are sent in order to the backend, which turns each into text and understands it with the AI model; the app then saves the result and speaks the confirmations, asking any clarifying question per item. |
+| Without an AI key | Queued items cannot be turned into text; each one is shown as "say it again" and removed after the vendor re-records or dismisses it (decision 0007). |
 
 ## 7. Business model
 
-Omitted: not decided. See Open questions.
+Not needed for the hackathon.
 
 ## 8. Success metrics (v0)
 
@@ -167,16 +167,19 @@ Pilot targets from the pitch (200 vendors, 3 months). The hackathon prototype is
 | Devices | Mobile-first, basic Android phones, Chrome; large text and tap targets |
 | Latency | Spoken reply starts within about 3 seconds of releasing the mic (target) |
 | Accuracy safeguards | Read-back on every entry; unusual-value check; one-word undo and correction |
-| Privacy | One vendor's records are never shown to another; only the mic while held; no audio kept beyond processing and the offline queue |
+| Privacy | Records stay on the phone (decision 0006); the backend stores nothing. One vendor's records are never shown to another; only the mic while held; no audio kept beyond processing and the offline queue |
 | Money | Rupees only, whole-number digits shown and spoken; balance equals credits minus payments |
 | Reliability | A failed save changes nothing and vibrates twice; "Never invent data" on all answers |
 | Language | 8 locales; fall back to en-IN when a recognition or voice locale is missing |
 
-## 11. Open questions
+## 11. Resolved questions and known limits
 
-| # | Question | Why it matters |
+Owner's answers, 2026-11-28:
+
+| # | Question | Answer |
 | --- | --- | --- |
-| 1 | Business model (free, subscription, per-bill fee, partner-funded)? | Section 7 is empty until decided |
-| 2 | Do records stay on the phone (spec: IndexedDB) or on the server? | Server storage conflicts with "no accounts, one vendor per phone" unless a device identity is used; affects TRD and privacy |
-| 3 | Offline: Chrome speech recognition needs network, so a true offline queue needs recorded audio plus server speech-to-text later | Phase 6 cannot fully meet the brief with browser speech alone |
-| 4 | Regional voices are missing on many phones; fallback is Indian English | Spoken replies may not be in the user's language |
+| 1 | Business model? | Not needed for the hackathon (section 7). |
+| 2 | Records on the phone or on the server? | On the phone, in IndexedDB; the backend stores nothing ([decision 0006](../decisions/0006-records-on-phone-stateless-backend.md)). |
+| 3 | Offline, given browser speech recognition needs network? | Record audio while offline, queue it on the phone, and have the backend transcribe it with the AI model on reconnect; without a key, queued items say "say it again" ([decision 0007](../decisions/0007-offline-audio-queue-gemini-transcribe.md)). |
+
+Known limit: regional voices are missing on many phones; spoken replies then fall back to Indian English (en-IN), so a reply may not be in the user's language.
