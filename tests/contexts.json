@@ -1,0 +1,57 @@
+{
+  "_note": "Request contexts per trade, built from apps/web/src/db/seed/*. customers = names + aliases (deduplicated). today is Saturday 2026-11-28. contract_* are the contexts of the 17 worked examples in docs/api/endpoints/phase-1-api.md.",
+  "milk": {
+    "today": "2026-11-28",
+    "trade": "milk",
+    "customers": ["Door 12", "Door 5", "Selvi", "Door 18", "Ravi", "Kumar"],
+    "items": { "milk": 60 }
+  },
+  "tailor": {
+    "today": "2026-11-28",
+    "trade": "tailor",
+    "customers": ["Selvi", "Meena", "Lakshmi", "Priya", "Ramesh"],
+    "items": { "blouse": 400, "chudidar": 600, "pant": 350 }
+  },
+  "mechanic": {
+    "today": "2026-11-28",
+    "trade": "mechanic",
+    "customers": ["Arun", "Babu", "Karthik", "Senthil", "Imran"],
+    "items": { "service": 500, "puncture": 100, "oil change": 350 }
+  },
+  "tea": {
+    "today": "2026-11-28",
+    "trade": "tea",
+    "customers": ["Kumar", "Ganesh", "Raja", "Anbu", "Vijay"],
+    "items": { "tea": 15, "coffee": 20, "vada": 10 }
+  },
+  "empty": {
+    "today": "2026-11-28",
+    "trade": "milk",
+    "customers": [],
+    "items": {}
+  },
+  "contract_milk": {
+    "today": "2026-11-28",
+    "trade": "milk",
+    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
+    "items": { "milk": 60 }
+  },
+  "contract_tea": {
+    "today": "2026-11-28",
+    "trade": "tea",
+    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
+    "items": { "tea": 15 }
+  },
+  "contract_tailor": {
+    "today": "2026-11-28",
+    "trade": "tailor",
+    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
+    "items": { "blouse": 400 }
+  },
+  "contract_mechanic": {
+    "today": "2026-11-28",
+    "trade": "mechanic",
+    "customers": ["Kumar", "Door 12", "Door 5", "Selvi", "Ravi"],
+    "items": { "service": 500 }
+  }
+}
