@@ -142,6 +142,8 @@ function render(m: Msg): string {
       return "Nothing to undo.";
     case "no_records":
       return "No records found for that.";
+    case "summary":
+      return ""; // same shape in every language: built in say()
     case "unpaid_list": {
       const all = m.rows.length <= 5;
       const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);

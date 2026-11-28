@@ -127,6 +127,8 @@ export function makeStrings(p: Pack): Strings {
         return t.nothingToUndo;
       case "no_records":
         return t.noRecords;
+      case "summary":
+        return ""; // same shape in every language: built in say()
       case "unpaid_list":
         return [
           t.people(m.count),

@@ -49,6 +49,7 @@ export type Intent =
   | "yes"
   | "no"
   | "choice"
+  | "calc"
   | "unclear";
 
 export type ExtraValue = number | string;
@@ -64,7 +65,14 @@ export interface Filter {
   unpaid_only: boolean;
   sort: "amount_desc" | "date_desc" | null;
   limit: number | null;
-  answer: "unpaid_list" | "latest" | "history" | "total" | "count";
+  answer:
+    | "unpaid_list"
+    | "people"
+    | "summary"
+    | "latest"
+    | "history"
+    | "total"
+    | "count";
 }
 
 export interface ParsedResult {
@@ -81,6 +89,8 @@ export interface ParsedResult {
   extra: Record<string, ExtraValue>;
   choice_index: number | null;
   filter: Filter | null;
+  /** Only for `calc`: digits and + - * / ( ) . */
+  expression?: string | null;
   confidence: number;
   /** Spoken item words not in `business.items` ("rose flowers"). */
   unknown_terms: string[];

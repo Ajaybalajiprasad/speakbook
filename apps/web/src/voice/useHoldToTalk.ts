@@ -394,5 +394,5 @@ export function useHoldToTalk(
     }
   }, [abort]);
 
-  return { listening, interim, level, noisy, start, stop };
+  return { listening, interim, level, noisy, start, stop, abort };
 }

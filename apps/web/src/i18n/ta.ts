@@ -100,6 +100,8 @@ function render(m: Msg): string {
       return "நீக்க எதுவும் இல்லை.";
     case "no_records":
       return "அதற்கு பதிவுகள் எதுவும் இல்லை.";
+    case "summary":
+      return ""; // same shape in every language: built in say()
     case "unpaid_list": {
       const all = m.rows.length <= 5;
       const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);

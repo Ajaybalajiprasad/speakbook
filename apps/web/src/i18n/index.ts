@@ -4,6 +4,7 @@ import { en } from "./en";
 import { gu } from "./gu";
 import { kn } from "./kn";
 import { ml } from "./ml";
+import { MORE } from "./more";
 import { mr } from "./mr";
 import { ta } from "./ta";
 import { te } from "./te";
@@ -38,7 +39,20 @@ export function strings(lang: Lang): Strings {
 
 export function say(lang: Lang, msgs: Msg[]) {
   const s = strings(lang);
-  return msgs.map((m) => s.render(m)).join(" ");
+  return msgs
+    .map((x) =>
+      // One sentence shape for every language: "Sold, 900. Got, 650. Pending, 1550."
+      x.k === "summary"
+        ? [
+            [MORE.soldWord[lang], x.sold],
+            [MORE.got[lang], x.got],
+            [MORE.pendingWord[lang], x.pending],
+          ]
+            .map(([w, n]) => `${w}, ${n}.`)
+            .join(" ")
+        : s.render(x),
+    )
+    .join(" ");
 }
 
 export type { AnswerRow, Msg, OptionLabel } from "./types";

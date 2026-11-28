@@ -27,8 +27,10 @@ import {
   recomputeBalance,
 } from "@/db/queries";
 import type { Msg, OptionLabel } from "@/i18n";
-import { type ListRow, runFilter } from "./answer";
+import { m, type MoreKey } from "@/i18n/more";
+import { type Answer, type ListRow, runFilter } from "./answer";
 import { type Bill, buildBills, setBillsOnly } from "./bills";
+import { calc, prettyExpression } from "./calc";
 import { businessOf, cleanExtra, findItem } from "./business";
 import { findUnusual, missingFields } from "./checks";
 import {
@@ -360,8 +362,18 @@ async function handle(
           );
         }
       }
-      const a = await runFilter(ctx.vendor.id, p.filter);
-      return { msgs: [a.msg], ok: null, pending: null, rows: a.rows };
+      return answered(await runFilter(ctx.vendor.id, p.filter), ctx.lang);
+    }
+    case "calc": {
+      // "120 plus 60 plus 90", "5 litre milk evvalavu": worked out here, nothing saved.
+      const v = p.expression ? calc(p.expression) : null;
+      if (v == null || !p.expression) return didntCatch(null);
+      return {
+        msgs: [{ k: "total", amount: v }],
+        ok: null,
+        pending: null,
+        rows: [{ id: "calc", name: prettyExpression(p.expression), amount: v }],
+      };
     }
     case "bills": {
       let only: string | null = null;
@@ -557,7 +569,7 @@ async function answerPending(
   pending: Pending,
   ctx: Ctx,
 ): Promise<Outcome | null> {
-  if (["undo", "question", "bills"].includes(p.intent)) return null;
+  if (["undo", "question", "bills", "calc"].includes(p.intent)) return null;
   if (
     p.intent === "correction" &&
     (p.customer ||
@@ -638,8 +650,10 @@ async function answerPending(
       if (pending.correction)
         return correctLast(pending.correction, ctx, picked.id);
       if (pending.filter) {
-        const a = await runFilter(ctx.vendor.id, pending.filter, picked.id);
-        return { msgs: [a.msg], ok: null, pending: null, rows: a.rows };
+        return answered(
+          await runFilter(ctx.vendor.id, pending.filter, picked.id),
+          ctx.lang,
+        );
       }
       return proceed({ ...pending.draft, customerId: picked.id }, ctx);
     }
@@ -1415,4 +1429,13 @@ export async function undoEntry(entryId: string): Promise<Outcome> {
   });
   const name = (await db.customers.get(e.customerId))?.name ?? "";
   return { msgs: [{ k: "removed", customer: name }], ok: true, pending: null };
+}
+
+/** An answer as a turn; summary rows carry label keys, shown in the app language. */
+function answered(a: Answer, lang: Lang): Outcome {
+  const rows =
+    a.msg.k === "summary"
+      ? a.rows.map((r) => ({ ...r, name: m(lang, r.name as MoreKey) }))
+      : a.rows;
+  return { msgs: [a.msg], ok: null, pending: null, rows };
 }

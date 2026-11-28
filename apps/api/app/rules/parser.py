@@ -798,13 +798,31 @@ def _question(
     if vehicle:
         extra[_plate_field(req.context.business, None)] = vehicle
 
+    who = has("kw:who")
+    words = {t.raw.lower() for t in content}
+    sale_q = _has(toks, "query:sale") or bool(words & {"sales", "sale", "revenue", "sold"})
+    pay_q = (has("kw:paid") and not unpaid) or _has(toks, "query:payment")
+    # "kattinathu kattaathathu serthu", "kanakku sollu": paid and unpaid together = the summary.
+    owed_word = has("kw:unpaid") or has("kw:unpaid_verb")
+    both = has("kw:paid") and owed_word and not neg_paid
+    book = has("kw:account") and not (owed_word or neg_paid or customer or item)
+    if (both or book) and not (who or latest or history_day):
+        flt = Filter(
+            target="entries", kind=None, customer=customer, item=item, extra=extra,
+            date_from=date_from, date_to=date_to, unpaid_only=False, sort=None, limit=None,
+            answer="summary",
+        )  # fmt: skip
+        return _blank("question", filter=flt)
     if unpaid and not (latest or history):
         # One named customer's balance is a sum, not a list.
         target, sort = "balances", "amount_desc"
         answer = "total" if total or customer else "unpaid_list"
     else:
         target = "entries"
-        if latest:
+        if who and (pay_q or sale_q) and not (latest or count or customer):
+            # "yaar ellaam kaasu koduthuttaanga", "who paid today": people and their sums.
+            sort, answer = "amount_desc", "people"
+        elif latest:
             sort, answer = "date_desc", "latest"
         elif history:
             sort, answer = "date_desc", "history"
@@ -814,17 +832,14 @@ def _question(
             sort, answer = None, "count"
 
     cue = unpaid or latest or history or total or count or customer or vehicle or item
-    cue = cue or date_from is not None
+    cue = cue or date_from is not None or (who and (pay_q or sale_q))
     if not cue:
         return _unclear()  # a bare "enna?" / "what?" asks nothing
-    words = {t.raw.lower() for t in content}
     kind = None
     if target == "entries":
-        if _has(toks, "query:sale") or words & {"sales", "sale", "revenue", "sold"}:
+        if sale_q:
             kind = "sale"
-        elif (has("kw:paid") and not unpaid) or _has(toks, "query:payment"):
-            kind = "payment"
-        elif words & {"payment", "payments", "receipts"}:
+        elif pay_q or words & {"payment", "payments", "receipts"}:
             kind = "payment"
     flt = Filter(
         target=target,
@@ -842,10 +857,69 @@ def _question(
     return _blank("question", filter=flt)
 
 
+_OPS = {"op:add": "+", "op:sub": "-", "op:mul": "*", "op:div": "/"}
+# Spoken arithmetic often arrives with symbols: "120 + 60", "5 x 60", "100/4".
+# A plain "-" is left alone: "1-2-2026" is a date, not a sum.
+_SYMBOL_OPS = re.compile(r"(?<=[\d\s])\s*([+×xX*÷/−])\s*(?=\d)")
+_SYMBOL_WORD = {"+": " plus ", "×": " into ", "x": " into ", "X": " into ", "*": " into ",
+                "÷": " divide ", "/": " divide ", "−": " minus ", "-": " minus "}  # fmt: skip
+
+
+def _num_text(n: float) -> str:
+    return str(tidy(n))
+
+
+def _calc(toks: list[Tok], business: Business, customer: str | None) -> ParsedResult | None:
+    """Arithmetic ("120 plus 60 plus 90") or a price question with no customer
+    ("5 litre paal evvalavu" = 5 x price, "2 litre 30 rupees, 5 litre evvalavu" = 30/2*5)."""
+    if customer is not None:
+        return None
+    if any(c in t.cats for t in toks for c in _OPS):
+        parts: list[str] = []
+        for t in toks:
+            op = next((_OPS[c] for c in _OPS if c in t.cats), None)
+            if t.num is not None:
+                if parts and parts[-1] not in "+-*/":
+                    return None  # two numbers with no operator between
+                parts.append(_num_text(t.num))
+            elif op and parts and parts[-1] not in "+-*/":
+                parts.append(op)
+        if len(parts) >= 3 and parts[-1] not in "+-*/":
+            return _blank("calc", expression="".join(parts))
+        return None
+    if not _has(toks, "kw:total"):
+        return None
+    if any(t.day is not None or _pref(t.cats, "date:") for t in toks):
+        return None  # "நவம்பர் 23 எவ்வளவு" asks about a day, not a sum
+    nums = [(i, t) for i, t in enumerate(toks) if t.num is not None and not t.used]
+
+    def money(i: int) -> bool:
+        # "30 rupees" (marker after) or "₹30" / "rs 30" (before).
+        after = i + 1 < len(toks) and "amount_marker" in toks[i + 1].cats
+        return after or (i > 0 and toks[i - 1].key == "rs")
+
+    paid = [t.num for i, t in nums if t.num is not None and money(i)]
+    qty = [t.num for i, t in nums if t.num is not None and not money(i)]
+    if len(paid) == 1 and len(qty) == 2 and qty[0]:
+        return _blank(
+            "calc", expression=f"{_num_text(paid[0])}/{_num_text(qty[0])}*{_num_text(qty[1])}"
+        )
+    named = next((m for t in toks if (m := _match_item(t))), None)
+    unit = any(_pref(t.cats, "unit:") for t in toks)
+    if len(nums) == 1 and not paid and (named or unit):
+        # A bare "23 evvalavu" is not a price question: an item or unit must be said.
+        name = named or business.default_item
+        item = next((i for i in business.items if name and i.name.lower() == name.lower()), None)
+        if item is not None and item.price is not None:
+            return _blank("calc", expression=f"{_num_text(qty[0])}*{item.price}")
+    return None
+
+
 def parse(req: UnderstandRequest) -> ParsedResult:
     lex = for_language(req.language)
     ctx = req.context
     vehicle, text = _extract_vehicle(req.text)
+    text = _SYMBOL_OPS.sub(lambda m: _SYMBOL_WORD[m.group(1)], text)
     toks = _tokenize(text, lex)
     customer = _mark_customers(toks, ctx.customers)
     toks = _mark_business(toks, ctx.business)
@@ -863,6 +937,9 @@ def parse(req: UnderstandRequest) -> ParsedResult:
 
     if not content and customer is None and vehicle is None:
         return _unclear()
+
+    if awaiting is None and vehicle is None and (sum_ := _calc(toks, ctx.business, customer)):
+        return sum_
 
     # Answer to "which one?".
     new_entry = any(t.num is not None and not t.used for t in toks) and (
@@ -895,7 +972,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     while lead < len(content) and content[lead].cats & {"kw:no", "kw:corr"}:
         lead += 1
     lead_no = lead > 0 and "kw:no" in content[0].cats
-    asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q")
+    asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q") or _has(toks, "kw:who")
     corr = (
         [t for t in content if "kw:corr" in t.cats]
         if (not asking and not isinstance(awaiting, FieldAwaiting))
@@ -1017,6 +1094,7 @@ def parse(req: UnderstandRequest) -> ParsedResult:
         or req.screen == "ask"
         or "?" in req.text
         or _has(toks, "kw:q")
+        or _has(toks, "kw:who")
         or (_has(toks, "kw:unpaid") and not sale)
         or book
     )

@@ -20,6 +20,15 @@ _ALL: dict[str, tuple[dict[str, float], dict[str, list[str]]]] = {
 
 _SUFFIXES = ("ukum", "kum", "ukku", "uku", "ku", "um", "ula", "la", "le", "ile", "il")
 
+# Tamil verbs take many person/tense endings ("கொடுத்துட்டாரு", "கட்டிட்டாங்க"); a past-tense
+# stem with any ending names the act. Negatives ("கொடுக்கல") use other stems and stay unmatched.
+_TA_STEMS = (
+    # Negative verbs ("கட்டாதவங்க" = those who did not pay) first: they share no stem with "paid".
+    (("கட்டாத", "கொடுக்காத", "குடுக்காத", "தராத", "செலுத்தாத"), "kw:unpaid"),
+    (("கொடுத்", "குடுத்", "கட்டின", "கட்டிட்", "கட்டுன", "செலுத்தின"), "kw:paid"),
+    (("வித்த", "வித்து", "விற்ற", "வாங்கின", "வாங்கிட்", "வாங்குன", "சம்பாதி"), "query:sale"),
+)
+
 
 def _exact(word: str) -> str:
     return unicodedata.normalize("NFC", word.strip().lower())
@@ -69,6 +78,9 @@ class Lexicon:
             stem = k[: -len(suffix)]
             if k.endswith(suffix) and len(stem) >= 3 and stem in self.categories:
                 return stem, None, set(self.categories[stem])
+        for stems, category in _TA_STEMS:
+            if lw.startswith(stems):
+                return k, None, {category}
         return k, None, set()
 
 

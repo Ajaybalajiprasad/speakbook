@@ -55,6 +55,7 @@ export type Msg =
   | { k: "nothing_to_undo" }
   | { k: "no_records" }
   | { k: "unpaid_list"; count: number; rows: AnswerRow[] }
+  | { k: "summary"; sold: number; got: number; pending: number }
   | { k: "latest"; date: string; what: string; amount: number }
   | { k: "history"; count: number }
   | { k: "total"; amount: number }

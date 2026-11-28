@@ -81,7 +81,11 @@ export async function runFilter(
       name: c.name,
       amount: c.balance,
     }));
-    if (!list.length) return { msg: { k: "no_records" }, rows: [] };
+    // "How much does Kumar owe?" with nothing owed is ₹0, not "no records".
+    if (!list.length)
+      return f.answer === "total" && scope.length
+        ? { msg: { k: "total", amount: 0 }, rows: [] }
+        : { msg: { k: "no_records" }, rows: [] };
     const sum = list.reduce((s, r) => s + r.amount, 0);
     const msg: Msg =
       f.answer === "total"
@@ -112,7 +116,43 @@ export async function runFilter(
       : b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
   );
   if (f.limit != null) rows = rows.slice(0, f.limit);
-  if (!rows.length) return { msg: { k: "no_records" }, rows: [] };
+  if (f.answer === "summary") {
+    // "Paid and unpaid together": sold and got in the period, what is owed now.
+    const sum = (list: Entry[]) => list.reduce((s, e) => s + e.amount, 0);
+    const sold = sum(rows.filter((e) => e.kind === "sale"));
+    const got = sum(rows.filter((e) => e.kind === "payment" || e.paid));
+    const pending = scope.reduce((s, c) => s + Math.max(c.balance, 0), 0);
+    return {
+      msg: { k: "summary", sold, got, pending },
+      rows: [
+        { id: "sold", name: "soldWord", amount: sold },
+        { id: "got", name: "got", amount: got },
+        { id: "pending", name: "pendingWord", amount: pending },
+      ],
+    };
+  }
+  // "How much did I sell today?" with no sales is ₹0.
+  if (!rows.length)
+    return f.answer === "total" && scope.length
+      ? { msg: { k: "total", amount: 0 }, rows: [] }
+      : { msg: { k: "no_records" }, rows: [] };
+  if (f.answer === "people") {
+    // "Who paid?": one row per customer, their matching amounts summed, largest first.
+    const sums = new Map<string, number>();
+    for (const e of rows)
+      sums.set(e.customerId, (sums.get(e.customerId) ?? 0) + e.amount);
+    const people: ListRow[] = [...sums]
+      .map(([id, amount]) => ({ id, name: byId.get(id)?.name ?? "", amount }))
+      .sort((a, b) => b.amount - a.amount);
+    return {
+      msg: {
+        k: "unpaid_list",
+        count: people.length,
+        rows: people.map((r) => ({ name: r.name, amount: r.amount })),
+      },
+      rows: people,
+    };
+  }
   const list: ListRow[] = rows.map((e) => ({
     id: e.id,
     name: byId.get(e.customerId)?.name ?? "",

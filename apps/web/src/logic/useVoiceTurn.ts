@@ -108,6 +108,10 @@ const EMPTY: TurnView = {
   note: null,
 };
 
+/** Hands-free answer to a spoken follow-up question: longest listen, and stop after this much quiet. */
+const AUTO_MAX_MS = 6000;
+const AUTO_QUIET_MS = 1500;
+
 /** The voice turn for one screen: hold-to-talk or typed text in, reply out. */
 export function useVoiceTurn(lang: Lang, screen: Screen) {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -115,6 +119,14 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
   const [pending, setPendingState] = useState<Pending | null>(null);
   const [health, setHealth] = useState<HealthData | null | "down">(null);
   const pendingRef = useRef<Pending | null>(null);
+  // Hands-free follow-up: the mic opened by itself after a spoken question.
+  const auto = useRef(false);
+  const autoTimers = useRef<number[]>([]);
+  const holdRef = useRef<ReturnType<typeof useHoldToTalk> | null>(null);
+  const clearAuto = useCallback(() => {
+    for (const t of autoTimers.current) clearTimeout(t);
+    autoTimers.current = [];
+  }, []);
   useWakeLock();
   const service = useSyncExternalStore(
     subscribeService,
@@ -157,7 +169,26 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
   const show = useCallback(
     (o: Outcome, heard: string, queue = false) => {
       const reply = say(lang, o.msgs);
-      speak(say(speechLang(lang), o.msgs), speechLang(lang), queue);
+      const spoken = speak(
+        say(speechLang(lang), o.msgs),
+        speechLang(lang),
+        queue,
+      );
+      // A follow-up question: once it has been read out, listen for the answer
+      // for a few seconds without a press (owner, 2026-11-29; see spec-issues).
+      if (o.pending && !queue)
+        spoken.then((ok) => {
+          const h = holdRef.current;
+          if (!ok || !h || h.listening || pendingRef.current !== o.pending)
+            return;
+          if (document.visibilityState !== "visible") return;
+          auto.current = true;
+          h.start();
+          clearAuto();
+          autoTimers.current.push(
+            window.setTimeout(() => holdRef.current?.stop(), AUTO_MAX_MS),
+          );
+        });
       if (o.ok === true) {
         vibrateOk();
         if (earconsRef.current) earcon("saved");
@@ -181,7 +212,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
       }));
       setPhase(o.pending ? "asking" : o.ok === false ? "error" : "saved");
     },
-    [lang, setPending],
+    [clearAuto, lang, setPending],
   );
 
   const submitText = useCallback(
@@ -202,6 +233,20 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
 
   const onHold = useCallback(
     async (r: HoldResult) => {
+      const wasAuto = auto.current;
+      auto.current = false;
+      clearAuto();
+      // Nothing said during a hands-free listen: keep the question, no "didn't catch".
+      if (
+        wasAuto &&
+        pendingRef.current &&
+        (r.type === "short" ||
+          (r.type === "text" && !r.text.trim()) ||
+          r.type === "error")
+      ) {
+        setPhase("asking");
+        return;
+      }
       if (r.type === "text") return submitText(r.text, r.alternatives);
       if (r.type === "short")
         return show(
@@ -288,10 +333,27 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
       setPhase("error");
       setView((v) => ({ ...v, note: r.error as "denied" | "unsupported" }));
     },
-    [ai, lang, screen, show, submitText],
+    [ai, clearAuto, lang, screen, show, submitText],
   );
 
   const hold = useHoldToTalk(lang, onHold, { bias, earcons, ai });
+  holdRef.current = hold;
+
+  // Hands-free listen: stop a moment after the words stop coming.
+  const interimNow = hold.interim;
+  useEffect(() => {
+    if (!auto.current || !interimNow) return;
+    const t = window.setTimeout(() => holdRef.current?.stop(), AUTO_QUIET_MS);
+    autoTimers.current.push(t);
+    return () => clearTimeout(t);
+  }, [interimNow]);
+
+  /** The mic pressed by hand: ends any hands-free listen first. */
+  const manualStart = useCallback(() => {
+    auto.current = false;
+    clearAuto();
+    return hold.start();
+  }, [clearAuto, hold.start]);
 
   useEffect(() => {
     if (hold.listening) setPhase("listening");
@@ -300,6 +362,12 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
   /** Tap on a choice sheet button: same as saying the option. */
   const choose = useCallback(
     async (index: number) => {
+      // A tap answers the question: drop the hands-free listen.
+      if (auto.current) {
+        auto.current = false;
+        clearAuto();
+        holdRef.current?.abort();
+      }
       const parsed: ParsedResult = {
         intent: "choice",
         customer: null,
@@ -325,7 +393,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
       });
       show(o, "");
     },
-    [lang, screen, show],
+    [clearAuto, lang, screen, show],
   );
 
   /** ✓ on the card. */
@@ -368,7 +436,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     view,
     pending,
     health,
-    hold,
+    hold: { ...hold, start: manualStart },
     noService: service.down,
     interim: hold.interim,
     level: hold.level,

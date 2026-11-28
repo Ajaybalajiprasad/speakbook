@@ -92,6 +92,7 @@ The parser cannot tell which field a `number` answer is for, so it always uses `
 | `unknown_terms` | string[] | no | Words that look like an item or field the vendor has not defined ("rose flowers", "sleeve"), and numbers left over after the preset is full ("60"). `[]` when none. The web can offer to add them to the business |
 | `choice_index` | integer | yes | 0-based, only for `choice` |
 | `filter` | Filter | yes | Only for `question` |
+| `expression` | string | yes | Only for `calc`: the sum to work out, digits and `+ - * / ( ) .` only, max 80 chars ("120+60+90", "5*60", "30/2*5"); `null` for every other intent |
 | `confidence` | number 0-1 | no | Rules: 0.9 clear parse, 0.5 guessed (including any `unknown_terms`), 0.0 `unclear`. AI: model's own value |
 
 `correction` carries only the fields to change; every other field is `null` / `false` / `{}` / `[]`. A field answer carries only `extra`. The client asks for missing items/measured quantities, confirms low-confidence parses before writes, and resolves unexplained preset overflow instead of dropping it. Ordinary entries add rows; explicit corrections and follow-up answers update a selected row ([0017](../../decisions/0017-explicit-corrections.md)). Fields not listed as set in an example are `null` (`paid` false, `extra` `{}`, `confidence` as given).
@@ -109,6 +110,7 @@ The parser cannot tell which field a `number` answer is for, so it always uses `
 | `yes` | Affirmative answer ("yes", "aamaa", "ஆமா") | none |
 | `no` | Negative answer when `awaiting` is `yes_no` and no new value is given | none |
 | `choice` | Picks one of `awaiting.options` ("first one", "Door 18") | choice_index |
+| `calc` | Arithmetic or a price question with no customer: "120 plus 60 plus 90", "5 litre milk evvalavu" (quantity × the item's price), "2 litre 30 rupees, 5 litre evvalavu" (30 ÷ 2 × 5). The web works it out and speaks the result; nothing is saved | expression |
 | `unclear` | Nothing usable; web says "Didn't catch that, say it again." | none |
 
 On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is a `correction`, not `no`, whatever `awaiting` is.
@@ -128,7 +130,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 | `limit` | integer | yes | Max rows; `null` = all |
 | `answer` | enum | no | Which sentence the web speaks ([0009](../../decisions/0009-answers-composed-in-web.md)) |
 
-`answer` kinds: `unpaid_list` (count, then name and amount for each, spoken top 3), `latest` (the newest matching entry: date, work or item, amount), `history` (matching entries newest first, count only spoken), `total` (sum of amounts), `count` (number of rows). Any question that fits none uses `count`. Zero rows: web says "No records found for that."
+`answer` kinds: `unpaid_list` (count, then name and amount for each, spoken top 3), `people` ("who paid", "who bought": matching entries grouped by customer, amounts summed, largest first; count, then name and amount, spoken top 3), `summary` (sales and receipts in the filtered entry set, plus current positive balances for the selected customers; spoken as sold/got/pending), `latest` (the newest matching entry: date, work or item, amount), `history` (matching entries newest first, count only spoken), `total` (sum of amounts), `count` (number of rows). Any question that fits none uses `count`. Zero rows: web says "No records found for that," except a `total` over an otherwise valid customer scope, which returns zero.
 
 ---
 

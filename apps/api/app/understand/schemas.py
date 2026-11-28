@@ -18,9 +18,10 @@ Intent = Literal[
     "yes",
     "no",
     "choice",
+    "calc",
     "unclear",
 ]
-AnswerKind = Literal["unpaid_list", "latest", "history", "total", "count"]
+AnswerKind = Literal["unpaid_list", "people", "summary", "latest", "history", "total", "count"]
 
 CustomerName = Annotated[str, StringConstraints(max_length=60)]
 
@@ -170,6 +171,10 @@ class ParsedResult(BaseModel):
     unknown_terms: list[str] = Field(default_factory=list)
     choice_index: int | None = None
     filter: Filter | None = None
+    # Only for calc: digits and + - * / ( ) . (the web evaluates it).
+    expression: (
+        Annotated[str, StringConstraints(max_length=80, pattern=r"^[0-9+\-*/(). ]+$")] | None
+    ) = None
     confidence: float = Field(default=0.0, ge=0, le=1)
 
 
