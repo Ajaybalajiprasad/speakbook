@@ -32,14 +32,14 @@ export function BottomNav() {
               ? path === "/" || path.startsWith("/bills")
               : path.startsWith(href);
           return (
-            <li key={href} className="min-w-0">
+            <li key={href} className="min-w-0 overflow-hidden px-0.5">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`nav-item ${active ? "nav-active" : ""}`}
               >
                 <Icon />
-                <span className="max-w-full text-center text-[13.5px] font-bold leading-tight">
+                <span className="max-w-full text-center px-0.5 text-[12.5px] font-bold leading-tight [overflow-wrap:anywhere]">
                   {t[key as keyof Labels] as string}
                 </span>
                 {lang !== "en" && (

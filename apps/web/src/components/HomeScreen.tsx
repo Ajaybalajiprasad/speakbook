@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { todayIso } from "@/db/dates";
 import { db } from "@/db/db";
@@ -14,6 +14,7 @@ import {
 } from "@/db/queries";
 import { say } from "@/i18n";
 import { useVoiceTurn } from "@/logic/useVoiceTurn";
+import { useTypedBox } from "@/logic/useTypedBox";
 import { initVoices, speak, speechLang } from "@/voice/speak";
 import { useApp } from "./AppProvider";
 import { EntryList, type RecentEntry } from "./EntryList";
@@ -31,7 +32,7 @@ import { TypedBox, VoicePanel } from "./VoicePanel";
 export function HomeScreen() {
   const { lang, vendorId } = useApp();
   const router = useRouter();
-  const typed = useSearchParams().get("type") === "1";
+  const typed = useTypedBox();
   const today = todayIso();
   const turn = useVoiceTurn(lang, "home");
 
@@ -109,7 +110,13 @@ export function HomeScreen() {
       <div ref={result} className="flex flex-col gap-5">
         <VoicePanel turn={turn} />
 
-        {card && <ResultCard data={card} onUndo={turn.undoCard} />}
+        {card && (
+          <ResultCard
+            data={card}
+            onUndo={turn.undoCard}
+            changed={turn.view.parsed?.intent === "correction"}
+          />
+        )}
 
         {turn.view.rows && <AnswerList rows={turn.view.rows} />}
       </div>

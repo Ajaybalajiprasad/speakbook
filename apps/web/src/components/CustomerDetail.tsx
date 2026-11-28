@@ -12,13 +12,14 @@ import {
   L,
   Money,
   qtyText,
+  Item,
   shortDate,
   Skeleton,
 } from "./ui";
 
 /** One customer: balance and every entry, newest first. */
 export function CustomerDetail({ id }: { id: string }) {
-  const { t, vendorId } = useApp();
+  const { t, lang, vendorId } = useApp();
   const data = useLiveQuery(async () => {
     const customer = await db.customers.get(id);
     if (!customer || customer.vendorId !== vendorId)
@@ -79,12 +80,16 @@ export function CustomerDetail({ id }: { id: string }) {
                 <li key={e.id} className="flex items-start gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-xl font-bold">
-                      {e.kind === "payment"
-                        ? t.paidLabel
-                        : `${e.item} ${qtyText(e.quantity, e.unit)}`}
+                      {e.kind === "payment" ? (
+                        t.paidLabel
+                      ) : (
+                        <>
+                          <Item name={e.item} /> {qtyText(e.quantity, e.unit)}
+                        </>
+                      )}
                     </p>
                     <p className="text-lg text-muted">
-                      {shortDate(e.date)}
+                      {shortDate(e.date, lang)}
                       {e.kind === "sale" && ` · ${e.paid ? t.cash : t.credit}`}
                     </p>
                     {Object.keys(e.extra).length > 0 && (

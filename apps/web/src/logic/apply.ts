@@ -26,7 +26,7 @@ import {
 } from "@/db/queries";
 import type { Msg, OptionLabel } from "@/i18n";
 import { type ListRow, runFilter } from "./answer";
-import { type Bill, buildBills } from "./bills";
+import { type Bill, buildBills, setBillsOnly } from "./bills";
 import { findUnusual, missingFields } from "./checks";
 import {
   contextNames,
@@ -249,15 +249,27 @@ async function handle(
       return { msgs: [a.msg], ok: null, pending: null, rows: a.rows };
     }
     case "bills": {
+      let only: string | null = null;
+      let onlyName: string | undefined;
+      if (p.customer) {
+        const m = matchCustomers(p.customer, ctx.customers);
+        // Not found or ambiguous: say so rather than bill everyone.
+        if (m.length !== 1)
+          return { msgs: [{ k: "no_records" }], ok: null, pending: null };
+        only = m[0].customer.id;
+        onlyName = m[0].customer.name;
+      }
       const bills = await buildBills(
         ctx.vendor.id,
         ctx.today,
         ctx.settings.billLanguage,
+        only,
       );
       if (!bills.length)
         return { msgs: [{ k: "no_records" }], ok: null, pending: null };
+      setBillsOnly(only);
       return {
-        msgs: [{ k: "bills_ready", count: bills.length }],
+        msgs: [{ k: "bills_ready", count: bills.length, customer: onlyName }],
         ok: true,
         pending: null,
         bills,

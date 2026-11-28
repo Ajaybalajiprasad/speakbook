@@ -479,10 +479,13 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     if _has(toks, "kw:undo"):
         return _blank("undo")
 
-    if _has(toks, "kw:bill") and (
-        _has(toks, "kw:send") or all("kw:bill" in t.cats for t in content)
-    ):
-        return _blank("bills")
+    if _has(toks, "kw:bill"):
+        # "send bill", "show the bills", "bill anuppu", "send bill to Door 12", "Door 12 bill".
+        # Any other word ("unpaid", an amount, an item) means it is not a bill request.
+        who = customer or _door_customer(toks)
+        loose = {"kw:bill", "kw:send", "kw:q"}
+        if all(t.used or t.cats & loose for t in _content(toks)):
+            return _blank("bills", customer=who)
 
     # Corrections: a leading "no"/"illa", or a correction word anywhere ("sorry", "actually",
     # "was", "change", "make it", "maathu", "thappu"), followed by a new value. A bare "no"

@@ -56,7 +56,12 @@ export const bn = makeStrings({
     history: (n) => `${n}টি এন্ট্রি।`,
     total: (a) => `মোট ${a} টাকা।`,
     count: (n) => `${n}টি রেকর্ড।`,
-    billsReady: (n) => `${n} জন কাস্টমারের বিল তৈরি। WhatsApp খুলছি।`,
+    billsReady: (n, c) =>
+      c
+        ? `${c}-এর বিল তৈরি। WhatsApp খুলছি।`
+        : n === 1
+          ? `একজন কাস্টমারের বিল তৈরি। WhatsApp খুলছি।`
+          : `${n} জন কাস্টমারের বিল তৈরি। WhatsApp খুলছি।`,
     greeting: "নমস্কার! চেপে ধরে বলুন।",
   },
   labels: {

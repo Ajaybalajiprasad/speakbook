@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { customersOf, latestFieldValues, topFields } from "@/db/queries";
 import { useApp } from "./AppProvider";
-import { IconChevron } from "./icons";
-import { BalanceFigure, Empty, L, PageTitle, Skeleton } from "./ui";
+import { IconChevron, IconSend } from "./icons";
+import { markBillsRequested } from "./billsFlag";
+import { SEND_BILLS } from "@/i18n/extra";
+import { BalanceFigure, Empty, L, Skeleton } from "./ui";
 
 /** Customer list with balance and the vendor's 4 most-used fields as columns. */
 export function CustomersScreen() {
@@ -43,26 +45,49 @@ export function CustomersScreen() {
 
   return (
     <main>
-      <PageTitle k="navCustomers" />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+        <h1 className="text-3xl font-extrabold">
+          <L k="navCustomers" />
+        </h1>
+        <button
+          type="button"
+          className="btn btn-solid"
+          onClick={() => {
+            // Same hand-off as saying "send bills" on Home: /bills builds the rows.
+            markBillsRequested(vendorId);
+            router.push("/bills");
+          }}
+        >
+          <IconSend className="shrink-0" />
+          <span className="flex flex-col items-start text-left leading-tight">
+            <span>{SEND_BILLS[lang]}</span>
+            {lang !== "en" && (
+              <span className="text-[13px] font-normal text-white">
+                {SEND_BILLS.en}
+              </span>
+            )}
+          </span>
+        </button>
+      </div>
 
       {data && data.customers.length > 0 && (
         <div className="mb-4 grid grid-cols-2 gap-3">
           <button
             type="button"
-            className={`btn ${owesOnly ? "btn-outline" : "btn-on"}`}
+            className={`btn flex-col gap-0 px-2 ${owesOnly ? "btn-outline" : "btn-on"}`}
             aria-pressed={!owesOnly}
             onClick={() => setFilter(false)}
           >
-            <L k="all" className="items-center" small />
+            <L k="all" className="items-center" small inverse={!owesOnly} />
             <span className="text-2xl">{data.customers.length}</span>
           </button>
           <button
             type="button"
-            className={`btn ${owesOnly ? "btn-on" : "btn-outline"}`}
+            className={`btn flex-col gap-0 px-2 ${owesOnly ? "btn-on" : "btn-outline"}`}
             aria-pressed={owesOnly}
             onClick={() => setFilter(true)}
           >
-            <L k="owes" className="items-center" small />
+            <L k="owes" className="items-center" small inverse={owesOnly} />
             <span className="text-2xl">{owing}</span>
           </button>
         </div>

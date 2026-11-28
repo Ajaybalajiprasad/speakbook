@@ -54,7 +54,12 @@ export const mr = makeStrings({
     history: (n) => `${n} नोंदी.`,
     total: (a) => `एकूण ${a} रुपये.`,
     count: (n) => `${n} नोंदी.`,
-    billsReady: (n) => `${n} ग्राहकांची बिले तयार. WhatsApp उघडत आहे.`,
+    billsReady: (n, c) =>
+      c
+        ? `${c} यांचे बिल तयार. WhatsApp उघडत आहे.`
+        : n === 1
+          ? `एका ग्राहकाचे बिल तयार. WhatsApp उघडत आहे.`
+          : `${n} ग्राहकांची बिले तयार. WhatsApp उघडत आहे.`,
     greeting: "नमस्कार! दाबून बोला.",
   },
   labels: {

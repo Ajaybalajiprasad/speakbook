@@ -152,7 +152,11 @@ function render(m: Msg): string {
     case "count":
       return `${cap(num(m.count))} ${m.count === 1 ? "record" : "records"}.`;
     case "bills_ready":
-      return `Bills ready for ${m.count} customers. Opening WhatsApp.`;
+      return m.customer
+        ? `Bill ready for ${m.customer}. Opening WhatsApp.`
+        : m.count === 1
+          ? "Bill ready for one customer. Opening WhatsApp."
+          : `Bills ready for ${m.count} customers. Opening WhatsApp.`;
     case "greeting":
       return "Hello! Press and speak.";
   }

@@ -1,8 +1,9 @@
 "use client";
 
+import { CHANGED } from "@/i18n/extra";
 import { useApp } from "./AppProvider";
 import { IconCheck, IconUndo } from "./icons";
-import { BalanceFigure, L, Money, qtyText, shortDate } from "./ui";
+import { BalanceFigure, Item, L, Money, qtyText, shortDate } from "./ui";
 
 export interface CardData {
   customer: string;
@@ -22,11 +23,14 @@ export interface CardData {
 export function ResultCard({
   data,
   onUndo,
+  changed = false,
 }: {
   data: CardData;
   onUndo: () => void;
+  /** The last turn was a correction: the status line says "Changed". */
+  changed?: boolean;
 }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const qty = qtyText(data.quantity, data.unit);
   const isPayment = data.kind === "payment";
   return (
@@ -38,7 +42,7 @@ export function ResultCard({
         <Money n={data.amount} className="text-3xl font-extrabold" />
       </div>
       <p className="mt-1 text-xl">
-        {isPayment ? t.paidLabel : data.item}
+        {isPayment ? t.paidLabel : <Item name={data.item} />}
         {qty && !isPayment ? ` · ${qty}` : ""}
         {data.kind === "sale" && (
           <span className="font-bold">
@@ -47,19 +51,34 @@ export function ResultCard({
           </span>
         )}
       </p>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-xl font-bold text-ok">
-          <IconCheck />
-          <L k="saved" small />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
+        <p className="flex min-w-0 items-center gap-2 text-xl font-bold text-ok">
+          <IconCheck className="shrink-0" />
+          {changed ? (
+            <span className="flex flex-col leading-tight">
+              <span>{CHANGED[lang]}</span>
+              {lang !== "en" && (
+                <span className="text-[13px] font-normal text-muted">
+                  {CHANGED.en}
+                </span>
+              )}
+            </span>
+          ) : (
+            <L k="saved" small />
+          )}
         </p>
-        <button type="button" className="btn btn-outline" onClick={onUndo}>
-          <IconUndo />
+        <button
+          type="button"
+          className="btn btn-outline max-w-full"
+          onClick={onUndo}
+        >
+          <IconUndo className="shrink-0" />
           <L k="undo" className="items-start" small />
         </button>
       </div>
       <p className="mt-3 text-lg text-muted">
-        {shortDate(data.date)}
-        {data.dueDate ? ` → ${shortDate(data.dueDate)}` : ""}
+        {shortDate(data.date, lang)}
+        {data.dueDate ? ` → ${shortDate(data.dueDate, lang)}` : ""}
       </p>
       {Object.keys(data.extra).length > 0 && (
         <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xl">

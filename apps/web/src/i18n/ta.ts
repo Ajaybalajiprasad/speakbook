@@ -110,7 +110,11 @@ function render(m: Msg): string {
     case "count":
       return `${m.count} பதிவுகள்.`;
     case "bills_ready":
-      return `${m.count} வாடிக்கையாளர்களுக்கு பில் தயார். WhatsApp திறக்கிறது.`;
+      return m.customer
+        ? `${m.customer} பில் தயார். WhatsApp திறக்கிறது.`
+        : m.count === 1
+          ? "ஒரு வாடிக்கையாளருக்கு பில் தயார். WhatsApp திறக்கிறது."
+          : `${m.count} வாடிக்கையாளர்களுக்கு பில் தயார். WhatsApp திறக்கிறது.`;
     case "greeting":
       return "வணக்கம்! அழுத்திப் பேசுங்கள்.";
   }
@@ -152,8 +156,8 @@ export const ta: Strings = {
     credit: "கடன்",
     balance: "பாக்கி",
     navHome: "முகப்பு",
-    navCustomers: "கணக்குகள்",
-    navAsk: "கேளுங்கள்",
+    navCustomers: "கணக்கு",
+    navAsk: "கேள்",
     navSettings: "அமைப்பு",
     answerNow: "அழுத்திப் பதில் சொல்லுங்கள்",
     saved: "சேமிக்கப்பட்டது",

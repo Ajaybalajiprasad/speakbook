@@ -1,8 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useRef } from "react";
 import { useVoiceTurn } from "@/logic/useVoiceTurn";
+import { useTypedBox } from "@/logic/useTypedBox";
 import { useApp } from "./AppProvider";
 import { AnswerList } from "./EntryList";
 import { useReveal } from "./useReveal";
@@ -13,7 +13,7 @@ import { TypedBox, VoicePanel } from "./VoicePanel";
 /** Ask: its own mic; the answer is spoken and written, with the matching list under it. */
 export function AskScreen() {
   const { lang, t } = useApp();
-  const typed = useSearchParams().get("type") === "1";
+  const typed = useTypedBox();
   const turn = useVoiceTurn(lang, "ask");
   const result = useRef<HTMLDivElement>(null);
   useReveal(result, turn.view.reply + (turn.view.rows?.length ?? ""));
@@ -32,7 +32,7 @@ export function AskScreen() {
             {[t.example1, t.example2].map((q) => (
               <li
                 key={q}
-                className="rounded-2xl bg-surface px-4 py-3 text-xl italic"
+                className="rounded-2xl bg-surface px-4 py-3 text-xl italic [overflow-wrap:anywhere]"
               >
                 “{q}”
               </li>

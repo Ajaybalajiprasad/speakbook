@@ -1,5 +1,6 @@
 "use client";
 
+import { itemName } from "@/i18n/extra";
 import type { Labels } from "@/i18n/types";
 import { useApp } from "./AppProvider";
 
@@ -30,6 +31,20 @@ export function L({
         </span>
       )}
     </span>
+  );
+}
+
+/** An item in the app language, with the English word small after it. */
+export function Item({ name }: { name: string }) {
+  const { lang } = useApp();
+  const native = itemName(lang, name);
+  return (
+    <>
+      {native}
+      {native !== name && (
+        <span className="ml-1 text-[0.8em] font-normal text-muted">{name}</span>
+      )}
+    </>
   );
 }
 
@@ -90,9 +105,9 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 /** "2026-11-28" -> "28 Nov". */
-export function shortDate(iso: string) {
+export function shortDate(iso: string, lang = "en") {
   const d = new Date(`${iso}T00:00:00Z`);
-  return d.toLocaleDateString("en-IN", {
+  return d.toLocaleDateString(`${lang}-IN`, {
     day: "numeric",
     month: "short",
     timeZone: "UTC",

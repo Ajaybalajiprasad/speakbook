@@ -44,7 +44,7 @@ export interface Pack {
     history: (n: number) => string;
     total: (a: number) => string;
     count: (n: number) => string;
-    billsReady: (n: number) => string;
+    billsReady: (n: number, customer?: string) => string;
     greeting: string;
   };
   bill: (v: string, c: string) => string;
@@ -131,7 +131,7 @@ export function makeStrings(p: Pack): Strings {
       case "count":
         return t.count(m.count);
       case "bills_ready":
-        return t.billsReady(m.count);
+        return t.billsReady(m.count, m.customer);
       case "greeting":
         return t.greeting;
     }

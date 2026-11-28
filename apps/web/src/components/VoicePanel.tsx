@@ -26,7 +26,7 @@ export function VoicePanel({ turn }: { turn: Turn }) {
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
       {view.heard && (
-        <p className="text-lg text-muted">
+        <p className="break-words [overflow-wrap:anywhere] text-lg text-muted">
           <span aria-hidden="true">“</span>
           {view.heard}
           <span aria-hidden="true">”</span>
@@ -44,24 +44,24 @@ export function VoicePanel({ turn }: { turn: Turn }) {
             />
           )}
           <p
-            className={`font-bold leading-snug ${phase === "saved" ? "text-xl" : "text-2xl"}`}
+            className={`min-w-0 break-words [overflow-wrap:anywhere] font-bold leading-snug ${phase === "saved" ? "text-xl" : "text-2xl"}`}
           >
             {view.reply}
           </p>
         </div>
       )}
       {view.serverDown && (
-        <p className="rounded-xl bg-surface p-3 text-lg font-bold">
+        <p className="break-words rounded-xl bg-surface p-3 text-lg font-bold">
           <L k="serverDown" />
         </p>
       )}
       {view.note === "denied" && (
-        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold">
+        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           {t.micDenied}
         </p>
       )}
       {view.note === "unsupported" && (
-        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold">
+        <p className="rounded-2xl border-2 border-owed bg-owed-soft p-4 text-lg font-bold [overflow-wrap:anywhere]">
           {t.noSpeech}
         </p>
       )}

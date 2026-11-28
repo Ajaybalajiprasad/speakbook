@@ -62,7 +62,12 @@ export const kn = makeStrings({
     history: (n) => `${n} ದಾಖಲೆಗಳು.`,
     total: (a) => `ಒಟ್ಟು ${a} ರೂಪಾಯಿ.`,
     count: (n) => `${n} ದಾಖಲೆಗಳು.`,
-    billsReady: (n) => `${n} ಗ್ರಾಹಕರಿಗೆ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`,
+    billsReady: (n, c) =>
+      c
+        ? `${c} ಅವರ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`
+        : n === 1
+          ? `ಒಬ್ಬ ಗ್ರಾಹಕರ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`
+          : `${n} ಗ್ರಾಹಕರಿಗೆ ಬಿಲ್ ಸಿದ್ಧ. WhatsApp ತೆರೆಯುತ್ತಿದೆ.`,
     greeting: "ನಮಸ್ಕಾರ! ಒತ್ತಿ ಮಾತನಾಡಿ.",
   },
   labels: {

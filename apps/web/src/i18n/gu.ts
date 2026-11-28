@@ -53,7 +53,12 @@ export const gu = makeStrings({
     history: (n) => `${n} નોંધ.`,
     total: (a) => `કુલ ${a} રૂપિયા.`,
     count: (n) => `${n} નોંધ.`,
-    billsReady: (n) => `${n} ગ્રાહકોનાં બિલ તૈયાર. WhatsApp ખોલું છું.`,
+    billsReady: (n, c) =>
+      c
+        ? `${c}નું બિલ તૈયાર. WhatsApp ખોલું છું.`
+        : n === 1
+          ? `એક ગ્રાહકનું બિલ તૈયાર. WhatsApp ખોલું છું.`
+          : `${n} ગ્રાહકોનાં બિલ તૈયાર. WhatsApp ખોલું છું.`,
     greeting: "નમસ્તે! દબાવીને બોલો.",
   },
   labels: {

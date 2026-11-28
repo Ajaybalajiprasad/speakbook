@@ -48,7 +48,7 @@ export type Msg =
   | { k: "history"; count: number }
   | { k: "total"; amount: number }
   | { k: "count"; count: number }
-  | { k: "bills_ready"; count: number }
+  | { k: "bills_ready"; count: number; customer?: string }
   | { k: "greeting" };
 
 export interface BillLine {

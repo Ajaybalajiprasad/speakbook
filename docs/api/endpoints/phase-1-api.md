@@ -68,7 +68,7 @@ The parser cannot tell which field a `number` answer is for, so it always uses `
 | `question` | Asks about records ("Who hasn't paid", "Last service for ...") | filter |
 | `correction` | Changes the last entry ("No, three litres") | only the changed fields |
 | `undo` | Delete the last entry | none |
-| `bills` | "Send bills" | none |
+| `bills` | "Send bills", "show the bills", "bill anuppu"; with a customer ("Door 12 bill", "send bill to Door 12") only that customer's bill | customer (optional) |
 | `yes` | Affirmative answer ("yes", "aamaa", "ஆமா") | none |
 | `no` | Negative answer when `awaiting` is `yes_no` and no new value is given | none |
 | `choice` | Picks one of `awaiting.options` ("first one", "Door 18") | choice_index |
