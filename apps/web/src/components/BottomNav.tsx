@@ -27,7 +27,10 @@ export function BottomNav() {
     >
       <ul className="mx-auto grid h-full max-w-3xl grid-cols-4">
         {ITEMS.map(({ href, key, Icon }) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
+          const active =
+            href === "/"
+              ? path === "/" || path.startsWith("/bills")
+              : path.startsWith(href);
           return (
             <li key={href} className="min-w-0">
               <Link
@@ -36,7 +39,7 @@ export function BottomNav() {
                 className={`nav-item ${active ? "nav-active" : ""}`}
               >
                 <Icon />
-                <span className="max-w-full truncate text-[14px] font-bold leading-tight">
+                <span className="max-w-full text-center text-[13.5px] font-bold leading-tight">
                   {t[key as keyof Labels] as string}
                 </span>
                 {lang !== "en" && (

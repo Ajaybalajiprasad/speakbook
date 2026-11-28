@@ -47,6 +47,9 @@ export function CustomerDetail({ id }: { id: string }) {
       {data && !data.customer && (
         <Empty>
           <L k="notFound" className="items-center" />
+          <Link href="/customers" className="btn btn-solid mt-4">
+            <L k="seeAllCustomers" className="items-center" small />
+          </Link>
         </Empty>
       )}
 
@@ -83,11 +86,19 @@ export function CustomerDetail({ id }: { id: string }) {
                     <p className="text-lg text-muted">
                       {shortDate(e.date)}
                       {e.kind === "sale" && ` · ${e.paid ? t.cash : t.credit}`}
-                      {Object.entries(e.extra).map(
-                        ([k, v]) =>
-                          ` · ${t.fields[k] ?? k.replaceAll("_", " ")} ${v}`,
-                      )}
                     </p>
+                    {Object.keys(e.extra).length > 0 && (
+                      <p className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xl">
+                        {Object.entries(e.extra).map(([k, v]) => (
+                          <span key={k} className="min-w-0">
+                            <span className="mr-2 text-base text-muted">
+                              {t.fields[k] ?? k.replaceAll("_", " ")}
+                            </span>
+                            <span className="font-bold">{v}</span>
+                          </span>
+                        ))}
+                      </p>
+                    )}
                   </div>
                   <Money
                     n={e.amount}

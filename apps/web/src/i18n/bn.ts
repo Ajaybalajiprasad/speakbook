@@ -49,6 +49,7 @@ export const bn = makeStrings({
     nothingToUndo: "সরানোর মতো কিছু নেই।",
     noRecords: "এর জন্য কোনো রেকর্ড নেই।",
     people: (n) => `${n} জন।`,
+    top: "প্রথম 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} টাকা।` : `${name}, ${a}।`,
     latest: (d, w, a) => `${d}। ${w}, ${a} টাকা।`,
@@ -120,6 +121,8 @@ export const bn = makeStrings({
     advance: "অগ্রিম",
     tapToChoose: "একটি বেছে নিন",
     loading: "লোড হচ্ছে…",
+    seeAllCustomers: "সব কাস্টমার দেখুন",
+    sendBill: "বিল পাঠান",
     fields: {
       quantity: "পরিমাণ",
       chest: "বুক",

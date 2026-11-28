@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { todayIso } from "@/db/dates";
 import { db } from "@/db/db";
 import {
@@ -18,6 +18,7 @@ import { initVoices, speak, speechLang } from "@/voice/speak";
 import { useApp } from "./AppProvider";
 import { EntryList, type RecentEntry } from "./EntryList";
 import { IconChevron } from "./icons";
+import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
 import { PendingBadge } from "./PendingBadge";
 import { ResultCard } from "./ResultCard";
@@ -60,10 +61,11 @@ export function HomeScreen() {
     return { ...e, customer: c?.name ?? "", balance: c?.balance ?? 0 };
   }, [entryId]);
 
-  // A new result card goes to the top, clear of the mic.
-  useEffect(() => {
-    if (entryId) window.scrollTo({ top: 0 });
-  }, [entryId]);
+  const result = useRef<HTMLDivElement>(null);
+  useReveal(
+    result,
+    turn.view.reply + (card?.id ?? "") + (turn.view.rows?.length ?? ""),
+  );
 
   // "Send bills": go to the bills page, which builds the rows from the records.
   const bills = turn.view.bills;
@@ -104,40 +106,42 @@ export function HomeScreen() {
 
       {typed && <TypedBox onSubmit={turn.submitText} />}
 
-      <VoicePanel turn={turn} />
+      <div ref={result} className="flex flex-col gap-5">
+        <VoicePanel turn={turn} />
 
-      {card && (
-        <ResultCard data={card} onOk={turn.dismiss} onUndo={turn.undoCard} />
-      )}
+        {card && <ResultCard data={card} onUndo={turn.undoCard} />}
 
-      {turn.view.rows && <AnswerList rows={turn.view.rows} />}
+        {turn.view.rows && <AnswerList rows={turn.view.rows} />}
+      </div>
 
-      <section className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-surface p-4">
-          <p className="text-lg font-bold">
-            <L k="todaysSales" />
-          </p>
-          <Money
-            n={sales ?? 0}
-            className="mt-1 block text-4xl font-extrabold"
-          />
-        </div>
-        <Link
-          href="/customers?filter=owes"
-          className="flex items-center justify-between gap-1 rounded-2xl bg-owed-soft p-4"
-        >
-          <span>
-            <span className="block text-lg font-bold">
-              <L k="pendingCredit" />
-            </span>
+      {turn.phase !== "asking" && (
+        <section className="grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-surface p-4">
+            <p className="text-lg font-bold">
+              <L k="todaysSales" />
+            </p>
             <Money
-              n={credit ?? 0}
-              className="mt-1 block text-4xl font-extrabold text-owed"
+              n={sales ?? 0}
+              className="mt-1 block text-4xl font-extrabold"
             />
-          </span>
-          <IconChevron className="shrink-0 text-owed" />
-        </Link>
-      </section>
+          </div>
+          <Link
+            href="/customers?filter=owes"
+            className="flex items-center justify-between gap-1 rounded-2xl bg-owed-soft p-4"
+          >
+            <span>
+              <span className="block text-lg font-bold">
+                <L k="pendingCredit" />
+              </span>
+              <Money
+                n={credit ?? 0}
+                className="mt-1 block text-4xl font-extrabold text-owed"
+              />
+            </span>
+            <IconChevron className="shrink-0 text-owed" />
+          </Link>
+        </section>
+      )}
 
       <PendingBadge queue={queue ?? []} onRetry={turn.retryQueue} />
 

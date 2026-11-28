@@ -123,6 +123,8 @@ export interface Labels {
   advance: string;
   tapToChoose: string;
   loading: string;
+  seeAllCustomers: string;
+  sendBill: string;
   /** Names of the `extra` columns; unknown keys fall back to the key itself. */
   fields: Record<string, string>;
 }

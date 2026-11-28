@@ -1,9 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import { useVoiceTurn } from "@/logic/useVoiceTurn";
 import { useApp } from "./AppProvider";
 import { AnswerList } from "./EntryList";
+import { useReveal } from "./useReveal";
 import { MicDock } from "./MicDock";
 import { L, PageTitle } from "./ui";
 import { TypedBox, VoicePanel } from "./VoicePanel";
@@ -13,6 +15,8 @@ export function AskScreen() {
   const { lang, t } = useApp();
   const typed = useSearchParams().get("type") === "1";
   const turn = useVoiceTurn(lang, "ask");
+  const result = useRef<HTMLDivElement>(null);
+  useReveal(result, turn.view.reply + (turn.view.rows?.length ?? ""));
   const started = turn.phase !== "idle" || turn.view.reply || turn.view.heard;
 
   return (
@@ -39,11 +43,13 @@ export function AskScreen() {
 
       {typed && <TypedBox onSubmit={turn.submitText} />}
 
-      <VoicePanel turn={turn} />
+      <div ref={result} className="flex flex-col gap-5">
+        <VoicePanel turn={turn} />
 
-      {turn.view.rows && turn.view.rows.length > 0 && (
-        <AnswerList rows={turn.view.rows} />
-      )}
+        {turn.view.rows && turn.view.rows.length > 0 && (
+          <AnswerList rows={turn.view.rows} />
+        )}
+      </div>
 
       <div style={{ height: "var(--dock-h)" }} aria-hidden="true" />
       <MicDock hold={turn.hold} phase={turn.phase} />

@@ -46,6 +46,7 @@ export const gu = makeStrings({
     nothingToUndo: "કાઢવા જેવું કંઈ નથી.",
     noRecords: "તેના માટે કોઈ નોંધ નથી.",
     people: (n) => `${n} લોકો.`,
+    top: "પહેલા 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} રૂપિયા.` : `${name}, ${a}.`,
     latest: (d, w, a) => `${d}. ${w}, ${a} રૂપિયા.`,
@@ -117,6 +118,8 @@ export const gu = makeStrings({
     advance: "એડવાન્સ",
     tapToChoose: "એક દબાવો",
     loading: "લોડ થઈ રહ્યું છે…",
+    seeAllCustomers: "બધા ગ્રાહકો જુઓ",
+    sendBill: "બિલ મોકલો",
     fields: {
       quantity: "જથ્થો",
       chest: "છાતી",

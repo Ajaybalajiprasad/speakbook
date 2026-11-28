@@ -47,6 +47,7 @@ export const mr = makeStrings({
     nothingToUndo: "काढण्यासारखे काही नाही.",
     noRecords: "त्यासाठी नोंदी नाहीत.",
     people: (n) => `${n} जण.`,
+    top: "पहिले 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} रुपये.` : `${name}, ${a}.`,
     latest: (d, w, a) => `${d}. ${w}, ${a} रुपये.`,
@@ -118,6 +119,8 @@ export const mr = makeStrings({
     advance: "आगाऊ",
     tapToChoose: "एक निवडा",
     loading: "लोड होत आहे…",
+    seeAllCustomers: "सर्व ग्राहक पहा",
+    sendBill: "बिल पाठवा",
     fields: {
       quantity: "प्रमाण",
       chest: "छाती",

@@ -19,7 +19,7 @@
   --ok-soft: #e1f3e6;
   --owed-soft: #fbe6e4;
   --nav-h: 76px;
-  --dock-h: 212px;
+  --dock-h: 172px;
   --tap: 56px;
 }
 
@@ -86,6 +86,10 @@ button {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.btn-lg {
+  min-height: 80px;
+  font-size: 1.5rem;
+}
 .btn-solid {
   background: var(--action);
   border-color: var(--action);
@@ -147,8 +151,8 @@ button {
 .mic {
   position: relative;
   display: flex;
-  width: 136px;
-  height: 136px;
+  width: 112px;
+  height: 112px;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;

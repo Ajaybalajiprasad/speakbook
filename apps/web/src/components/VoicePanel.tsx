@@ -74,7 +74,7 @@ export function VoicePanel({ turn }: { turn: Turn }) {
             <button
               key={o.id}
               type="button"
-              className="btn btn-outline min-h-16 justify-start text-left text-2xl"
+              className="btn btn-outline btn-lg"
               onClick={() => turn.choose(i)}
             >
               {o.text}
@@ -92,7 +92,7 @@ export function TypedBox({ onSubmit }: { onSubmit: (text: string) => void }) {
   const [text, setText] = useState("");
   return (
     <form
-      className="flex gap-2"
+      className="fixed inset-x-0 top-0 z-40 flex gap-2 border-b-2 border-line bg-bg p-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;

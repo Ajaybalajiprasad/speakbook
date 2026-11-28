@@ -135,8 +135,10 @@ function render(m: Msg): string {
     case "no_records":
       return "No records found for that.";
     case "unpaid_list": {
-      const [first, ...rest] = m.rows.slice(0, 3);
+      const all = m.rows.length <= 5;
+      const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);
       const parts = [`${people(m.count)}.`];
+      if (!all) parts.push("Top 3:");
       if (first) parts.push(`${first.name}, ${first.amount} rupees.`);
       for (const r of rest) parts.push(`${r.name}, ${r.amount}.`);
       return parts.join(" ");
@@ -221,6 +223,8 @@ export const en: Strings = {
     advance: "Advance",
     tapToChoose: "Tap one",
     loading: "Loading…",
+    seeAllCustomers: "See all customers",
+    sendBill: "Send bill",
     fields: {
       quantity: "Quantity",
       chest: "Chest",
@@ -237,9 +241,9 @@ export const en: Strings = {
       `${vendor} - bill for ${customer}`,
       ...lines.map((l) =>
         l.kind === "payment"
-          ? `${monthDay(l.date)}: paid Rs ${l.amount}`
-          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${l.quantity}${l.unit ? ` ${l.unit}` : ""}` : ""} - Rs ${l.amount}${l.paid ? " (cash)" : ""}`,
+          ? `${monthDay(l.date)}: paid ₹${l.amount}`
+          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${l.quantity}${l.unit ? ` ${l.unit}` : ""}` : ""} - ₹${l.amount}${l.paid ? " (cash)" : ""}`,
       ),
-      `Total due: Rs ${total}`,
+      `Total due: ₹${total}`,
     ].join("\n"),
 };

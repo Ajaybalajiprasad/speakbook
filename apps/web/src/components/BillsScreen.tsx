@@ -7,11 +7,17 @@ import { LANG_NAMES } from "@/i18n";
 import { buildBills } from "@/logic/bills";
 import { useApp } from "./AppProvider";
 import { billsRequestedFor } from "./billsFlag";
-import { Empty, L, Money, PageTitle, Skeleton } from "./ui";
+import { BalanceFigure, Empty, L, PageTitle, Skeleton } from "./ui";
+import { locale } from "@/voice/locale";
 
 /** One row per bill after "Send bills"; each WhatsApp button opens wa.me with the text filled in. */
 export function BillsScreen() {
-  const { settings, vendorId, t } = useApp();
+  const { settings, vendorId, t, lang } = useApp();
+  const month = (l: string) =>
+    new Date().toLocaleDateString(l, {
+      month: "long",
+      timeZone: "Asia/Kolkata",
+    });
   const [requested, setRequested] = useState<boolean | null>(null);
   useEffect(() => {
     setRequested(billsRequestedFor() === vendorId);
@@ -28,6 +34,12 @@ export function BillsScreen() {
   return (
     <main>
       <PageTitle k="bills" />
+      <p className="-mt-3 mb-4 text-xl font-bold text-muted">
+        {month(locale(lang))}
+        {lang !== "en" && (
+          <span className="ml-2 font-normal">{month("en-IN")}</span>
+        )}
+      </p>
       {(requested === null || (requested && !bills)) && <Skeleton rows={4} />}
       {requested === false && (
         <Empty>
@@ -46,14 +58,21 @@ export function BillsScreen() {
                 <p className="break-words text-2xl font-extrabold">{b.name}</p>
                 <p className="text-lg text-muted">{LANG_NAMES[b.language]}</p>
               </div>
-              <Money n={b.total} className="text-3xl font-extrabold" />
+              <span className="text-right">
+                <BalanceFigure n={b.total} className="text-3xl" />
+                {b.total === 0 && (
+                  <span className="block text-lg font-bold text-ok">
+                    ✓ {t.paidLabel}
+                  </span>
+                )}
+              </span>
               <a
                 href={b.link}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ok w-full sm:w-auto"
               >
-                {t.openWhatsApp}
+                <L k="sendBill" className="items-center" small />
               </a>
             </li>
           ))}

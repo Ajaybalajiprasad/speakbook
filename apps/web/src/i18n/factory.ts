@@ -37,6 +37,8 @@ export interface Pack {
     nothingToUndo: string;
     noRecords: string;
     people: (n: number) => string;
+    /** "Top 3:" lead-in when more than 5 people are listed. */
+    top: string;
     nameAmount: (name: string, a: number, first: boolean) => string;
     latest: (date: string, what: string, a: number) => string;
     history: (n: number) => string;
@@ -115,9 +117,10 @@ export function makeStrings(p: Pack): Strings {
       case "unpaid_list":
         return [
           t.people(m.count),
-          ...m.rows
-            .slice(0, 3)
-            .map((r, i) => t.nameAmount(r.name, r.amount, i === 0)),
+          ...(m.rows.length > 5 ? [t.top] : []),
+          ...(m.rows.length > 5 ? m.rows.slice(0, 3) : m.rows).map((r, i) =>
+            t.nameAmount(r.name, r.amount, i === 0),
+          ),
         ].join(" ");
       case "latest":
         return t.latest(monthDay(m.date), m.what, m.amount);
@@ -142,10 +145,10 @@ export function makeStrings(p: Pack): Strings {
         p.bill(vendor, customer),
         ...lines.map((l) =>
           l.kind === "payment"
-            ? `${monthDay(l.date)}: ${p.paidWord} ${p.rs} ${l.amount}`
-            : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ${p.rs} ${l.amount}${l.paid ? ` (${p.cashWord})` : ""}`,
+            ? `${monthDay(l.date)}: ${p.paidWord} ${p.rs}${l.amount}`
+            : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ${p.rs}${l.amount}${l.paid ? ` (${p.cashWord})` : ""}`,
         ),
-        `${p.totalDue}: ${p.rs} ${total}`,
+        `${p.totalDue}: ${p.rs}${total}`,
       ].join("\n"),
   };
 }

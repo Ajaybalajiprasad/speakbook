@@ -47,6 +47,7 @@ export const te = makeStrings({
     nothingToUndo: "తొలగించడానికి ఏమీ లేదు.",
     noRecords: "దానికి రికార్డులు లేవు.",
     people: (n) => `${n} మంది.`,
+    top: "మొదటి 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} రూపాయలు.` : `${name}, ${a}.`,
     latest: (d, w, a) => `${d}. ${w}, ${a} రూపాయలు.`,
@@ -90,7 +91,7 @@ export const te = makeStrings({
     navHome: "హోమ్",
     navCustomers: "కస్టమర్లు",
     navAsk: "అడగండి",
-    navSettings: "సెట్టింగ్స్",
+    navSettings: "అమరికలు",
     answerNow: "నొక్కి జవాబు చెప్పండి",
     saved: "సేవ్ అయింది",
     undo: "రద్దు",
@@ -118,6 +119,8 @@ export const te = makeStrings({
     advance: "ముందస్తు",
     tapToChoose: "ఒకదాన్ని నొక్కండి",
     loading: "లోడ్ అవుతోంది…",
+    seeAllCustomers: "అందరు కస్టమర్లను చూడండి",
+    sendBill: "బిల్లు పంపు",
     fields: {
       quantity: "పరిమాణం",
       chest: "ఛాతీ",

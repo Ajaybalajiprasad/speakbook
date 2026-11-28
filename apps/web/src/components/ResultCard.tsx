@@ -18,14 +18,12 @@ export interface CardData {
   balance: number;
 }
 
-/** The saved entry: customer, item, quantity, date, with ✓ keep and ✗ undo. */
+/** The saved entry: customer, item, quantity, date, a "Saved" status line and Undo. */
 export function ResultCard({
   data,
-  onOk,
   onUndo,
 }: {
   data: CardData;
-  onOk: () => void;
   onUndo: () => void;
 }) {
   const { t } = useApp();
@@ -49,11 +47,11 @@ export function ResultCard({
           </span>
         )}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" className="btn btn-ok" onClick={onOk}>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-xl font-bold text-ok">
           <IconCheck />
-          <L k="saved" className="items-start" small />
-        </button>
+          <L k="saved" small />
+        </p>
         <button type="button" className="btn btn-outline" onClick={onUndo}>
           <IconUndo />
           <L k="undo" className="items-start" small />

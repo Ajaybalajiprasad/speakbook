@@ -55,6 +55,7 @@ export const kn = makeStrings({
     nothingToUndo: "ತೆಗೆಯಲು ಏನೂ ಇಲ್ಲ.",
     noRecords: "ಅದಕ್ಕೆ ದಾಖಲೆಗಳು ಇಲ್ಲ.",
     people: (n) => `${n} ಜನ.`,
+    top: "ಮೊದಲ 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} ರೂಪಾಯಿ.` : `${name}, ${a}.`,
     latest: (d, w, a) => `${d}. ${w}, ${a} ರೂಪಾಯಿ.`,
@@ -98,7 +99,7 @@ export const kn = makeStrings({
     navHome: "ಮುಖಪುಟ",
     navCustomers: "ಗ್ರಾಹಕರು",
     navAsk: "ಕೇಳಿ",
-    navSettings: "ಸೆಟ್ಟಿಂಗ್ಸ್",
+    navSettings: "ಸೆಟ್ಟಿಂಗ್",
     answerNow: "ಒತ್ತಿ ಉತ್ತರಿಸಿ",
     saved: "ಉಳಿಸಲಾಗಿದೆ",
     undo: "ರದ್ದು",
@@ -126,6 +127,8 @@ export const kn = makeStrings({
     advance: "ಮುಂಗಡ",
     tapToChoose: "ಒಂದನ್ನು ಒತ್ತಿ",
     loading: "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+    seeAllCustomers: "ಎಲ್ಲಾ ಗ್ರಾಹಕರನ್ನು ನೋಡಿ",
+    sendBill: "ಬಿಲ್ ಕಳುಹಿಸಿ",
     fields: {
       quantity: "ಪ್ರಮಾಣ",
       chest: "ಎದೆ",

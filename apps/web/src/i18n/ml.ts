@@ -47,6 +47,7 @@ export const ml = makeStrings({
     nothingToUndo: "നീക്കാൻ ഒന്നുമില്ല.",
     noRecords: "അതിന് രേഖകൾ ഇല്ല.",
     people: (n) => `${n} പേർ.`,
+    top: "ആദ്യ 3:",
     nameAmount: (name, a, first) =>
       first ? `${name}, ${a} രൂപ.` : `${name}, ${a}.`,
     latest: (d, w, a) => `${d}. ${w}, ${a} രൂപ.`,
@@ -118,6 +119,8 @@ export const ml = makeStrings({
     advance: "അഡ്വാൻസ്",
     tapToChoose: "ഒന്ന് തൊടൂ",
     loading: "ലോഡ് ചെയ്യുന്നു…",
+    seeAllCustomers: "എല്ലാ കസ്റ്റമർമാരെയും കാണുക",
+    sendBill: "ബിൽ അയയ്ക്കൂ",
     fields: {
       quantity: "അളവ്",
       chest: "നെഞ്ച്",

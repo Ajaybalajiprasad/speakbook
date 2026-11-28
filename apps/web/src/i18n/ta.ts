@@ -93,8 +93,10 @@ function render(m: Msg): string {
     case "no_records":
       return "அதற்கு பதிவுகள் எதுவும் இல்லை.";
     case "unpaid_list": {
-      const [first, ...rest] = m.rows.slice(0, 3);
+      const all = m.rows.length <= 5;
+      const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);
       const parts = [`${m.count} பேர்.`];
+      if (!all) parts.push("முதல் 3:");
       if (first) parts.push(`${first.name}, ${first.amount} ரூபாய்.`);
       for (const r of rest) parts.push(`${r.name}, ${r.amount}.`);
       return parts.join(" ");
@@ -150,7 +152,7 @@ export const ta: Strings = {
     credit: "கடன்",
     balance: "பாக்கி",
     navHome: "முகப்பு",
-    navCustomers: "வாடிக்கையாளர்",
+    navCustomers: "கணக்குகள்",
     navAsk: "கேளுங்கள்",
     navSettings: "அமைப்பு",
     answerNow: "அழுத்திப் பதில் சொல்லுங்கள்",
@@ -180,6 +182,8 @@ export const ta: Strings = {
     advance: "முன்பணம்",
     tapToChoose: "ஒன்றைத் தொடுங்கள்",
     loading: "ஏற்றுகிறது…",
+    seeAllCustomers: "அனைத்து வாடிக்கையாளர்களையும் பார்",
+    sendBill: "பில் அனுப்பு",
     fields: {
       quantity: "அளவு",
       chest: "மார்பு",
@@ -196,9 +200,9 @@ export const ta: Strings = {
       `${vendor} - ${customer} பில்`,
       ...lines.map((l) =>
         l.kind === "payment"
-          ? `${monthDay(l.date)}: கட்டியது ரூ ${l.amount}`
-          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ரூ ${l.amount}${l.paid ? " (ரொக்கம்)" : ""}`,
+          ? `${monthDay(l.date)}: கட்டியது ₹${l.amount}`
+          : `${monthDay(l.date)}: ${l.item}${l.quantity != null ? ` ${qty(l.quantity, l.unit)}` : ""} - ₹${l.amount}${l.paid ? " (ரொக்கம்)" : ""}`,
       ),
-      `மொத்த பாக்கி: ரூ ${total}`,
+      `மொத்த பாக்கி: ₹${total}`,
     ].join("\n"),
 };

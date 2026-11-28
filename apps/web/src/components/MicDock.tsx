@@ -35,7 +35,7 @@ export function MicDock({ hold, phase }: { hold: Hold; phase: Phase }) {
       className="fixed inset-x-0 z-20 border-t-2 border-line bg-bg"
       style={{ bottom: "var(--nav-h)" }}
     >
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 pb-2 pt-3">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 pb-1 pt-2">
         <button
           type="button"
           className="mic"
@@ -65,10 +65,10 @@ export function MicDock({ hold, phase }: { hold: Hold; phase: Phase }) {
               style={{ borderColor: "#ffffff66", borderTopColor: "#fff" }}
             />
           ) : (
-            <IconMic width={64} height={64} />
+            <IconMic width={56} height={56} />
           )}
         </button>
-        <p className="text-center text-xl font-extrabold" aria-live="polite">
+        <p className="text-center text-lg font-extrabold" aria-live="polite">
           <L k={label} className="items-center" />
         </p>
       </div>
