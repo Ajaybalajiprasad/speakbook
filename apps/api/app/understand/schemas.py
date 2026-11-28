@@ -66,8 +66,17 @@ class ParseMeta(BaseModel):
     context: Context
 
 
+SpokenText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class Alternative(BaseModel):
+    text: SpokenText
+    confidence: float = Field(default=0.0, ge=0, le=1)
+
+
 class UnderstandRequest(ParseMeta):
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    text: SpokenText
+    alternatives: list[Alternative] | None = Field(default=None, min_length=1, max_length=5)
 
 
 ExtraValue = float | int | str
@@ -105,6 +114,7 @@ class ParsedResult(BaseModel):
 
 class UnderstandData(BaseModel):
     source: Literal["ai", "rules"]
+    used_text: str
     result: ParsedResult
 
 

@@ -1,5 +1,6 @@
 import { ApiError } from "@/api/client";
 import type {
+  Alternative,
   Awaiting,
   Context,
   ExtraValue,
@@ -85,6 +86,8 @@ export interface Outcome {
   parsed?: ParsedResult;
   source?: "ai" | "rules";
   serverDown?: boolean;
+  /** The transcript that was parsed (the chosen alternative), when one was sent. */
+  heard?: string;
 }
 
 export function awaitingFor(p: Pending | null): Awaiting {
@@ -183,6 +186,8 @@ function draftFrom(p: ParsedResult, today: string): Draft {
  */
 export async function runTurn(input: {
   text?: string;
+  /** Recognizer alternatives (best first); sent when there are 2 or more. */
+  alternatives?: Alternative[];
   parsed?: ParsedResult;
   source?: "ai" | "rules";
   lang: Lang;
@@ -192,9 +197,16 @@ export async function runTurn(input: {
   const ctx = await loadCtx(input.lang);
   let parsed = input.parsed;
   let source = input.source;
-  const text = input.text?.trim() ?? "";
+  let text = input.text?.trim() ?? "";
   if (!parsed) {
     if (!text) return didntCatch(input.pending);
+    const alts = (input.alternatives ?? [])
+      .map((a) => ({
+        text: a.text.trim().slice(0, 500),
+        confidence: a.confidence,
+      }))
+      .filter((a) => a.text)
+      .slice(0, 5);
     try {
       const r = await understand({
         text: text.slice(0, 500),
@@ -207,9 +219,11 @@ export async function runTurn(input: {
           customers: contextNames(ctx.customers),
           items: ctx.vendor.prices,
         },
+        alternatives: alts.length > 1 ? alts : undefined,
       });
       parsed = r.result;
       source = r.source;
+      text = r.used_text || text;
     } catch (e) {
       const down =
         e instanceof ApiError &&
@@ -218,7 +232,7 @@ export async function runTurn(input: {
     }
   }
   const out = await handle(parsed, text, input.pending, ctx);
-  return { ...out, parsed, source };
+  return { ...out, parsed, source, heard: text };
 }
 
 async function handle(

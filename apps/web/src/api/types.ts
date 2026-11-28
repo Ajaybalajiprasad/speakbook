@@ -61,20 +61,30 @@ export interface ParsedResult {
   confidence: number;
 }
 
+/** One recognizer hypothesis for the same utterance. */
+export interface Alternative {
+  text: string;
+  confidence: number;
+}
+
 export interface UnderstandRequest {
   text: string;
   language: Lang;
   screen?: Screen;
   awaiting?: Awaiting;
   context: Context;
+  /** 1-5, best first; the server parses the most complete one. */
+  alternatives?: Alternative[];
 }
 
 export interface UnderstandData {
   source: "ai" | "rules";
+  /** The text that was parsed: `text`, or the chosen alternative. */
+  used_text: string;
   result: ParsedResult;
 }
 
-export type TranscribeMeta = Omit<UnderstandRequest, "text">;
+export type TranscribeMeta = Omit<UnderstandRequest, "text" | "alternatives">;
 
 export interface TranscribeData {
   transcript: string;

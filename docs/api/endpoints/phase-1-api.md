@@ -131,6 +131,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 | `screen` | `home` or `ask` | no (default `home`) | |
 | `awaiting` | Awaiting or null | no (default `null`) | |
 | `context` | Context | yes | |
+| `alternatives` | `{text, confidence}[]` | no (default `null`) | 1-5 items. `text` 1-500 chars after trim, `confidence` 0-1. The recognizer's alternatives for the same utterance, best first; `text` should equal the first |
 
 ```json
 {
@@ -154,6 +155,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
   "success": true,
   "data": {
     "source": "rules",
+    "used_text": "Kumar rendu tea credit",
     "result": {
       "intent": "entry", "customer": "Kumar", "item": "tea", "quantity": 2, "unit": "cup",
       "amount": null, "paid": false, "date": "2026-11-28", "due_date": null,
@@ -162,6 +164,8 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
   }
 }
 ```
+
+`used_text` (string, not nullable) is the text that was parsed: `text` when `alternatives` is absent, otherwise the chosen alternative.
 
 `source` is `"ai"` when Gemini returned valid output within 2.5 s, else `"rules"`. Gemini timeout, quota, network error or schema mismatch is never an error: it falls back to rules. An unparseable text is `200` with `intent:"unclear"`.
 
@@ -173,6 +177,22 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 | 500 | `INTERNAL_ERROR` | Unhandled |
 
 Never 502, 503 or 413.
+
+### Choosing an alternative
+
+When `alternatives` is sent, every candidate (the alternatives, plus `text` with confidence 0 if it is not among them) is parsed by the rules, which is fast and needs no key, and scored:
+
+1. `intent:"unclear"` scores lowest.
+2. `entry` / `payment` with no `awaiting`: one point each for a customer and for a number (`quantity`, `amount` or a numeric `extra`); both present is complete.
+3. Any other intent, or an `entry` that answers an open `awaiting` question, counts as complete.
+
+Ties go to the higher rules `confidence` (0.9 over 0.5), then the higher recognizer `confidence`, then the earlier candidate. The chosen text then goes through the normal path (Gemini, else rules) and is returned as `used_text`. Example:
+
+```json
+{ "text": "door twelve to liter", "alternatives": [{"text":"door twelve to liter","confidence":0.82},{"text":"Door 12 two litre","confidence":0.61}], "language": "en", "context": {"today":"2026-11-28","trade":"milk","customers":["Door 12"],"items":{"milk":60}} }
+```
+
+returns `used_text:"Door 12 two litre"` with `customer:"Door 12"`, `quantity:2`.
 
 ### Notes
 

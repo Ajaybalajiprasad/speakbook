@@ -21,3 +21,7 @@ export function setBillLanguage(lang: Lang) {
 export function setActiveVendor(vendorId: string) {
   return db.settings.update("app", { activeVendorId: vendorId });
 }
+
+export function setEarcons(on: boolean) {
+  return db.settings.update("app", { earcons: on });
+}

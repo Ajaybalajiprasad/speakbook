@@ -10,6 +10,8 @@ export interface Settings {
   billLanguage: Lang;
   activeVendorId: string;
   seeded: boolean;
+  /** Short Web Audio tones on mic start/stop, save and error. Absent = on. */
+  earcons?: boolean;
 }
 
 export interface Vendor {
