@@ -184,6 +184,11 @@ def _match_item(tok: Tok, lex: Lexicon, items: dict[str, int]) -> str | None:
     return canon
 
 
+def _is_item(tok: Tok, lex: Lexicon, items: dict[str, int]) -> bool:
+    m = _match_item(tok, lex, items)
+    return bool(m) and (any(c.startswith("item:") for c in tok.cats) or m in items)
+
+
 def _door_customer(toks: list[Tok]) -> str | None:
     for i, t in enumerate(toks[:-1]):
         nxt = toks[i + 1]
@@ -479,30 +484,43 @@ def parse(req: UnderstandRequest) -> ParsedResult:
     ):
         return _blank("bills")
 
-    # "No, three litres" is a correction; a bare "no" answers a yes/no question.
-    if content and "kw:no" in content[0].cats:
-        rest = content[1:]
-        while rest and "kw:no" in rest[0].cats:
-            rest = rest[1:]
-        for t in content[: len(content) - len(rest)]:
-            t.used = True
-        if rest or customer:
-            f = _extract_fields(toks, lex, req)
-            if f.evidence or customer:
-                return _blank(
-                    "correction",
-                    customer=customer,
-                    item=f.item,
-                    quantity=tidy(f.quantity) if f.quantity is not None else None,
-                    unit=f.unit,
-                    amount=f.amount,
-                    paid=bool(f.paid),
-                    date=f.date,
-                    due_date=f.due_date,
-                    extra=f.extra,
-                )
-        if not rest:
-            return _blank("no")
+    # Corrections: a leading "no"/"illa", or a correction word anywhere ("sorry", "actually",
+    # "was", "change", "make it", "maathu", "thappu"), followed by a new value. A bare "no"
+    # answers a yes/no question.
+    lead = 0
+    while lead < len(content) and content[lead].cats & {"kw:no", "kw:corr"}:
+        lead += 1
+    lead_no = lead > 0 and "kw:no" in content[0].cats
+    asking = req.screen == "ask" or "?" in req.text or _has(toks, "kw:q")
+    corr = [t for t in content if "kw:corr" in t.cats] if not asking else []
+    if lead_no or corr:
+        fresh = (
+            not lead_no
+            and customer is not None
+            and any(_is_item(t, lex, ctx.items) for t in content if not t.used)
+        )
+        if not fresh:
+            signal = content[:lead] + corr
+            for t in signal:
+                t.used = True
+            rest = [t for t in content if not t.used]
+            if rest or customer:
+                f = _extract_fields(toks, lex, req)
+                if f.evidence or customer:
+                    return _blank(
+                        "correction",
+                        customer=customer,
+                        item=f.item,
+                        quantity=tidy(f.quantity) if f.quantity is not None else None,
+                        unit=f.unit,
+                        amount=f.amount,
+                        paid=bool(f.paid),
+                        date=f.date,
+                        due_date=f.due_date,
+                        extra=f.extra,
+                    )
+            if lead_no and not rest:
+                return _blank("no")
 
     only_yes = bool(content) and all("kw:yes" in t.cats for t in content)
     if only_yes or (isinstance(awaiting, YesNoAwaiting) and _has(toks, "kw:yes")):

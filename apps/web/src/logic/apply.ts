@@ -450,6 +450,15 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
   const itemName = item ?? keys[0] ?? "item";
   const quantity = draft.quantity ?? 1;
 
+  const repeat = await recentSameEntry(
+    ctx,
+    customerId,
+    itemName,
+    draft,
+    quantity,
+  );
+  if (repeat) return applyChange(repeat, { quantity }, ctx, true);
+
   if (!draft.checked) {
     const history = await entriesOfCustomer(vendor.id, customerId);
     const u = findUnusual(vendor, history, {
@@ -568,17 +577,30 @@ async function mergeFields(
   };
 }
 
-/** "No, three litres": changes only the spoken fields of the last entry. */
+/** Newest entry of one customer: today's newest first, else the latest by date. */
+async function latestOfCustomer(ctx: Ctx, customerId: string) {
+  const rows = await entriesOfCustomer(ctx.vendor.id, customerId);
+  const newest = (xs: Entry[]) =>
+    [...xs].sort(
+      (a, b) =>
+        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+    )[0];
+  return newest(rows.filter((e) => e.date === ctx.today)) ?? newest(rows);
+}
+
+/**
+ * "No, three litres": changes only the spoken fields. A named customer picks
+ * that customer's latest entry (today first); otherwise the vendor's last entry.
+ */
 async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
-  const last = await lastEntry(ctx.vendor.id);
-  if (!last)
-    return { msgs: [{ k: "nothing_to_undo" }], ok: null, pending: null };
+  let target: Entry | undefined;
+  const named = p.customer ? matchCustomers(p.customer, ctx.customers) : [];
+  if (named.length === 1)
+    target = await latestOfCustomer(ctx, named[0].customer.id);
+  else target = await lastEntry(ctx.vendor.id);
+  if (!target) return { msgs: [{ k: "no_records" }], ok: null, pending: null };
   const ch: Partial<Entry> = {};
-  if (p.customer) {
-    const m = matchCustomers(p.customer, ctx.customers);
-    if (m.length === 1) ch.customerId = m[0].customer.id;
-  }
-  if (last.kind === "payment") {
+  if (target.kind === "payment") {
     const n = p.amount ?? p.quantity;
     if (n != null) ch.amount = Math.round(n);
   } else {
@@ -589,24 +611,29 @@ async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
     if (p.paid) ch.paid = true;
     if (p.due_date) ch.dueDate = p.due_date;
     const extra = normExtra(p.extra);
-    if (Object.keys(extra).length) ch.extra = { ...last.extra, ...extra };
-    if (p.amount == null && (ch.quantity != null || ch.item)) {
-      const item = ch.item ?? last.item;
-      const price = ctx.vendor.prices[item];
-      if (price != null)
-        ch.amount = Math.round((ch.quantity ?? last.quantity ?? 1) * price);
-    }
+    if (Object.keys(extra).length) ch.extra = { ...target.extra, ...extra };
   }
-  if (p.date) ch.date = p.date;
   if (p.notes) ch.notes = p.notes;
   if (!Object.keys(ch).length) return didntCatch(null);
+  return applyChange(target, ch, ctx, p.amount == null);
+}
 
-  const next = { ...last, ...ch };
+/** Updates one entry, re-prices it when asked, recomputes the balance, replies "Changed. …". */
+async function applyChange(
+  target: Entry,
+  ch: Partial<Entry>,
+  ctx: Ctx,
+  reprice: boolean,
+): Promise<Outcome> {
+  if (reprice && target.kind === "sale" && (ch.quantity != null || ch.item)) {
+    const price = ctx.vendor.prices[ch.item ?? target.item];
+    if (price != null)
+      ch.amount = Math.round((ch.quantity ?? target.quantity ?? 1) * price);
+  }
+  const next = { ...target, ...ch };
   await db.transaction("rw", db.entries, db.customers, async () => {
-    await db.entries.update(last.id, ch);
-    await recomputeBalance(last.customerId);
-    if (next.customerId !== last.customerId)
-      await recomputeBalance(next.customerId);
+    await db.entries.update(target.id, ch);
+    await recomputeBalance(target.customerId);
   });
   const name = (await db.customers.get(next.customerId))?.name ?? "";
   const msg: Msg =
@@ -618,7 +645,44 @@ async function correctLast(p: ParsedResult, ctx: Ctx): Promise<Outcome> {
           unit: next.unit,
         }
       : { k: "changed_money", customer: name, amount: next.amount };
-  return { msgs: [msg], ok: true, pending: null, entryId: last.id };
+  return { msgs: [msg], ok: true, pending: null, entryId: target.id };
+}
+
+const SAME_ENTRY_MS = 2 * 60_000;
+
+function sameExtra(
+  a: Record<string, ExtraValue>,
+  b: Record<string, ExtraValue>,
+) {
+  return Object.entries(b).every(([k, v]) => String(a[k]) === String(v));
+}
+
+/**
+ * A sale for the same customer, item and date saved under 2 minutes ago that
+ * differs only in quantity: the vendor is restating it, not adding a second one.
+ */
+async function recentSameEntry(
+  ctx: Ctx,
+  customerId: string,
+  item: string,
+  draft: Draft,
+  quantity: number,
+) {
+  const now = Date.now();
+  const rows = await entriesOfCustomer(ctx.vendor.id, customerId);
+  return rows
+    .filter(
+      (e) =>
+        e.kind === "sale" &&
+        e.item === item &&
+        e.date === draft.date &&
+        now - Date.parse(e.createdAt) < SAME_ENTRY_MS &&
+        e.quantity !== quantity &&
+        e.paid === draft.paid &&
+        sameExtra(e.extra, draft.extra) &&
+        draft.amount == null,
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 }
 
 /** Deletes one entry (voice "Undo" on the last one, or ✗ on the card). */

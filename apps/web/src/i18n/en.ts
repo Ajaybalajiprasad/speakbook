@@ -225,6 +225,7 @@ export const en: Strings = {
     loading: "Loading…",
     seeAllCustomers: "See all customers",
     sendBill: "Send bill",
+    sendReceipt: "Send receipt",
     fields: {
       quantity: "Quantity",
       chest: "Chest",

@@ -121,6 +121,7 @@ export const ml = makeStrings({
     loading: "ലോഡ് ചെയ്യുന്നു…",
     seeAllCustomers: "എല്ലാ കസ്റ്റമർമാരെയും കാണുക",
     sendBill: "ബിൽ അയയ്ക്കൂ",
+    sendReceipt: "രസീത് അയയ്ക്കൂ",
     fields: {
       quantity: "അളവ്",
       chest: "നെഞ്ച്",

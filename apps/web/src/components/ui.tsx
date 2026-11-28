@@ -10,10 +10,13 @@ export function L({
   k,
   className = "",
   small = false,
+  inverse = false,
 }: {
   k: LabelKey;
   className?: string;
   small?: boolean;
+  /** On a dark or filled background: English line in white. */
+  inverse?: boolean;
 }) {
   const { t, en, lang } = useApp();
   return (
@@ -21,7 +24,7 @@ export function L({
       <span>{t[k]}</span>
       {lang !== "en" && (
         <span
-          className={`font-normal text-muted ${small ? "text-[13px]" : "text-[15px]"}`}
+          className={`font-normal ${inverse ? "text-white" : "text-muted"} ${small ? "text-[13px]" : "text-[15px]"}`}
         >
           {en[k]}
         </span>

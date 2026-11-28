@@ -125,6 +125,7 @@ export interface Labels {
   loading: string;
   seeAllCustomers: string;
   sendBill: string;
+  sendReceipt: string;
   /** Names of the `extra` columns; unknown keys fall back to the key itself. */
   fields: Record<string, string>;
 }

@@ -184,6 +184,7 @@ export const ta: Strings = {
     loading: "ஏற்றுகிறது…",
     seeAllCustomers: "அனைத்து வாடிக்கையாளர்களையும் பார்",
     sendBill: "பில் அனுப்பு",
+    sendReceipt: "ரசீது அனுப்பு",
     fields: {
       quantity: "அளவு",
       chest: "மார்பு",

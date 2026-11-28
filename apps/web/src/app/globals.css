@@ -36,9 +36,8 @@
   --color-ok-soft: var(--ok-soft);
   --color-owed-soft: var(--owed-soft);
   --font-sans:
-    system-ui, "Noto Sans", "Noto Sans Tamil", "Noto Sans Telugu",
-    "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali",
-    "Noto Sans Devanagari", "Noto Sans Gujarati", Roboto, sans-serif;
+    system-ui, var(--font-ta), var(--font-te), var(--font-kn), var(--font-ml),
+    var(--font-bn), var(--font-dv), var(--font-gu), Roboto, sans-serif;
 }
 
 html {

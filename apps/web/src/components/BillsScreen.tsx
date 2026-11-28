@@ -70,9 +70,14 @@ export function BillsScreen() {
                 href={b.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-ok w-full sm:w-auto"
+                className={`btn w-full sm:w-auto ${b.total === 0 ? "btn-outline" : "btn-ok"}`}
               >
-                <L k="sendBill" className="items-center" small />
+                <L
+                  k={b.total === 0 ? "sendReceipt" : "sendBill"}
+                  className="items-center"
+                  small
+                  inverse={b.total !== 0}
+                />
               </a>
             </li>
           ))}

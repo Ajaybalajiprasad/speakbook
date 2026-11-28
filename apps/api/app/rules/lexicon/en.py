@@ -24,7 +24,8 @@ WORDS: dict[str, list[str]] = {
     "kw:bill": ["bill", "bills", "invoice", "invoices"],
     "kw:send": ["send", "share", "whatsapp"],
     "kw:yes": ["yes", "yeah", "yep", "ok", "okay", "sure", "correct", "right", "fine"],
-    "kw:no": ["no", "nope", "wrong", "not"],
+    "kw:no": ["no", "nope", "not"],
+    "kw:corr": ["sorry", "change", "make", "actually", "was", "wrong", "mistake", "instead"],
     "kw:q": ["who", "whom", "which", "what", "when", "how", "show", "list", "tell", "whose"],
     "kw:neg": ["hasn", "haven", "didn", "not", "never", "yet", "isn", "don", "doesn", "t"],
     "kw:unpaid": ["unpaid", "pending", "owe", "owes", "owing", "balance", "balances", "dues"],
@@ -82,10 +83,11 @@ WORDS: dict[str, list[str]] = {
     "item:churidar": ["churidar"],
     "item:saree": ["saree"],
     "stop": [
-        "a", "an", "the", "to", "for", "of", "and", "is", "was", "has", "have", "had", "did",
+        "pls", "plz", "hmm", "umm", "uh", "oh",
+        "a", "an", "the", "to", "for", "of", "and", "is", "has", "have", "had", "did",
         "do", "does", "in", "at", "with", "please", "him", "her", "he", "she", "they", "it",
         "me", "my", "us", "give", "gave him", "take", "took", "bought", "buy", "sold", "add",
         "put", "write", "entry", "then", "now", "sir", "madam", "one more", "more", "also",
-        "make", "it's", "s", "change", "date", "from", "till", "until", "are", "be",
+        "it's", "s", "date", "from", "till", "until", "are", "be",
     ],
 }  # fmt: skip

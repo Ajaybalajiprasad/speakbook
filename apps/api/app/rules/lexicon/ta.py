@@ -84,6 +84,8 @@ WORDS: dict[str, list[str]] = {
         "aamaa", "aama", "aam", "aamam", "amaa", "sari", "seri", "correct", "ஆமா", "ஆமாம்",
         "ஆம்", "சரி", "ஓகே", "கரெக்ட்",
     ],
+    "kw:corr": ["maathu", "maaththu", "maathunga", "maathidu", "thappu", "thappa", "தப்பு",
+                "தப்பா", "மாத்து", "மாற்று", "மாத்துங்க", "மாத்திடு", "சாரி", "sorry"],
     "kw:no": ["illa", "illai", "illae", "illey", "venaam", "vendaam", "இல்லை", "இல்ல",
               "வேண்டாம்", "வேணாம்", "நோ"],
     "kw:q": ["yaar", "yaaru", "yaru", "enna", "evlo", "evvalavu", "eppo", "ethana", "எத்தன",
@@ -145,6 +147,7 @@ WORDS: dict[str, list[str]] = {
         "eduthaar", "eduthaaru", "potu", "podu", "podunga", "ezhuthu", "anna", "akka",
         "குடு", "குடுங்க", "கொடு", "கொடுங்க", "வேணும்", "வாங்கினார்", "வாங்கினாரு", "போடு",
         "போடுங்க", "எழுது", "க்கு", "கிட்ட", "அண்ணா", "அக்கா", "ஆச்சு", "achu", "aachu",
+        "aiyo", "ayyo", "aiyyo", "ஐயோ", "அய்யோ", "amma", "அம்மா", "ammaa",
         "kizhamai", "கிழமை", "vandhu", "வந்து", "அப்புறம்", "appuram", "ithu", "இது", "athu", "அது",
     ],
 }  # fmt: skip

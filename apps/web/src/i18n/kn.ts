@@ -129,6 +129,7 @@ export const kn = makeStrings({
     loading: "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
     seeAllCustomers: "ಎಲ್ಲಾ ಗ್ರಾಹಕರನ್ನು ನೋಡಿ",
     sendBill: "ಬಿಲ್ ಕಳುಹಿಸಿ",
+    sendReceipt: "ರಸೀದಿ ಕಳುಹಿಸಿ",
     fields: {
       quantity: "ಪ್ರಮಾಣ",
       chest: "ಎದೆ",

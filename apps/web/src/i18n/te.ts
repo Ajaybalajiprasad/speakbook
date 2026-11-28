@@ -121,6 +121,7 @@ export const te = makeStrings({
     loading: "లోడ్ అవుతోంది…",
     seeAllCustomers: "అందరు కస్టమర్లను చూడండి",
     sendBill: "బిల్లు పంపు",
+    sendReceipt: "రసీదు పంపు",
     fields: {
       quantity: "పరిమాణం",
       chest: "ఛాతీ",

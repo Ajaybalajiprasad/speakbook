@@ -123,6 +123,7 @@ export const bn = makeStrings({
     loading: "লোড হচ্ছে…",
     seeAllCustomers: "সব কাস্টমার দেখুন",
     sendBill: "বিল পাঠান",
+    sendReceipt: "রসিদ পাঠান",
     fields: {
       quantity: "পরিমাণ",
       chest: "বুক",

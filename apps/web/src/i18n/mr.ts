@@ -121,6 +121,7 @@ export const mr = makeStrings({
     loading: "लोड होत आहे…",
     seeAllCustomers: "सर्व ग्राहक पहा",
     sendBill: "बिल पाठवा",
+    sendReceipt: "पावती पाठवा",
     fields: {
       quantity: "प्रमाण",
       chest: "छाती",

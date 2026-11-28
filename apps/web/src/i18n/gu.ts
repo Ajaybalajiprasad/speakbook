@@ -120,6 +120,7 @@ export const gu = makeStrings({
     loading: "લોડ થઈ રહ્યું છે…",
     seeAllCustomers: "બધા ગ્રાહકો જુઓ",
     sendBill: "બિલ મોકલો",
+    sendReceipt: "રસીદ મોકલો",
     fields: {
       quantity: "જથ્થો",
       chest: "છાતી",
