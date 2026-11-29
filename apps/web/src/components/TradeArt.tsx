@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-// Picture only: the vendor's free-text trade picks an illustration, no logic depends on it.
 const ART: [RegExp, string][] = [
   [/milk|paal|dairy|பால்/i, "milk"],
   [/tailor|stitch|boutique|தையல்/i, "tailor"],
@@ -14,7 +13,6 @@ export function artFor(trade: string | undefined) {
   return ART.find(([re]) => re.test(trade ?? ""))?.[1] ?? "shop";
 }
 
-/** The trade illustration (public/art/*.webp, cropped from the owner's set). */
 export function TradeArt({
   trade,
   className = "",

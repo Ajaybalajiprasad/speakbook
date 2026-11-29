@@ -34,11 +34,6 @@ const WAVE = [
   [20, 7, 6],
 ];
 
-/**
- * The entry just saved (owner's Screen 07): what was heard, what was saved,
- * then ✓ OK, Edit (say the fix) or Remove (undo). Saved first, as the brief says.
- * `actions={false}` while a follow-up question is open: rows only, the question is on VoicePanel.
- */
 export function SavedCard({
   turn,
   data,

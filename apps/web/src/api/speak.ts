@@ -1,7 +1,6 @@
 import { API_URL, ApiError } from "./client";
 import type { Lang } from "./types";
 
-/** Languages the API can speak (Piper, decision 0016). */
 export const SERVER_VOICES: ReadonlySet<Lang> = new Set<Lang>([
   "ta",
   "te",
@@ -12,7 +11,6 @@ export const SERVER_VOICES: ReadonlySet<Lang> = new Set<Lang>([
   "gu",
 ]);
 
-/** POST /speak: reply text -> audio/wav. Errors come as the JSON envelope. */
 export async function fetchSpeech(text: string, language: Lang): Promise<Blob> {
   let res: Response;
   try {

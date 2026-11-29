@@ -1,9 +1,3 @@
-"""Gemini through google-genai (decision 0008): JSON output with a schema, temperature 0.
-
-The output schema keeps `extra` as a list of key/value pairs because Gemini response schemas
-do not take free-form objects; it is converted back to the contract's ParsedResult here.
-"""
-
 import asyncio
 import json
 from typing import Literal
@@ -195,7 +189,7 @@ def to_parsed(ai: AiResult) -> ParsedResult:
         "filter": flt,
         "confidence": min(max(ai.confidence, 0.0), 1.0),
     }
-    return ParsedResult.model_validate(data)  # raises on bad dates -> caller falls back
+    return ParsedResult.model_validate(data)
 
 
 def _config(schema: type[BaseModel], timeout_s: float) -> types.GenerateContentConfig:
@@ -212,7 +206,7 @@ def _config(schema: type[BaseModel], timeout_s: float) -> types.GenerateContentC
 
 
 async def understand(text: str, meta: ParseMeta) -> ParsedResult:
-    """Raises on any failure; the caller falls back to rules."""
+
     client = _get_client()
 
     async def generate() -> types.GenerateContentResponse:

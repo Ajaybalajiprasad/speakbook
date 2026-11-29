@@ -25,7 +25,6 @@ export function entriesOfCustomer(vendorId: string, customerId: string) {
     .toArray();
 }
 
-/** Newest entries by createdAt (the "last entry" for correction and undo). */
 export function latestEntries(vendorId: string, limit: number) {
   return db.entries
     .where("[vendorId+createdAt]")
@@ -39,7 +38,6 @@ export async function lastEntry(vendorId: string): Promise<Entry | undefined> {
   return (await latestEntries(vendorId, 1))[0];
 }
 
-/** Sum of sale amounts dated today, credit and cash. */
 export async function todaysSales(vendorId: string, today: string) {
   const rows = await db.entries
     .where("[vendorId+date]")
@@ -50,13 +48,11 @@ export async function todaysSales(vendorId: string, today: string) {
     .reduce((s, e) => s + e.amount, 0);
 }
 
-/** Sum of positive balances. */
 export async function pendingCredit(vendorId: string) {
   const cs = await customersOf(vendorId);
   return cs.reduce((s, c) => s + Math.max(0, c.balance), 0);
 }
 
-/** Recomputes a customer's balance from entries. Call inside a rw transaction. */
 export async function recomputeBalance(customerId: string) {
   const c = await db.customers.get(customerId);
   if (!c) return 0;
@@ -66,10 +62,6 @@ export async function recomputeBalance(customerId: string) {
   return balance;
 }
 
-/**
- * Customer columns: the 4 preset fields (any item's `fields`) most used across
- * the vendor's sales, plus "quantity" when sales carry a unit. Ties keep preset order.
- */
 export async function topFields(vendorId: string): Promise<string[]> {
   const vendor = await db.vendors.get(vendorId);
   const preset = [...new Set(vendor?.items.flatMap((i) => i.fields) ?? [])];
@@ -100,10 +92,6 @@ export function queueOf(vendorId: string) {
     .toArray();
 }
 
-/**
- * For each customer, the latest value of each of the given fields (an `extra`
- * key, or "quantity" shown with its unit). Missing values are left out.
- */
 export async function latestFieldValues(vendorId: string, fields: string[]) {
   const rows = (await entriesOf(vendorId))
     .filter((e) => e.kind === "sale")

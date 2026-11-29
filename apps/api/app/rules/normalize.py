@@ -1,11 +1,3 @@
-"""Token normalisation shared by lexicons, customer names and item names.
-
-Every word goes through `key()`: Tamil script is transliterated to Latin, then Latin spelling
-variants are folded (th/t, d/t, oo/u, doubled letters...). Two spellings of the same spoken word
-("rendu", "ரெண்டு"; "Door", "டோர்") end up with the same key. Other Indic scripts are kept as
-they are, so their lexicons list native words directly.
-"""
-
 import re
 import unicodedata
 
@@ -31,8 +23,8 @@ def is_tamil(text: str) -> bool:
 
 
 def transliterate_tamil(word: str) -> str:
-    word = word.replace("ற்ற", "ட்ட")  # spoken "tr": nootri, kaatru
-    word = word.replace("ட்ச", "க்ஷ")  # loan "ksh": லட்சுமி = Lakshmi
+    word = word.replace("ற்ற", "ட்ட")
+    word = word.replace("ட்ச", "க்ஷ")
     out: list[str] = []
     chars = list(word)
     i = 0
@@ -75,7 +67,7 @@ def _fold_latin(word: str) -> str:
 
 
 def key(word: str) -> str:
-    """Phonetic key of one token."""
+
     w = unicodedata.normalize("NFC", word.strip().lower())
     if is_tamil(w):
         w = transliterate_tamil(w)
@@ -85,5 +77,5 @@ def key(word: str) -> str:
 
 
 def latin(word: str) -> str:
-    """Readable Latin form (only Tamil is converted); used for name comparison."""
+
     return transliterate_tamil(word) if is_tamil(word) else word

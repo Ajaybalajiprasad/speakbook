@@ -10,7 +10,6 @@ import { L, LM } from "./ui";
 const withUnit = (n: number, unit: string | null) =>
   unit ? `${n} ${unit}` : String(n);
 
-/** A big two-up answer button: native label with the English one under it, or a plain value. */
 function AnswerButton({
   k,
   text,
@@ -33,17 +32,16 @@ function AnswerButton({
 
 type Turn = ReturnType<typeof useVoiceTurn>;
 
-/** What the app heard, the reply (big), ✓ / Undo, the one open question with tappable choices, voice errors. */
 export function VoicePanel({ turn }: { turn: Turn }) {
   const { t, lang } = useApp();
   const { phase, view, pending } = turn;
   const asking = phase === "asking";
   const error = phase === "error";
   const parsing = phase === "parsing";
-  // After ✓ the card goes away; the list under it stays.
+
   if (phase === "idle" || phase === "listening") return null;
   if (!view.reply && !view.heard && !view.note) return null;
-  // A saved entry shows on SavedCard (heard text, reply and buttons); only notes stay here.
+
   const own = phase === "saved" && !!view.entryId;
 
   const tone = error
@@ -52,7 +50,6 @@ export function VoicePanel({ turn }: { turn: Turn }) {
       ? "border-[#fcd34d] bg-[#fffbeb]"
       : "border-line bg-bg";
 
-  // What was heard: the user's own bubble, on the right.
   const heard = view.heard && (
     <div className="flex flex-col items-end gap-1 self-end">
       <span className="px-2 text-[13px] font-bold text-muted">
@@ -221,13 +218,12 @@ export function VoicePanel({ turn }: { turn: Turn }) {
   );
 }
 
-/** Typed input standing in for the mic; shown only with `?type=1`. */
 export function TypedBox({
   onSubmit,
   labelled = false,
 }: {
   onSubmit: (text: string) => void;
-  /** No voice in this browser: say clearly what the box is for. */
+
   labelled?: boolean;
 }) {
   const { t } = useApp();

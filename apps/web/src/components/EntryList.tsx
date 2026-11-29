@@ -16,7 +16,6 @@ const TINTS = [
   ["#fce7f3", "#9d174d"],
 ];
 
-/** Initials on a soft tint picked from the name, with a Gave / Got arrow badge. */
 export function Avatar({
   name,
   kind,
@@ -26,7 +25,7 @@ export function Avatar({
 }) {
   const [bg, fg] =
     TINTS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
-  // "Door 5" shows D5; "Ravi Kumar" shows RK.
+
   const num = name.match(/\d+/)?.[0];
   const initials = num
     ? `${[...name.trim()][0]?.toUpperCase() ?? ""}${num}`.slice(0, 3)
@@ -68,13 +67,12 @@ export interface RecentEntry {
   paid: boolean;
 }
 
-/** Entry rows (Home "last entries"): avatar, who, what and when on one line, amount and its state. */
 export function EntryList({
   rows,
   showDate = true,
 }: {
   rows: RecentEntry[];
-  /** Off when the list sits under a day heading. */
+
   showDate?: boolean;
 }) {
   const { t, lang } = useApp();
@@ -130,7 +128,6 @@ export function EntryList({
   );
 }
 
-/** Rows from a question or a "who has not paid" list. */
 export function AnswerList({ rows }: { rows: ListRow[] }) {
   const { lang } = useApp();
   return (

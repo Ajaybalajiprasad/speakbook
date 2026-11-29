@@ -16,14 +16,11 @@ export interface Bill {
 
 const ONLY_KEY = "sb.bills.only";
 
-/** "Door 12 bill": /bills shows only this customer. null (or cleared) shows everyone. */
 export function setBillsOnly(customerId: string | null) {
   try {
     if (customerId) sessionStorage.setItem(ONLY_KEY, customerId);
     else sessionStorage.removeItem(ONLY_KEY);
-  } catch {
-    /* storage blocked: /bills lists everyone */
-  }
+  } catch {}
 }
 
 function billsOnly(): string | null {
@@ -34,7 +31,6 @@ function billsOnly(): string | null {
   }
 }
 
-/** One bill per customer with a balance or entries this month. */
 export async function buildBills(
   vendorId: string,
   today: string,

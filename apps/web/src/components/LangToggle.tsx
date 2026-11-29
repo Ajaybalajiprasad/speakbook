@@ -6,7 +6,6 @@ import { LANG_NAMES } from "@/i18n";
 import { useApp } from "./AppProvider";
 import { IconCaret } from "./icons";
 
-/** Language pill: the current language with a caret; opens the phone's own picker. */
 export function LangToggle() {
   const { lang, t } = useApp();
   return (

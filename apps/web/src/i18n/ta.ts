@@ -101,9 +101,10 @@ function render(m: Msg): string {
     case "no_records":
       return "அதற்கு பதிவுகள் எதுவும் இல்லை.";
     case "summary":
-      return ""; // same shape in every language: built in say()
+      return "";
+    case "people":
     case "unpaid_list": {
-      const all = m.rows.length <= 5;
+      const all = m.rows.length <= 3;
       const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);
       const parts = [`${m.count} பேர்.`];
       if (!all) parts.push("முதல் 3:");

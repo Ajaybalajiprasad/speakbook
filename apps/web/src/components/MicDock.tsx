@@ -15,7 +15,6 @@ interface Hold {
 
 const BARS = [0.35, 0.55, 0.8, 0.5, 1, 0.65, 0.85, 0.45, 0.3];
 
-/** Voice bars beside a big mic: sway while idle, bounce while listening. */
 export function Wave({
   mode,
   flip = false,
@@ -47,10 +46,6 @@ export function Wave({
   );
 }
 
-/**
- * Press-and-hold mic. `hero`: the big mic in the middle of Home, with voice bars
- * and the state words under it. `float`: fixed above the nav (Ask).
- */
 export function MicDock({
   hold,
   phase,
@@ -61,9 +56,9 @@ export function MicDock({
 }: {
   hold: Hold;
   phase: Phase;
-  /** Live words while held (online recognition). */
+
   interim?: string;
-  /** Mic level 0..1 (offline recording only); 0 hides the meter ring. */
+
   level?: number;
   noisy?: boolean;
   variant?: "hero" | "float";

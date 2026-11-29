@@ -1,5 +1,3 @@
-"""English: full coverage of the 10 voice-flow commands."""
-
 NUMBERS: dict[str, float] = {
     "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
     "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
@@ -10,7 +8,7 @@ NUMBERS: dict[str, float] = {
 }  # fmt: skip
 
 WORDS: dict[str, list[str]] = {
-    # Recognizer misspellings of units and items are listed here, never matched by sound.
+
     "unit:L": [
         "litre", "litres", "liter", "liters", "ltr", "ltrs", "l", "litter", "litters", "leter",
         "leters", "leeter", "lighter", "letre",
@@ -66,7 +64,7 @@ WORDS: dict[str, list[str]] = {
     "kw:this": ["this", "current"],
     "date:today": ["today", "tonight"],
     "kw:account": ["account", "accounts", "sales", "business"],
-    # "may" is left out: it is usually the verb.
+
     "month:1": ["january", "jan"], "month:2": ["february", "feb"], "month:3": ["march"],
     "month:4": ["april", "apr"], "month:6": ["june", "jun"], "month:7": ["july", "jul"],
     "month:8": ["august", "aug"], "month:9": ["september", "sept", "sep"],

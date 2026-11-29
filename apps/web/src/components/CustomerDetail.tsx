@@ -30,7 +30,6 @@ import {
   Skeleton,
 } from "./ui";
 
-/** One customer: balance and every entry, newest first. */
 export function CustomerDetail({ id }: { id: string }) {
   const { t, lang, vendorId, settings } = useApp();
   const data = useLiveQuery(async () => {

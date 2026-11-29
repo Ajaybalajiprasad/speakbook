@@ -11,7 +11,7 @@ export interface SeedCustomer {
 
 export interface SeedEntry {
   customer: string;
-  /** Days before first open (positive), or a fixed YYYY-MM-DD date. */
+
   day: number | string;
   kind?: "sale" | "payment";
   item?: string;
@@ -28,7 +28,6 @@ export interface SeedVendor {
   entries: SeedEntry[];
 }
 
-/** One entry per day for the last 14 days (days 14..1 before today). */
 export function daily(
   customer: string,
   item: string,

@@ -1,12 +1,10 @@
 import type { MoreKey } from "@/i18n/more";
 
-/** Onboarding trade cards (shared by the client steps and the server route pages). */
 export interface Trade {
-  /** URL id (`/onboarding/ta/setup?trade=tailor`). */
   id: string;
   k: MoreKey;
   trade: string;
-  /** Picture for the setup screen (public/art). */
+
   art: string;
 }
 export const TRADES: (Trade & { icon: string })[] = [
@@ -41,7 +39,7 @@ export const TRADES: (Trade & { icon: string })[] = [
     art: "barber",
   },
 ];
-/** Behind "Other business". */
+
 export const MORE_TRADES: Trade[] = [
   { id: "milk", k: "tradeMilk", trade: "milk", art: "milk" },
   { id: "food", k: "tradeFood", trade: "food", art: "shop" },
@@ -50,6 +48,5 @@ export const MORE_TRADES: Trade[] = [
   { id: "other", k: "tradeElse", trade: "", art: "shop" },
 ];
 
-/** The trade for a URL id, or undefined. */
 export const tradeById = (id: string | undefined) =>
   [...TRADES, ...MORE_TRADES].find((t) => t.id === id);

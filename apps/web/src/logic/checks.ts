@@ -10,11 +10,10 @@ function median(xs: number[]) {
 export interface Unusual {
   field: string;
   value: number;
-  /** A plausible mishearing inside the usual range, or null (ask "840 L, right?"). */
+
   alt: number | null;
 }
 
-/** Usual range: 0.5x-3x of the median of 3+ past values, else vendor bounds. */
 function usualRange(
   past: number[],
   bounds: [number, number] | undefined,
@@ -26,11 +25,6 @@ function usualRange(
   return bounds ?? null;
 }
 
-/**
- * The value as it might have been misheard: x10, /10, or the last digit
- * dropped (840 -> 84). Only one that lands in the usual range; the one nearest
- * the range's middle wins. Never the median itself.
- */
 export function plausibleAlt(
   value: number,
   [lo, hi]: [number, number],
@@ -44,11 +38,6 @@ export function plausibleAlt(
   return cands.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
 }
 
-/**
- * Flags a value outside the customer's usual range, comparing like with like:
- * quantity with past quantities of the same item, a money-only amount with past
- * money-only amounts (not daily sales), a preset field with past values of that field.
- */
 export function findUnusual(
   vendor: Vendor,
   history: Entry[],
@@ -104,7 +93,6 @@ export function findUnusual(
   return null;
 }
 
-/** Missing required fields, asked in positional preset order. */
 export function missingFields(vendor: Vendor, entry: Entry): string[] {
   const item = findItem(vendor, entry.item);
   const required = item?.required_fields ?? item?.fields ?? [];

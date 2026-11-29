@@ -1,0 +1,12 @@
+services:
+  api:
+    ports: !override
+      - "127.0.0.1:8300:8000"
+    environment:
+      WEB_ORIGIN: https://speakbook.kodliebe.me
+  web:
+    ports: !override
+      - "127.0.0.1:3300:3000"
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: https://speakbook.kodliebe.me/api/v1

@@ -1,7 +1,5 @@
-"""Tamil: full coverage, native script and romanised (both go through normalize.key)."""
-
 NUMBERS: dict[str, float] = {
-    # 1-10
+
     "onnu": 1, "ondru": 1, "onru": 1, "oru": 1, "ஒன்று": 1, "ஒண்ணு": 1, "ஒன்னு": 1, "ஒரு": 1,
     "rendu": 2, "irandu": 2, "erandu": 2, "ரெண்டு": 2, "இரண்டு": 2, "ரெண்ட": 2,
     "moonu": 3, "munu": 3, "moondru": 3, "moonru": 3, "மூணு": 3, "மூன்று": 3, "மூனு": 3,
@@ -13,7 +11,7 @@ NUMBERS: dict[str, float] = {
     "onbathu": 9, "onbadhu": 9, "ombothu": 9, "ombodhu": 9, "ombathu": 9,
     "ஒன்பது": 9, "ஒம்பது": 9,
     "pathu": 10, "padhu": 10, "paththu": 10, "பத்து": 10,
-    # 11-19
+
     "pathinonnu": 11, "padhinonnu": 11, "பதினொன்று": 11, "பதினொண்ணு": 11,
     "pannendu": 12, "pannirendu": 12, "pannirandu": 12, "பன்னிரண்டு": 12, "பன்னெண்டு": 12,
     "pathimoonu": 13, "padhimoonu": 13, "பதிமூன்று": 13, "பதிமூணு": 13,
@@ -23,7 +21,7 @@ NUMBERS: dict[str, float] = {
     "pathinezhu": 17, "padhinelu": 17, "பதினேழு": 17,
     "pathinettu": 18, "padhinettu": 18, "பதினெட்டு": 18,
     "patthonbathu": 19, "pathonbathu": 19, "pathombadhu": 19, "pathombathu": 19, "பத்தொன்பது": 19,
-    # tens (plain and combining "-thi" / "-thu" forms)
+
     "irupathu": 20, "irubathu": 20, "irupadhu": 20, "irupathi": 20, "irubathi": 20,
     "irupaththu": 20, "இருபது": 20, "இருபத்தி": 20, "இருபத்து": 20,
     "muppathu": 30, "muppadhu": 30, "muppathi": 30, "muppaththu": 30,
@@ -40,7 +38,7 @@ NUMBERS: dict[str, float] = {
     "எண்பது": 80, "எண்பத்தி": 80,
     "thonnooru": 90, "thonnuru": 90, "thonnoothi": 90, "thonnootri": 90,
     "தொண்ணூறு": 90, "தொண்ணூற்றி": 90,
-    # hundreds, thousand
+
     "nooru": 100, "nuru": 100, "nootri": 100, "noothi": 100, "nooththi": 100,
     "நூறு": 100, "நூற்றி": 100, "நூத்தி": 100, "நூற்று": 100,
     "irunooru": 200, "irunuru": 200, "இருநூறு": 200, "இருநூற்றி": 200, "இருநூத்தி": 200,
@@ -58,7 +56,7 @@ NUMBERS: dict[str, float] = {
     "எண்ணூத்தி": 800,
     "thollaayiram": 900, "tholaayiram": 900, "தொள்ளாயிரம்": 900,
     "aayiram": 1000, "ayiram": 1000, "aayirathu": 1000, "ஆயிரம்": 1000, "ஆயிரத்து": 1000,
-    # fractions
+
     "arai": 0.5, "அரை": 0.5, "onnarai": 1.5, "ஒன்றரை": 1.5, "ஒண்ணரை": 1.5,
     "rendarai": 2.5, "ரெண்டரை": 2.5, "இரண்டரை": 2.5, "onnara": 1.5, "onnaarai": 1.5,
     "ஒன்னரை": 1.5, "mukkaal": 0.75, "mukkal": 0.75, "முக்கால்": 0.75, "kaal": 0.25,
@@ -75,7 +73,7 @@ WORDS: dict[str, list[str]] = {
     "amount_marker": ["roobai", "rubai", "rupai", "ruba", "ரூபாய்", "ரூவா", "ரூபா", "ரூ"],
     "kw:paid": ["கொடுத்துட்டாங்க", "குடுத்துட்டாங்க", "கொடுத்துட்டான்", "குடுத்துட்டான்",
         "கட்டிட்டாங்க", "கட்டிட்டான்", "செலுத்தினாங்க", "koduthuttanga", "kuduthuttanga",
-        "koduthutaanga", "kuduthutaanga", "kattittaanga", 
+        "koduthutaanga", "kuduthutaanga", "kattittaanga",
         "kattinaar", "kattinar", "kattitaar", "kattittaar", "kattunaan", "kattunanga",
         "kattinaanga", "katti", "kattiyachu", "koduthaar", "kuduthaar", "koduthanga",
         "kuduthanga", "kuduthan", "koduthan", "kuduthutaan", "kuduthuttaar", "kuduthachu",
@@ -148,10 +146,10 @@ WORDS: dict[str, list[str]] = {
                    "இன்று", "இன்னைக்கி", "இன்றைய", "இன்றைக்கு", "indraya", "inraiya", "innaiya",
                    "இன்னக்கி", "இன்னக்கு", "இனைக்கு", "இன்னிக்கி", "இன்னைகு", "innaki",
                    "innakki", "innakku", "inaiku", "inaikku", "inniku", "innikki"],
-    # "kanakku", "vyabaram": the day's book, asked about ("innaiku kanakku").
+
     "kw:account": ["kanakku", "கணக்கு", "அக்கவுண்ட்", "vyabaram", "viyabaram", "வியாபாரம்",
                    "virpanai", "விற்பனை"],
-    # Month names for "நவம்பர் 28". May is left out: "மே" folds to "me".
+
     "month:1": ["ஜனவரி", "janavari"], "month:2": ["பிப்ரவரி", "pibravari"],
     "month:3": ["மார்ச்"], "month:4": ["ஏப்ரல்"], "month:6": ["ஜூன்"], "month:7": ["ஜூலை"],
     "month:8": ["ஆகஸ்ட்", "ஆகஸ்டு"], "month:9": ["செப்டம்பர்"], "month:10": ["அக்டோபர்"],

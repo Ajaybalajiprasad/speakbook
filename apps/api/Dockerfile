@@ -6,11 +6,9 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-# Voices for /speak (Piper; decision 0016). Tamil: CC-BY-4.0, AI4Bharat Rasa data.
 ADD https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium/resolve/main/ta_IN-rasa_female-medium.onnx \
     https://huggingface.co/tinisoft/piper-ta_IN-rasa_female-medium/resolve/main/ta_IN-rasa_female-medium.onnx.json \
     /app/voices/
-# Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati: rhasspy/piper-voices (see each MODEL_CARD).
 ARG PV=https://huggingface.co/rhasspy/piper-voices/resolve/main
 ADD $PV/te/te_IN/maya/medium/te_IN-maya-medium.onnx \
     $PV/te/te_IN/maya/medium/te_IN-maya-medium.onnx.json \

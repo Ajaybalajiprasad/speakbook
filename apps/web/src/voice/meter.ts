@@ -1,19 +1,13 @@
 import { audioContext } from "./earcons";
 
-// Guessed thresholds for float time-domain RMS (-1..1); tune on a phone.
-/** RMS that shows as a full meter. */
 export const LEVEL_FULL_RMS = 0.25;
-/** The quietest moment in the window stays above this: loud background, not speech. */
+
 export const NOISY_FLOOR_RMS = 0.06;
-/** Window for the noise floor (speech has gaps between words shorter than this). */
+
 export const NOISY_WINDOW_MS = 1500;
-/** How often the level is reported (React state), ms. */
+
 const REPORT_MS = 100;
 
-/**
- * Reads the mic level from a stream. Calls onLevel (0..1) about 10 times a
- * second and onNoisy once when the noise floor stays high. Returns a stop function.
- */
 export function startMeter(
   stream: MediaStream,
   onLevel: (level: number) => void,

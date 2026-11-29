@@ -1,5 +1,3 @@
-# docker compose up --build  ->  web http://localhost:3000, API http://localhost:8000
-# Runs with no .env. Optional keys: copy .env.example to .env.
 services:
   api:
     build: ./apps/api

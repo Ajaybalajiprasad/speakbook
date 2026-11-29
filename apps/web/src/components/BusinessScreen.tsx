@@ -6,6 +6,7 @@ import { db } from "@/db/db";
 import { addItem, setBusinessName, updateItem } from "@/logic/business";
 import { m } from "@/i18n/more";
 import { useApp } from "./AppProvider";
+import { Dictate } from "./Dictate";
 import { PageHeader } from "./PageHeader";
 import {
   emptyDraft,
@@ -22,7 +23,6 @@ import { Empty, Item, LM, rupees, Skeleton } from "./ui";
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** One item being edited in place; `original` is null for a new item. */
 function Editor({
   vendorId,
   original,
@@ -89,7 +89,6 @@ function Editor({
   );
 }
 
-/** "My business": shop name and the list of items, edited in place. */
 export function BusinessScreen() {
   const { vendorId, lang, t } = useApp();
   const vendor = useLiveQuery(() => db.vendors.get(vendorId), [vendorId]);
@@ -117,12 +116,15 @@ export function BusinessScreen() {
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-1.5 text-[15px] font-bold">
           <LM k="shopName" />
-          <input
-            className={INPUT}
-            value={shown}
-            autoComplete="off"
-            onChange={(e) => setName(e.target.value)}
-          />
+          <span className="relative">
+            <input
+              className={`${INPUT} pr-16`}
+              value={shown}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+            />
+            <Dictate lang={lang} onText={setName} />
+          </span>
         </label>
         {rename && (
           <button

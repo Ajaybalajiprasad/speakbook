@@ -1,6 +1,3 @@
-/* SpeakBook service worker. Hand-written, no library.
-   Registered as /sw.js?v=<build id>, so every deploy installs a fresh worker
-   and drops the old caches. /api is never cached. */
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const SHELL = `speakbook-shell-${VERSION}`;
 const ROUTES = ["/", "/ask", "/customers", "/bills", "/settings"];

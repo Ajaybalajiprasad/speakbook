@@ -1,5 +1,3 @@
-"""Success and error envelopes (TRD section 4) and the handlers that produce them."""
-
 import logging
 from typing import Any
 
@@ -39,7 +37,7 @@ class AppError(Exception):
 
 
 def field_errors(errors: Any, prefix: str = "") -> list[dict[str, str]]:
-    """Pydantic errors -> [{field, message}]. Never echoes input values (may hold names)."""
+
     out: list[dict[str, str]] = []
     for err in errors:
         loc = [str(p) for p in err.get("loc", ()) if p != "body"]

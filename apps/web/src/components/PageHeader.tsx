@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { IconBack } from "./icons";
 
-/** One header for inner pages: a small back link, the title, an optional action on the right. */
 export function PageHeader({
   back,
   title,

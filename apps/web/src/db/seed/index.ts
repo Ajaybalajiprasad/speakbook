@@ -10,7 +10,6 @@ import { SEEDS } from "./list";
 
 let running: Promise<void> | null = null;
 
-/** The seeded demo shop for a trade (else the first demo), found by its seed name and trade. */
 export async function demoVendorFor(trade: string | undefined) {
   await ensureSeeded();
   const seed = (SEEDS.find((s) => s.vendor.trade === trade) ?? SEEDS[0]).vendor;
@@ -19,7 +18,6 @@ export async function demoVendorFor(trade: string | undefined) {
     .first();
 }
 
-/** Writes the demo vendors once (settings.seeded); safe to call on every open. */
 export function ensureSeeded(): Promise<void> {
   running ??= seed();
   return running;

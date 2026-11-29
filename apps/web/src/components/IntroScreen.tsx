@@ -12,7 +12,6 @@ const ICONS = [
   ["i-veg", "Vegetables"],
 ] as const;
 
-/** SpeakBook's sound-bar mark; also used on the language screen. */
 export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
@@ -46,7 +45,6 @@ export function Wordmark() {
   );
 }
 
-/** First open, before the language is chosen. One screen, no scrolling; the button sits in thumb reach. */
 export function IntroScreen() {
   const enter = useEnter<HTMLElement>();
   return (

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Keeps the screen on while the page is visible; re-acquires after the tab comes back. */
 export function useWakeLock() {
   useEffect(() => {
     if (typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
@@ -15,12 +14,10 @@ export function useWakeLock() {
         const l = await navigator.wakeLock.request("screen");
         if (alive) lock = l;
         else l.release().catch(() => {});
-      } catch {
-        /* denied (battery saver, no gesture yet): screen may sleep */
-      }
+      } catch {}
     };
     acquire();
-    // The first request can fail before any tap; try again on the first touch.
+
     window.addEventListener("pointerdown", acquire, { once: true });
     document.addEventListener("visibilitychange", acquire);
     return () => {

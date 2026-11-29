@@ -18,7 +18,6 @@ export interface Answer {
   rows: ListRow[];
 }
 
-/** Numbers by value; text ignoring case, punctuation and spaces ("TN 22" = "tn22"). */
 function sameValue(a: ExtraValue | undefined, b: ExtraValue) {
   if (a == null) return false;
   if (typeof b === "number") return Number(a) === b;
@@ -32,7 +31,6 @@ function inRange(date: string, f: Filter) {
   );
 }
 
-/** The item plus any free-text field values ("service, oil change and brake shoe"). */
 const describe = (e: Entry) =>
   [
     e.item,
@@ -44,7 +42,6 @@ const describe = (e: Entry) =>
     .filter(Boolean)
     .join(", ");
 
-/** Runs a question filter on the active vendor's records and picks the answer sentence. */
 export async function runFilter(
   vendorId: string,
   f: Filter,
@@ -81,7 +78,7 @@ export async function runFilter(
       name: c.name,
       amount: c.balance,
     }));
-    // "How much does Kumar owe?" with nothing owed is ₹0, not "no records".
+
     if (!list.length)
       return f.answer === "total" && scope.length
         ? { msg: { k: "total", amount: 0 }, rows: [] }
@@ -117,7 +114,6 @@ export async function runFilter(
   );
   if (f.limit != null) rows = rows.slice(0, f.limit);
   if (f.answer === "summary") {
-    // "Paid and unpaid together": sold and got in the period, what is owed now.
     const sum = (list: Entry[]) => list.reduce((s, e) => s + e.amount, 0);
     const sold = sum(rows.filter((e) => e.kind === "sale"));
     const got = sum(rows.filter((e) => e.kind === "payment" || e.paid));
@@ -131,13 +127,12 @@ export async function runFilter(
       ],
     };
   }
-  // "How much did I sell today?" with no sales is ₹0.
+
   if (!rows.length)
     return f.answer === "total" && scope.length
       ? { msg: { k: "total", amount: 0 }, rows: [] }
       : { msg: { k: "no_records" }, rows: [] };
   if (f.answer === "people") {
-    // "Who paid?": one row per customer, their matching amounts summed, largest first.
     const sums = new Map<string, number>();
     for (const e of rows)
       sums.set(e.customerId, (sums.get(e.customerId) ?? 0) + e.amount);
@@ -146,7 +141,7 @@ export async function runFilter(
       .sort((a, b) => b.amount - a.amount);
     return {
       msg: {
-        k: "unpaid_list",
+        k: "people",
         count: people.length,
         rows: people.map((r) => ({ name: r.name, amount: r.amount })),
       },

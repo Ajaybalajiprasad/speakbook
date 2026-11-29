@@ -3,7 +3,6 @@ import { db, type Vendor } from "@/db/db";
 import { setActiveVendor } from "@/db/settings";
 import { norm } from "./match";
 
-/** The item named or aliased by `heard` (case and spacing ignored), if any. */
 export function findItem(
   b: Pick<Business, "items">,
   heard: string | null | undefined,
@@ -13,15 +12,9 @@ export function findItem(
   return b.items.find((i) => [i.name, ...i.aliases].some((n) => norm(n) === h));
 }
 
-/** A code-like value ("TN22AB1234"): one word mixing letters and digits. */
 export const isCode = (v: string) =>
   !/\s/.test(v) && /\d/.test(v) && /[^\d.]/.test(v);
 
-/**
- * Cleans spoken field values for an item: alias keys become the canonical
- * field ("neelam" -> "length"), and a short spaced code ("tn 22 ab 1234")
- * is joined and upper-cased. Empty values are dropped.
- */
 export function cleanExtra(
   extra: Record<string, ExtraValue> | null | undefined,
   item?: BusinessItem,
@@ -42,12 +35,6 @@ export function cleanExtra(
   return out;
 }
 
-/**
- * `context.business` for /understand and /transcribe, kept inside the
- * contract's limits so a long or stale list never makes the request fail:
- * 50 items, 10 aliases, 12 fields, 40 field aliases that name one of the
- * item's own fields, and a `default_item` that names an item.
- */
 export function businessOf(v: Business): Business {
   const cut = (s: string, n: number) => s.trim().slice(0, n);
   const seen = new Set<string>();
@@ -91,7 +78,6 @@ export function businessOf(v: Business): Business {
   };
 }
 
-/** Fills defaults and trims; the name is lower-cased like spoken items. */
 export function toItem(
   input: Partial<BusinessItem> & { name: string },
 ): BusinessItem {
@@ -129,7 +115,6 @@ async function vendorOrThrow(vendorId: string): Promise<Vendor> {
   return v;
 }
 
-/** Adds an item; an existing item of the same name is replaced. Returns the stored item. */
 export async function addItem(
   vendorId: string,
   item: Partial<BusinessItem> & { name: string },
@@ -144,10 +129,6 @@ export async function addItem(
   return it;
 }
 
-/**
- * Changes one item by its current name (a `name` in the patch renames it;
- * the default item follows a rename). Returns the stored item.
- */
 export async function updateItem(
   vendorId: string,
   name: string,
@@ -180,15 +161,10 @@ export async function setBusinessName(vendorId: string, name: string) {
   await db.vendors.update(vendorId, { name: n });
 }
 
-/** The item used when none is spoken; null clears it. */
 export async function setDefaultItem(vendorId: string, item: string | null) {
   await db.vendors.update(vendorId, { default_item: item });
 }
 
-/**
- * A brand-new business from data alone, made the active vendor (pass
- * `activate: false` to keep the current one). Returns the stored vendor.
- */
 export async function createVendor(
   business: Partial<Business> & { name: string },
   opts: { activate?: boolean; bounds?: Vendor["bounds"] } = {},
@@ -208,7 +184,6 @@ export async function createVendor(
   return v;
 }
 
-// Dev only: the business functions on `window.speakbook` for console checks.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production")
   (window as unknown as { speakbook: object }).speakbook = {
     createVendor,

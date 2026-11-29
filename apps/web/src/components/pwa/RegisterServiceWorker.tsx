@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Registers /sw.js in production builds only; renders nothing. */
 export function RegisterServiceWorker() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;

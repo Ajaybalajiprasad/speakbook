@@ -22,7 +22,6 @@ interface Envelope<T> {
   error?: { code: string; details?: unknown };
 }
 
-/** Sends a request and unwraps the envelope; throws ApiError on any failure. */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {

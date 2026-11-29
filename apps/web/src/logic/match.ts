@@ -33,14 +33,10 @@ function editDistanceAtMost1(a: string, b: string) {
 
 export interface Match {
   customer: Customer;
-  /** The name or alias that matched (what the vendor said). */
+
   matched: string;
 }
 
-/**
- * Case-insensitive match on name and aliases. Exact matches win; otherwise
- * prefix or edit distance <= 1 (names of 3+ characters).
- */
 export function matchCustomers(heard: string, customers: Customer[]): Match[] {
   const h = norm(heard);
   if (!h) return [];
@@ -67,7 +63,6 @@ export function matchCustomers(heard: string, customers: Customer[]): Match[] {
   return exact.length ? exact : fuzzy;
 }
 
-/** "Selvi" + "Door 5": the matched name plus the other identifier. */
 export function optionLabel(m: Match): OptionLabel {
   const others = [m.customer.name, ...m.customer.aliases].filter(
     (n) => norm(n) !== norm(m.matched),
@@ -75,13 +70,11 @@ export function optionLabel(m: Match): OptionLabel {
   return { name: m.matched, place: others[0] ?? null };
 }
 
-/** English option text for `awaiting.options`, e.g. "Selvi (Door 5)". */
 export function optionText(m: Match) {
   const o = optionLabel(m);
   return o.place ? `${o.name} (${o.place})` : o.name;
 }
 
-/** Names and aliases for `context.customers` (max 200). */
 export function contextNames(customers: Customer[]) {
   return [...new Set(customers.flatMap((c) => [c.name, ...c.aliases]))].slice(
     0,

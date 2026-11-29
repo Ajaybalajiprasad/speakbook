@@ -1,8 +1,3 @@
-"""POST /transcribe: queued audio -> Gemini transcript + ParsedResult. No rules fallback.
-
-Check order (contract): size, validation, key, Gemini. Audio is held in memory and dropped.
-"""
-
 import logging
 
 from fastapi import APIRouter, Request
@@ -18,7 +13,7 @@ router = APIRouter()
 logger = logging.getLogger("speakbook")
 
 MAX_AUDIO = 2 * 1024 * 1024
-_MULTIPART_SLACK = 64 * 1024  # meta JSON and multipart headers
+_MULTIPART_SLACK = 64 * 1024
 _EBML_MAGIC = b"\x1a\x45\xdf\xa3"
 
 

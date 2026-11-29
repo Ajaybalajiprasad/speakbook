@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { BusinessItem } from "@/api/types";
 import { m } from "@/i18n/more";
 import { useApp } from "../AppProvider";
+import { Dictate } from "../Dictate";
 import { IconDown, IconUp } from "../icons";
 import { LM } from "../ui";
 
@@ -19,7 +20,6 @@ export interface FieldDraft {
   required: boolean;
 }
 
-/** What the vendor is typing for one item; turned into a BusinessItem on save. */
 export interface ItemDraft {
   name: string;
   price: string;
@@ -68,7 +68,6 @@ export function toDraft(it: BusinessItem): ItemDraft {
   };
 }
 
-/** The item fields the editor owns, ready for addItem / updateItem. */
 export function fromDraft(d: ItemDraft) {
   const fields = d.fields.filter((f) => key(f.name));
   const field_aliases: Record<string, string> = {};
@@ -89,6 +88,26 @@ export function fromDraft(d: ItemDraft) {
     required_fields: fields.filter((f) => f.required).map((f) => key(f.name)),
     field_aliases,
   };
+}
+
+const UNIT_WORDS: [RegExp, UnitMode][] = [
+  [/^(l|ltr|litre|liter|litres|liters|லிட்டர்|லிட்டருக்கு|லீட்டர்)$/i, "L"],
+  [/^(kg|kgs|kilo|kilos|கிலோ|கிலோவுக்கு)$/i, "kg"],
+  [/^(pc|pcs|piece|pieces|பீஸ்|ஒன்னுக்கு|ஒன்றுக்கு)$/i, "pc"],
+];
+const RUPEE = /^(₹|rs\.?|rupees?|ரூபாய்|ரூபா|ரூ)$/i;
+
+export function fromSpeech(text: string, d: ItemDraft): ItemDraft {
+  const name: string[] = [];
+  let { price, unit } = d;
+  for (const w of text.replace(/₹/g, " ₹ ").split(/\s+/).filter(Boolean)) {
+    const n = w.replace(/[,₹]/g, "");
+    const u = UNIT_WORDS.find(([re]) => re.test(w))?.[1];
+    if (/^\d+$/.test(n)) price = n;
+    else if (u) unit = u;
+    else if (!RUPEE.test(w)) name.push(w);
+  }
+  return { ...d, name: name.join(" ") || d.name, price, unit };
 }
 
 function Plus() {
@@ -127,7 +146,6 @@ function Cross() {
   );
 }
 
-/** Name, price, unit, spoken names and the ordered fields of one item. */
 export function ItemForm({
   draft,
   onChange,
@@ -158,12 +176,15 @@ export function ItemForm({
     <div className="flex flex-col gap-5">
       <label className="flex flex-col gap-1.5 text-[15px] font-bold">
         <LM k="itemName" />
-        <input
-          className={INPUT}
-          value={draft.name}
-          autoComplete="off"
-          onChange={(e) => set({ name: e.target.value })}
-        />
+        <span className="relative">
+          <input
+            className={`${INPUT} pr-16`}
+            value={draft.name}
+            autoComplete="off"
+            onChange={(e) => set({ name: e.target.value })}
+          />
+          <Dictate lang={lang} onText={(s) => onChange(fromSpeech(s, draft))} />
+        </span>
         {error && (
           <span role="alert" className="text-base font-bold text-owed">
             {error}

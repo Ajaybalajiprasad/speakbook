@@ -12,7 +12,6 @@ const row = (
   en: string,
 ): Row => ({ ta, te, kn, ml, bn, mr, gu, en });
 
-/** Names of the seeded items (the vendor's own entries keep the words they said). */
 const ITEMS: Record<string, Row> = {
   milk: row("பால்", "పాలు", "ಹಾಲು", "പാൽ", "দুধ", "दूध", "દૂધ", "milk"),
   tea: row("தேநீர்", "టీ", "ಚಹಾ", "ചായ", "চা", "चहा", "ચા", "tea"),
@@ -71,12 +70,10 @@ const ITEMS: Record<string, Row> = {
   ),
 };
 
-/** The item in the app language; an item not in the map is shown as the vendor said it. */
 export function itemName(lang: Lang, item: string): string {
   return ITEMS[item.trim().toLowerCase()]?.[lang] ?? item;
 }
 
-/** Status word on the card after a correction. */
 export const CHANGED: Row = row(
   "மாற்றப்பட்டது",
   "మార్చబడింది",
@@ -88,7 +85,6 @@ export const CHANGED: Row = row(
   "Changed",
 );
 
-/** The visible "Send bills" button on Customers (same action as saying it). */
 export const SEND_BILLS: Row = row(
   "பில்களை அனுப்பு",
   "బిల్లులు పంపు",

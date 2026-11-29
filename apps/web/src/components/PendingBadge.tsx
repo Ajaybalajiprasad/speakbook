@@ -5,7 +5,6 @@ import { dismissQueueItem } from "@/logic/queue";
 import { useApp } from "./AppProvider";
 import { L } from "./ui";
 
-/** Recordings waiting to be sent, and the ones that need to be said again. */
 export function PendingBadge({
   queue,
   onRetry,

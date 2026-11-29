@@ -40,7 +40,6 @@ function Section({
   );
 }
 
-/** A row showing the chosen language; tapping it opens the eight choices under it. */
 function LangRow({
   label,
   value,
@@ -92,7 +91,6 @@ function LangRow({
   );
 }
 
-/** App language, bill language, beeps, which shop is open, and whether the AI is on. */
 export function SettingsScreen() {
   const { settings, lang, vendorId, t } = useApp();
   const beeps = settings.earcons !== false;
@@ -181,12 +179,6 @@ export function SettingsScreen() {
             {m(lang, "myBusiness")}
           </span>
           <IconChevron width={18} height={18} className="shrink-0 text-muted" />
-        </Link>
-        <Link href="/business/new" className={`${ROW} text-action`}>
-          <span className="min-w-0 flex-1 text-[16px] font-bold">
-            + {m(lang, "newBusiness")}
-          </span>
-          <IconChevron width={18} height={18} className="shrink-0" />
         </Link>
       </Section>
 

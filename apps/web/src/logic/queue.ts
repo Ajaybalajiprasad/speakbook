@@ -5,7 +5,6 @@ import { db } from "@/db/db";
 import { getSettings, queueOf } from "@/db/queries";
 import { type Outcome, requestContext, runTurn } from "./apply";
 
-/** Keeps an offline recording for later. */
 export async function enqueue(
   audio: Blob,
   mimeType: string,
@@ -32,10 +31,6 @@ export function dismissQueueItem(id: string) {
 
 let running = false;
 
-/**
- * Sends the active vendor's queued recordings oldest first, one at a time.
- * Stops at the first item that opens a question, or on a server/network error.
- */
 export async function processQueue(
   onOutcome: (o: Outcome, transcript: string) => void,
 ) {
@@ -64,13 +59,12 @@ export async function processQueue(
           screen: q.screen,
           pending: null,
         });
-        // Do not show another business's question after a switch during transcription.
+
         if ((await getSettings())?.activeVendorId !== q.vendorId) {
           if (o.entryId || o.ok === true) await db.queue.delete(q.id);
           return;
         }
         if (o.pending && !o.entryId) {
-          // Keep the original audio until its draft is saved or explicitly declined.
           o.pending.queueId = q.id;
           await db.queue.update(q.id, { status: "say_again" });
         } else if (o.ok === false) {

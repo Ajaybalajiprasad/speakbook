@@ -1,15 +1,15 @@
-#!/usr/bin/env python3
+
 # ruff: noqa: E501
-"""Score the /understand parser against tests/sentences/*.jsonl.
 
-In process (rule parser, no key, no network):
-    uv --directory apps/api run python ../../tests/run_parser.py
-Over HTTP (any running API, rules or AI depending on its key):
-    python3 tests/run_parser.py --url http://127.0.0.1:8000/api/v1
 
-Only the fields listed in a case's `expect` are compared. Always exits 0 (a score, not a gate).
-Writes tests/results/latest.md.
-"""
+
+
+
+
+
+
+
+
 
 import argparse
 import collections
@@ -28,7 +28,7 @@ SAVE_INTENTS = {"entry", "payment"}
 META_KEYS = {"extra_exact"}
 
 
-# ------------------------------------------------------------------ loading
+
 def load_cases(paths: list[str]) -> list[dict]:
     cases = []
     for p in sorted(paths):
@@ -53,7 +53,7 @@ def request_body(case: dict, contexts: dict) -> dict:
     }
 
 
-# ------------------------------------------------------------------ parsers
+
 def make_inprocess():
     sys.path.insert(0, API_DIR)
     from app.rules.parser import parse  # type: ignore
@@ -83,9 +83,9 @@ def make_http(url: str):
     return run
 
 
-# ------------------------------------------------------------------ comparing
+
 def same(exp, got) -> bool:
-    """Equality: any-of for a list, tolerance for numbers, casefold for strings."""
+
     if isinstance(exp, list):
         return any(same(e, got) for e in exp)
     if exp is None or got is None:
@@ -100,7 +100,7 @@ def same(exp, got) -> bool:
 
 
 def compare(expect: dict, got: dict) -> list[tuple[str, object, object]]:
-    """Return mismatches as (field, expected, got). Dotted keys ('filter.answer') reach into dicts."""
+
     bad: list[tuple[str, object, object]] = []
     exact_extra = expect.get("extra_exact", False)
     for key, exp in expect.items():
@@ -152,7 +152,7 @@ def compare(expect: dict, got: dict) -> list[tuple[str, object, object]]:
 
 
 def kind_of(field: str, exp, got, expect: dict) -> str:
-    """A short, groupable name for a failure."""
+
     if field == "intent":
         return f"intent {exp} -> {got}"
     base = field.split(".")[0] if field.startswith("extra") else field
@@ -160,7 +160,7 @@ def kind_of(field: str, exp, got, expect: dict) -> str:
     return f"{base}: {what} (in {expect.get('intent', '?')})"
 
 
-# ------------------------------------------------------------------ report
+
 def pct(ok: int, n: int) -> str:
     return f"{100 * ok / n:5.1f}% ({ok}/{n})" if n else "   -  "
 
@@ -208,7 +208,7 @@ def main() -> None:
             got, source = run(request_body(c, contexts))
             bad = compare(c["expect"], got)
             err = None
-        except Exception as exc:  # a crash is a failure, not a stop
+        except Exception as exc:
             got, source, bad, err = {}, "?", [("crash", None, None)], f"{type(exc).__name__}: {exc}"
         results.append({"case": c, "got": got, "source": source, "bad": bad, "err": err})
 
@@ -236,7 +236,7 @@ def main() -> None:
     out(f"| Intent correct | {pct(intent_ok, len(results))} |")
     out("")
 
-    # trade x style
+
     trades = sorted({r["case"]["trade"] for r in results})
     out("## Response sources")
     out("")
@@ -278,7 +278,7 @@ def main() -> None:
     )
     out("")
 
-    # by expected intent
+
     out("## Fully correct by expected intent")
     out("")
     out("| intent | score |")
@@ -292,7 +292,7 @@ def main() -> None:
         out(f"| {i} | {pct(ok, n)} |")
     out("")
 
-    # failure kinds
+
     kinds: dict[str, list[str]] = collections.defaultdict(list)
     for r in results:
         for f, e, g in r["bad"]:
@@ -309,7 +309,7 @@ def main() -> None:
         out(f"| {n} | {k} | {len(ids)} | {', '.join(ids[:4])} |")
     out("")
 
-    # failures
+
     fails = [r for r in results if r["bad"]]
     out(f"## Failures ({len(fails)})")
     out("")

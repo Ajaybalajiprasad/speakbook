@@ -3,12 +3,10 @@
 import { animate, spring, stagger } from "animejs";
 import { type RefObject, useEffect, useRef } from "react";
 
-/** Users who ask the OS for less motion get none. */
 const still = () =>
   typeof matchMedia !== "undefined" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A screen's children rise in one after another, on mount and whenever `key` changes. */
 export function useEnter<T extends HTMLElement>(
   key?: string,
 ): RefObject<T | null> {
@@ -31,7 +29,6 @@ export function useEnter<T extends HTMLElement>(
   return ref;
 }
 
-/** A small spring pop for something that just appeared (a check badge, a result card). */
 export function usePop<T extends HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T>(null);
   useEffect(() => {
@@ -49,14 +46,8 @@ export function usePop<T extends HTMLElement>(): RefObject<T | null> {
   return ref;
 }
 
-/** idle: inviting a press; listening: held; off: busy (parsing, asking). */
 export type MicMode = "idle" | "listening" | "off";
 
-/**
- * Motion around the mic. Idle: a lavender ring pulses out slowly, inviting a
- * press. Listening: the button springs up and a pink ring breathes fast.
- * Put `micRef` on the `.mic` button and `ringRef` on the `.mic-ring` span after it.
- */
 export function useMicMotion(mode: MicMode) {
   const micRef = useRef<HTMLButtonElement>(null);
   const ringRef = useRef<HTMLSpanElement>(null);
@@ -100,7 +91,6 @@ export function useMicMotion(mode: MicMode) {
   return { micRef, ringRef };
 }
 
-/** Voice bars: a slow sway while idle, a fast bounce while listening, still when off. */
 export function useWave(mode: MicMode) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

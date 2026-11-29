@@ -1,11 +1,9 @@
 import type { Lang } from "@/api/types";
 
-/** SpeechRecognitionPhrase boost (0-10). Moderate, so names win ties without forcing them. Tunable. */
 export const BOOST_NAMES = 3;
 export const BOOST_NUMBERS = 2;
 const MAX_PHRASES = 150;
 
-/** Number words for the full-coverage languages (decision 0010). */
 const NUMBER_WORDS: Partial<Record<Lang, string[]>> = {
   en: [
     "one",
@@ -55,7 +53,6 @@ export interface Bias {
   boost: number;
 }
 
-/** Customer names and aliases, item names, and number words for the language. */
 export function biasPhrases(
   names: string[],
   items: string[],

@@ -1,8 +1,3 @@
-"""Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati: number words and intent keywords
-only (decision 0010). Native script plus common romanised forms; 1-10, tens, hundred,
-thousand. Customer, item and trade-field phrases in these languages need the Gemini key.
-"""
-
 LEXICONS: dict[str, tuple[dict[str, float], dict[str, list[str]]]] = {
     "te": (
         {

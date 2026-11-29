@@ -1,6 +1,5 @@
 import type { SVGProps } from "react";
 
-/** One icon family for the app: 24px grid, 2.25 stroke, round caps (see docs/web/DESIGN.md). */
 function Icon(props: SVGProps<SVGSVGElement> & { d: string }) {
   const { d, ...rest } = props;
   return (
@@ -63,11 +62,11 @@ export const IconBack = (p: SVGProps<SVGSVGElement>) => (
 export const IconSend = (p: SVGProps<SVGSVGElement>) => (
   <Icon d="M4 12l16-8-6 16-3-7-7-1z" {...p} />
 );
-/** Money out to the customer (a sale on credit): arrow up and right. */
+
 export const IconGave = (p: SVGProps<SVGSVGElement>) => (
   <Icon d="M7 17L17 7M8 7h9v9" {...p} />
 );
-/** Money in from the customer (a payment): arrow down and left. */
+
 export const IconGot = (p: SVGProps<SVGSVGElement>) => (
   <Icon d="M17 7L7 17M16 17H7V8" {...p} />
 );

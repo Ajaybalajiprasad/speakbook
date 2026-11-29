@@ -34,7 +34,6 @@ import { AnswerList } from "./EntryList";
 import { Empty, L, Money, Skeleton } from "./ui";
 import { TypedBox, VoicePanel } from "./VoicePanel";
 
-/** Home: greeting, today's numbers, the mic with a trade example, four shortcuts, last entries. */
 export function HomeScreen() {
   const { lang, vendorId, t, en } = useApp();
   const router = useRouter();
@@ -74,18 +73,15 @@ export function HomeScreen() {
     turn.view.reply + (card?.id ?? "") + (turn.view.rows?.length ?? ""),
   );
 
-  // "Send bills": go to the bills page, which builds the rows from the records.
   const bills = turn.view.bills;
   useEffect(() => {
     if (bills) router.push("/bills");
   }, [bills, router]);
 
-  // Greeting on open; if the browser blocks speech before a tap, play on first touch.
   useEffect(() => {
     let done = false;
     const sl = speechLang(lang);
     const greet = () => {
-      // Only when the first try was blocked: a greeting still playing is not repeated.
       if (done || speaking()) return;
       done = true;
       speak(say(sl, [{ k: "greeting" }]), sl);
@@ -101,36 +97,6 @@ export function HomeScreen() {
     };
   }, [lang]);
 
-  const tiles = [
-    {
-      href: "/sales",
-      src: "entries",
-      label: m(lang, "navEntries"),
-      sub: m("en", "navEntries"),
-      bg: "bg-lav",
-    },
-    {
-      href: "/customers",
-      src: "customers",
-      label: t.navCustomers,
-      sub: en.navCustomers,
-      bg: "bg-peach",
-    },
-    {
-      href: "/bills",
-      src: "bill",
-      label: t.bills,
-      sub: en.bills,
-      bg: "bg-ok-soft",
-    },
-    {
-      href: "/ask",
-      src: "ask",
-      label: m(lang, "askQ"),
-      sub: m("en", "askQ"),
-      bg: "bg-lav",
-    },
-  ];
   const example = `ex_${artFor(vendor?.trade)}` as MoreKey;
 
   return (
@@ -220,6 +186,7 @@ export function HomeScreen() {
       {turn.phase === "idle" && !turn.hold.listening && (
         <p className="-mt-3 px-4 text-center text-[15px] leading-snug text-muted">
           {m(lang, "eg")} “{m(lang, example)}”
+          <br />“{t.example1}”
         </p>
       )}
 
@@ -236,34 +203,6 @@ export function HomeScreen() {
         )}
         {turn.view.rows && <AnswerList rows={turn.view.rows} />}
       </div>
-
-      <nav className="grid grid-cols-2 gap-3" aria-label={t.navHome}>
-        {tiles.map(({ href, src, label, sub, bg }) => (
-          <Link
-            key={href}
-            href={href}
-            className={`flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-3xl px-2 py-3 text-center ${bg}`}
-          >
-            <Image
-              src={`/art/home/${src}.webp`}
-              alt=""
-              width={61}
-              height={54}
-              className="h-9 w-auto"
-            />
-            <span className="min-w-0 max-w-full">
-              <span className="block text-[15px] font-bold leading-tight">
-                {label}
-              </span>
-              {lang !== "en" && (
-                <span className="block text-[12.5px] leading-tight text-muted">
-                  {sub}
-                </span>
-              )}
-            </span>
-          </Link>
-        ))}
-      </nav>
 
       <PendingBadge queue={queue ?? []} onRetry={turn.retryQueue} />
 

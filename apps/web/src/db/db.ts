@@ -8,19 +8,15 @@ export interface Settings {
   billLanguage: Lang;
   activeVendorId: string;
   seeded: boolean;
-  /** Short Web Audio tones on mic start/stop, save and error. Absent = on. */
+
   earcons?: boolean;
 }
 
-/**
- * A business is data: its items, prices, units and ordered field presets
- * (the `Business` wire shape, stored as is). No logic branches on `trade`.
- */
 export interface Vendor extends Business {
   id: string;
-  /** The owner's own name, for the Home greeting (set in onboarding; optional). */
+
   owner?: string;
-  /** Usual range per field ("quantity", "chest") when a customer has under 3 past values. */
+
   bounds: Record<string, [number, number]>;
 }
 
@@ -81,7 +77,6 @@ db.version(1).stores({
   queue: "id, [vendorId+createdAt]",
 });
 
-/** v1 vendor rows, before items became data. */
 interface VendorV1 {
   id: string;
   name: string;
@@ -93,7 +88,6 @@ interface VendorV1 {
   replyStyle?: string;
 }
 
-/** v1 price/unit/requiredFields maps -> `items`. "pc" was a placeholder unit, not a measure. */
 export function itemsFromV1(v: VendorV1): Business["items"] {
   const names = [
     ...new Set([
@@ -115,7 +109,6 @@ export function itemsFromV1(v: VendorV1): Business["items"] {
   });
 }
 
-/** v2: vendor prices/units/requiredFields/replyStyle become `items` + `default_item`. */
 db.version(2)
   .stores({})
   .upgrade(async (tx) => {
@@ -123,7 +116,6 @@ db.version(2)
       .table("vendors")
       .toCollection()
       .modify((raw: VendorV1 & Partial<Vendor>) => {
-        // Preserve the vendor's saved values; seeds only supply missing metadata.
         const seeded = SEEDS.find((sv) => sv.vendor.name === raw.name)?.vendor;
         const legacy = itemsFromV1(raw);
         const items = legacy.map((item) => {
@@ -157,7 +149,6 @@ db.version(2)
       });
   });
 
-/** Balance effect of one entry: unpaid sales add, payments subtract. */
 export function balanceDelta(e: Pick<Entry, "kind" | "paid" | "amount">) {
   if (e.kind === "payment") return -e.amount;
   return e.paid ? 0 : e.amount;

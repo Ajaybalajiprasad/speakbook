@@ -1,9 +1,3 @@
-"""AI first when a key is set, rules on any failure (decision 0008).
-
-With recognizer alternatives, the rules parser scores each one and the best goes on
-(contract: "Choosing an alternative").
-"""
-
 import logging
 
 from app.ai import gemini
@@ -30,7 +24,7 @@ def _completeness(p: ParsedResult, answering: bool) -> int:
 
 
 def choose(req: UnderstandRequest) -> tuple[str, ParsedResult | None]:
-    """The text to parse and, when it came from scoring, its rules parse."""
+
     if not req.alternatives:
         return req.text, None
     cands = [(a.text, a.confidence) for a in req.alternatives]
@@ -53,7 +47,7 @@ async def understand(req: UnderstandRequest) -> UnderstandData:
         try:
             result = await gemini.understand(text, req)
             return UnderstandData(source="ai", used_text=text, result=result)
-        except Exception as exc:  # timeout, quota, network, schema: all fall back
+        except Exception as exc:
             logger.warning("gemini understand failed, using rules: %s", type(exc).__name__)
     if rules_result is None:
         rules_result = parse(req.model_copy(update={"text": text}))

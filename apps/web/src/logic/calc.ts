@@ -1,8 +1,3 @@
-/**
- * Works out a spoken sum from the API's `expression` (digits and + - * / ( ) . only).
- * A small recursive-descent parser: never eval. Returns null for anything malformed
- * or not finite (division by zero).
- */
 export function calc(expression: string): number | null {
   const src = expression.replace(/\s+/g, "");
   if (!/^[0-9+\-*/().]+$/.test(src)) return null;
@@ -56,7 +51,6 @@ export function calc(expression: string): number | null {
   return Math.round(v * 100) / 100;
 }
 
-/** "120+60*2" -> "120 + 60 × 2" for the answer row. */
 export const prettyExpression = (e: string) =>
   e
     .replace(/\s+/g, "")

@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 
-// Colours mirror --action (theme) and --bg (splash) in globals.css.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
@@ -38,15 +37,6 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
-      {
-        name: "Ask",
-        short_name: "Ask",
-        description: "Ask a question about your sales or customers",
-        url: "/ask",
-        icons: [
-          { src: "/icons/icon-96.png", sizes: "96x96", type: "image/png" },
-        ],
-      },
       {
         name: "Customers",
         short_name: "Customers",

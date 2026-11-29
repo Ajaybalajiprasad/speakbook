@@ -3,7 +3,6 @@ import { SetupStep } from "@/components/Onboarding";
 import { tradeById } from "@/components/trades";
 import { isLang } from "@/i18n";
 
-// Pages render once the local database is open, so there is no static shell to validate.
 export const instant = false;
 
 export default async function OnboardingSetup({

@@ -1,6 +1,5 @@
 import type { ExtraValue } from "@/api/types";
 
-/** A choice option: the name the vendor said plus the alias that tells them apart. */
 export interface OptionLabel {
   name: string;
   place: string | null;
@@ -11,7 +10,6 @@ export interface AnswerRow {
   amount: number;
 }
 
-/** Every spoken/shown sentence the logic can produce; rendered per language. */
 export type Msg =
   | { k: "didnt_catch" }
   | { k: "saved_qty"; customer: string; qty: number; unit: string | null }
@@ -41,10 +39,9 @@ export type Msg =
       k: "ask_unusual";
       value: number;
       alt: number | null;
-      /** Unit of `value` (quantity only), for "840 litres, right?". */
+
       unit?: string | null;
     }
-  /** Customer + bare amount: "Kumar ₹840: paid, or credit?" */
   | { k: "ask_paid_or_credit"; customer: string; amount: number }
   | { k: "ask_similar"; options: OptionLabel[] }
   | { k: "ask_new_customer"; name: string }
@@ -55,6 +52,7 @@ export type Msg =
   | { k: "nothing_to_undo" }
   | { k: "no_records" }
   | { k: "unpaid_list"; count: number; rows: AnswerRow[] }
+  | { k: "people"; count: number; rows: AnswerRow[] }
   | { k: "summary"; sold: number; got: number; pending: number }
   | { k: "latest"; date: string; what: string; amount: number }
   | { k: "history"; count: number }
@@ -139,7 +137,7 @@ export interface Labels {
   seeAllCustomers: string;
   sendBill: string;
   sendReceipt: string;
-  /** Names of the `extra` columns; unknown keys fall back to the key itself. */
+
   fields: Record<string, string>;
 }
 

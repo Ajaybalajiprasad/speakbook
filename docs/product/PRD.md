@@ -53,7 +53,7 @@ Customers and family helpers are beneficiaries only: they receive bills or check
 4. Complete a missing field: app asks one question; vendor answers by voice; same record updates.
 5. Fix a slip: say "No, three litres" or "Undo"; app confirms by voice.
 6. Credit and payment: "Kumar, two teas, credit" then "Kumar paid 180"; balance shown, green at zero.
-7. Ask: on Ask screen, "Who hasn't paid this month?" or "Last service for TN 22 AB 1234?"; hear a one-sentence answer and see the list.
+7. Ask: on Home, use the same mic to ask "Who hasn't paid this month?" or "Last service for TN 22 AB 1234?"; hear a one-sentence answer and see the list.
 8. Month end: say "Send bills"; WhatsApp opens with one pre-filled bill per customer.
 9. No network: the mic records audio instead; recordings wait with a pending badge and are understood when the phone is back online (needs the optional AI key; without it each waiting item asks the vendor to say it again).
 
@@ -78,8 +78,8 @@ Phases are in build order; each depends only on earlier ones. Brief references: 
 | Feature | Description |
 | --- | --- |
 | Home screen (V1) | Giant round "Press and speak" mic, today's sales, last 5 entries. Greeting spoken in the user's language on open. |
-| Hold-to-talk (V2, W background voices) | Records only while the button is held; never listens continuously. |
-| Understanding (T, W mixed languages) | Transcript becomes one of: entry, payment, question, correction, undo, with customer, item, quantity, unit, amount, date, due date, notes and trade fields. Accepts regional, English or mixed speech; number words in any supported language become digits before saving. Works without a key for the 10 voice-flow commands (decision 0003). |
+| Voice input (V2, W background voices) | Hold-to-talk is the normal control. After the app speaks a follow-up question, it may listen for up to 6 seconds for the answer and stops after 1.5 seconds of silence. This state is shown on screen; there is no wake word or continuous listening. |
+| Understanding (T, W mixed languages) | The API contract defines parser intents and fields. Accepts regional, English or mixed speech; number words in any supported language become digits before saving. Works without a key for the core voice flows (decision 0003). |
 | Save and read-back (V2, R) | Saves, then speaks one short sentence in the user's language ("Door 12, two litres, saved"). Money spoken in rupees, shown as digits. |
 | Result card (V2) | Shows customer, item, quantity, date with ✓ and ✗. Updates when a field changes. |
 | Vibration (R) | Once on save, twice on error. |
@@ -108,7 +108,7 @@ Phases are in build order; each depends only on earlier ones. Brief references: 
 
 | Feature | Description |
 | --- | --- |
-| Ask screen (T) | Own mic for questions. |
+| Questions (T) | The Home mic handles questions and entries. |
 | Answer from records (T, R) | Question is turned into a filter over stored entries; the answer is one spoken sentence using only the matching records, with a list on screen. |
 | Unpaid list (V6) | "Who hasn't paid this month?" answers with count and names with amounts, listed sorted by amount (largest first). |
 | Vehicle history (V7) | "Last service for TN 22 AB 1234?" speaks the latest service (date, work, amount) and shows that vehicle's history. |
@@ -167,7 +167,7 @@ Pilot targets from the pitch (200 vendors, 3 months). The hackathon prototype is
 | Devices | Mobile-first, basic Android phones, Chrome; large text and tap targets |
 | Latency | Spoken reply starts within about 3 seconds of releasing the mic (target) |
 | Accuracy safeguards | Read-back on every entry; unusual-value check; one-word undo and correction |
-| Privacy | Records stay on the phone (decision 0006); the backend stores nothing. One vendor's records are never shown to another; only the mic while held; no audio kept beyond processing and the offline queue |
+| Privacy | Records stay on the phone (decision 0006); the backend stores nothing. One vendor's records are never shown to another. Voice is captured during hold-to-talk or the short, visible follow-up listen; no wake word or continuous listening. Audio is kept only during processing or in the offline queue. |
 | Money | Rupees only, whole-number digits shown and spoken; balance equals credits minus payments |
 | Reliability | A failed save changes nothing and vibrates twice; "Never invent data" on all answers |
 | Language | 8 locales; fall back to en-IN when a recognition or voice locale is missing |

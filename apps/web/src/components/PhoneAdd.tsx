@@ -4,6 +4,7 @@ import { useState } from "react";
 import { setCustomerPhone } from "@/db/customers";
 import { m } from "@/i18n/more";
 import { useApp } from "./AppProvider";
+import { Dictate } from "./Dictate";
 import { IconPhone } from "./icons";
 import { LM } from "./ui";
 
@@ -14,7 +15,6 @@ interface ContactsApi {
   ) => Promise<{ name?: string[]; tel?: string[] }[]>;
 }
 
-/** Add a phone: the Contact Picker where the browser has it, otherwise a number box. */
 export function PhoneAdd({ customerId }: { customerId: string }) {
   const { lang } = useApp();
   const [typing, setTyping] = useState(false);
@@ -34,9 +34,7 @@ export function PhoneAdd({ customerId }: { customerId: string }) {
       ).contacts.select(["name", "tel"], { multiple: false });
       const tel = c?.tel?.[0];
       if (tel) await setCustomerPhone(customerId, tel);
-    } catch {
-      /* picker closed without a choice */
-    }
+    } catch {}
     setBusy(false);
   };
 
@@ -51,16 +49,23 @@ export function PhoneAdd({ customerId }: { customerId: string }) {
           setBusy(false);
         }}
       >
-        <input
-          type="tel"
-          inputMode="tel"
-          autoComplete="off"
-          className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-bg px-4 text-lg focus:border-action"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="+91"
-          aria-label="Phone number"
-        />
+        <span className="relative min-w-0 flex-1">
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            className="min-h-14 w-full rounded-2xl border border-line bg-bg pl-4 pr-16 text-lg focus:border-action"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="+91"
+            aria-label="Phone number"
+          />
+          {}
+          <Dictate
+            lang={lang}
+            onText={(s) => setValue(s.replace(/[^\d+]/g, ""))}
+          />
+        </span>
         <button
           type="submit"
           className="btn btn-solid"

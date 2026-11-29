@@ -2,10 +2,6 @@
 
 import { type RefObject, useEffect } from "react";
 
-/**
- * After a new result renders, scrolls so its last line sits above the mic dock
- * and the nav (or its top is in view when it is taller than the space).
- */
 export function useReveal(ref: RefObject<HTMLElement | null>, key: unknown) {
   useEffect(() => {
     const el = ref.current;

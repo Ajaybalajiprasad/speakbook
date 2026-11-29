@@ -10,7 +10,6 @@ import type { Bias } from "./phrases";
 import { markServiceDown, speechService } from "./service";
 import { stopSpeaking } from "./speak";
 
-// Minimal Web Speech API typings (not in lib.dom).
 interface RecognitionAlt {
   transcript: string;
   confidence: number;
@@ -26,9 +25,9 @@ interface Recognition {
   interimResults: boolean;
   continuous: boolean;
   maxAlternatives: number;
-  /** Desktop Chrome 139+ only. */
+
   processLocally?: boolean;
-  /** Desktop Chrome 142+ only. */
+
   phrases?: unknown[];
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: RecognitionErrorEvent) => void) | null;
@@ -67,9 +66,8 @@ function phraseCtor(): PhraseCtor | null {
   );
 }
 
-/** Per-locale on-device availability (desktop only); filled ahead of the press. */
 const onDevice = new Map<string, boolean>();
-/** Set when the service rejects `phrases`; biasing is then skipped. */
+
 let phrasesBroken = false;
 
 const isAndroid = () =>
@@ -82,22 +80,21 @@ export type HoldResult =
       blob: Blob;
       mimeType: string;
       noisy: boolean;
-      /** true: online without a speech service, send to /transcribe now; false: queue. */
+
       live: boolean;
     }
   | { type: "short" }
   | {
       type: "error";
       error: "denied" | "unsupported" | "network" | "no_service";
-      /** no_service: true only for the press that found out. */
+
       first?: boolean;
     };
 
 const MIN_MS = 1000;
-/** How long a `network` error waits for /health to tell offline from no service. */
+
 const PROBE_MS = 4000;
 
-/** True when the API answers within PROBE_MS: the internet works. */
 function serverUp(): Promise<boolean> {
   return Promise.race([
     getHealth().then(
@@ -109,10 +106,6 @@ function serverUp(): Promise<boolean> {
 }
 const MAX_ALTERNATIVES = 5;
 
-/**
- * Joins the per-segment alternatives into whole-utterance alternatives
- * (alternative k = segment k-th choice, falling back to the top one), best first.
- */
 function alternativesOf(e: RecognitionResultEvent): Alternative[] {
   const segs = Array.from(e.results).filter((r) => r.length > 0);
   const n = Math.max(0, ...segs.map((s) => s.length));
@@ -134,19 +127,13 @@ function alternativesOf(e: RecognitionResultEvent): Alternative[] {
 }
 
 export interface HoldOptions {
-  /** Desktop biasing phrases (active vendor's names, items, number words). */
   bias?: Bias[];
-  /** Mic start/stop ticks. */
+
   earcons?: boolean;
-  /** The server can transcribe audio (/health ai). Used when the speech service is down. */
+
   ai?: boolean;
 }
 
-/**
- * Hold-to-talk: speech recognition while online, MediaRecorder while offline or
- * when the browser has no speech service (then `live` audio goes to /transcribe).
- * Listens only between start() and stop(); stops on page hide.
- */
 export function useHoldToTalk(
   lang: Lang,
   onResult: (r: HoldResult) => void,
@@ -170,7 +157,6 @@ export function useHoldToTalk(
   optsRef.current = opts;
 
   const tick = useCallback((kind: "start" | "stop", recognizer: boolean) => {
-    // Android's recognizer already beeps on start/stop.
     if (optsRef.current.earcons === false || (recognizer && isAndroid()))
       return;
     earcon(kind);
@@ -210,7 +196,6 @@ export function useHoldToTalk(
     };
   }, [abort]);
 
-  // Desktop: learn ahead of the press whether this language runs on-device.
   useEffect(() => {
     const Ctor = recognitionCtor();
     const loc = locale(lang);
@@ -283,7 +268,6 @@ export function useHoldToTalk(
 
     const Ctor = recognitionCtor();
     if (!Ctor) {
-      // Not reached in practice: service.ts marks a missing recognizer as down.
       markServiceDown();
       pressedAt.current = 0;
       setListening(false);
@@ -300,7 +284,7 @@ export function useHoldToTalk(
     if (local) r.processLocally = true;
     const Phrase = phraseCtor();
     const bias = optsRef.current.bias ?? [];
-    // Biasing is documented with on-device recognition; skip it on the cloud service.
+
     if (local && Phrase && "phrases" in r && bias.length && !phrasesBroken) {
       try {
         r.phrases = bias.map((b) => new Phrase(b.text, b.boost));
@@ -331,8 +315,7 @@ export function useHoldToTalk(
         cb.current({ type: "error", error: "denied" });
       } else if (e.error === "network") {
         failed = true;
-        // Offline, or online with no speech service (Chromium builds, some
-        // de-Googled browsers): the server answering tells them apart.
+
         const report = (up: boolean) => {
           if (up) markServiceDown();
           else networkDown.current = true;
@@ -354,8 +337,7 @@ export function useHoldToTalk(
     };
     r.onend = () => {
       if (id !== session.current) return;
-      // Ended on its own (pause on Android, error) while still held: the
-      // release that follows must not report "short" on top of this result.
+
       pressedAt.current = 0;
       rec.current = null;
       setListening(false);
@@ -388,7 +370,6 @@ export function useHoldToTalk(
     } else if (rec.current) rec.current.stop();
     else if (recorder.current?.state === "recording") recorder.current.stop();
     else {
-      // Released before the recorder was ready: nothing usable was captured.
       abort();
       cb.current({ type: "short" });
     }

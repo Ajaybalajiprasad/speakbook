@@ -7,7 +7,6 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-/** Shows an install button only when Chrome offers installation (beforeinstallprompt). */
 export function InstallButton({
   label = "Install app",
   className,

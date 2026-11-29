@@ -1,8 +1,3 @@
-"""POST /speak: reply text -> WAV with Piper, on CPU, no key (decision 0016).
-
-Nothing is stored or logged. The voice loads once, on first use.
-"""
-
 import io
 import wave
 from functools import lru_cache

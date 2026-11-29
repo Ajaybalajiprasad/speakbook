@@ -2,14 +2,13 @@ import type { ExtraValue } from "@/api/types";
 import { daysBetween, weekday } from "@/db/dates";
 import type { Labels, Msg, OptionLabel, Strings } from "./types";
 
-/** Everything one language must supply; the sentence shapes are shared. */
 export interface Pack {
   days: string[];
   months: string[];
-  /** Unit symbol (L, kg, cup, pc) to the spoken word; "" drops the unit. */
+
   units: Record<string, string>;
   labels: Labels;
-  /** Joins similar-name options: "A or B". */
+
   or: string;
   rs: string;
   cashWord: string;
@@ -41,7 +40,7 @@ export interface Pack {
     nothingToUndo: string;
     noRecords: string;
     people: (n: number) => string;
-    /** "Top 3:" lead-in when more than 5 people are listed. */
+
     top: string;
     nameAmount: (name: string, a: number, first: boolean) => string;
     latest: (date: string, what: string, a: number) => string;
@@ -55,7 +54,6 @@ export interface Pack {
   bill: (v: string, c: string) => string;
 }
 
-/** Builds the template set for one language from its word pack. */
 export function makeStrings(p: Pack): Strings {
   const monthDay = (iso: string) =>
     `${p.months[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
@@ -128,12 +126,13 @@ export function makeStrings(p: Pack): Strings {
       case "no_records":
         return t.noRecords;
       case "summary":
-        return ""; // same shape in every language: built in say()
+        return "";
+      case "people":
       case "unpaid_list":
         return [
           t.people(m.count),
-          ...(m.rows.length > 5 ? [t.top] : []),
-          ...(m.rows.length > 5 ? m.rows.slice(0, 3) : m.rows).map((r, i) =>
+          ...(m.rows.length > 3 ? [t.top] : []),
+          ...(m.rows.length > 3 ? m.rows.slice(0, 3) : m.rows).map((r, i) =>
             t.nameAmount(r.name, r.amount, i === 0),
           ),
         ].join(" ");

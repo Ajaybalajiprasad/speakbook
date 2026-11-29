@@ -28,7 +28,7 @@ The users are one-person or family-run small vendors across India: milk vendors,
 
 ## WHEN THINGS GO WRONG
 - Noise or unclear audio: if the recording is under 1 second or the transcript is empty, say "Didn't catch that, say it again." Save nothing.
-- Background voices: record only while the mic button is held. Never listen continuously.
+- Background voices: the mic listens while held. After the app asks a follow-up question, it may listen for up to 6 seconds for the answer; this is shown on screen and stops after 1.5 seconds of silence. There is no wake word or continuous listening.
 - Mixed languages: accept the regional language, English, or a mix in one sentence. Convert number words in any supported language to digits before saving.
 - Accents: use the Indian locale for the chosen language (ta-IN, te-IN, kn-IN, ml-IN, bn-IN, mr-IN, gu-IN, en-IN). Never use US English.
 - Low confidence or a missing key field: ask exactly one question, such as "Which customer?" or "How much?", then merge the answer into the same record.

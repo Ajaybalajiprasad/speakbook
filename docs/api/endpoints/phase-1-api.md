@@ -130,7 +130,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 | `limit` | integer | yes | Max rows; `null` = all |
 | `answer` | enum | no | Which sentence the web speaks ([0009](../../decisions/0009-answers-composed-in-web.md)) |
 
-`answer` kinds: `unpaid_list` (count, then name and amount for each, spoken top 3), `people` ("who paid", "who bought": matching entries grouped by customer, amounts summed, largest first; count, then name and amount, spoken top 3), `summary` (sales and receipts in the filtered entry set, plus current positive balances for the selected customers; spoken as sold/got/pending), `latest` (the newest matching entry: date, work or item, amount), `history` (matching entries newest first, count only spoken), `total` (sum of amounts), `count` (number of rows). Any question that fits none uses `count`. Zero rows: web says "No records found for that," except a `total` over an otherwise valid customer scope, which returns zero.
+`answer` kinds: `unpaid_list` (count, then name and amount for each, spoken top 3), `people` ("who paid", "who bought": matching entries grouped by customer, amounts summed, largest first; count, then name and amount, spoken top 3), `summary` (sales and receipts in the filtered entry set, plus current positive balances for the selected customers; spoken as sold/got/pending), `latest` (the newest matching entry: date, work or item, amount), `history` (matching entries newest first, count only spoken), `total` (sum of amounts; an entries total with no kind said counts sales only), `count` (number of rows). Any question that fits none uses `count`. Zero rows: web says "No records found for that," except a `total` over an otherwise valid customer scope, which returns zero.
 
 ---
 

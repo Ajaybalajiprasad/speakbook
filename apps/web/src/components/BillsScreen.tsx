@@ -16,7 +16,6 @@ import { locale } from "@/voice/locale";
 
 const SENT_KEY = "sb.bills.sent";
 
-/** Bills sent in this browser session (so "Sent" survives leaving the page). */
 function readSent(): string[] {
   try {
     const v = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? "[]");
@@ -26,7 +25,6 @@ function readSent(): string[] {
   }
 }
 
-/** This month's bill per customer; each WhatsApp button opens wa.me with the text filled in. */
 export function BillsScreen() {
   const { settings, vendorId, t, lang } = useApp();
   const month = (l: string) =>
@@ -42,9 +40,7 @@ export function BillsScreen() {
       const next = cur.includes(id) ? cur : [...cur, id];
       try {
         sessionStorage.setItem(SENT_KEY, JSON.stringify(next));
-      } catch {
-        /* storage blocked: kept until the page is left */
-      }
+      } catch {}
       return next;
     });
   const bills = useLiveQuery(

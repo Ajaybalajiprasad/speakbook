@@ -1,10 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Changes on every build so /sw.js?v=... installs a fresh worker per deploy.
+
   env: { NEXT_PUBLIC_BUILD_ID: Date.now().toString(36) },
   async headers() {
     return [

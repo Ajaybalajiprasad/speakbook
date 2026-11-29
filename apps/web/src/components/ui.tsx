@@ -8,7 +8,6 @@ import { IconCheck, IconGave, IconGot } from "./icons";
 
 export type LabelKey = Exclude<keyof Labels, "fields">;
 
-/** A label in the app language only (owner: no English duplicate under each label). */
 export function L({
   k,
   className = "",
@@ -16,7 +15,7 @@ export function L({
   k: LabelKey;
   className?: string;
   small?: boolean;
-  /** On a dark or filled background: English line in white. */
+
   inverse?: boolean;
 }) {
   const { t } = useApp();
@@ -27,7 +26,6 @@ export function L({
   );
 }
 
-/** Like L, for the labels added in i18n/more.ts. */
 export function LM({
   k,
   className = "",
@@ -45,7 +43,6 @@ export function LM({
   );
 }
 
-/** An item in the app language. */
 export function Item({ name }: { name: string }) {
   const { lang, t } = useApp();
   if (!name.trim()) return <>{t.amount}</>;
@@ -74,7 +71,6 @@ export function Money({
   return <span className={`tabular-nums ${className}`}>{rupees(n)}</span>;
 }
 
-/** Balance in ₹: green at 0 (and for an advance), red when money is owed. */
 export function BalanceFigure({
   n,
   className = "",
@@ -109,7 +105,6 @@ export function Empty({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** "2026-11-28" -> "28 Nov". */
 export function shortDate(iso: string, lang = "en") {
   const d = new Date(`${iso}T00:00:00Z`);
   return d.toLocaleDateString(`${lang}-IN`, {
@@ -124,10 +119,6 @@ export function qtyText(q: number | null, unit: string | null) {
   return unit && unit !== "pc" ? `${q} ${unit}` : String(q);
 }
 
-/**
- * A balance with its meaning in words and an arrow, so colour is never the only
- * signal: owes you (arrow up, red), all clear (tick, green), you owe (arrow down, green).
- */
 export function BalanceTag({
   n,
   align = "end",
@@ -137,7 +128,7 @@ export function BalanceTag({
   n: number;
   align?: "start" | "end";
   size?: string;
-  /** Words on the left, figure on the right, on one line (phone list rows). */
+
   row?: boolean;
 }) {
   const { lang } = useApp();
@@ -178,7 +169,6 @@ export function BalanceTag({
   );
 }
 
-/** Gave / Got with an arrow and a word (never colour alone), as a small pill. */
 export function Direction({ kind }: { kind: "sale" | "payment" }) {
   const { lang } = useApp();
   const gave = kind === "sale";

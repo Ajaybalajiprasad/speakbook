@@ -29,12 +29,9 @@ const ENGLISH_NAMES = {
   en: "English",
 } as const;
 
-/** Main trade cards (icon from the owner's screen-03 mockup) and the trade text stored on a new business. */
-
 const PAGE =
   "mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5";
 
-/** Onboarding steps after the intro: language, voice check, business, setup. */
 const STEPS = 4;
 
 function Top({
@@ -44,7 +41,7 @@ function Top({
 }: {
   onBack: () => void;
   label: string;
-  /** 1-based step for the progress bar. */
+
   at: number;
 }) {
   return (
@@ -78,7 +75,6 @@ function Top({
   );
 }
 
-/** /onboarding/language: each card names itself in its own script. */
 export function LanguageStep() {
   const router = useRouter();
   const enter = useEnter<HTMLElement>();
@@ -114,7 +110,7 @@ export function LanguageStep() {
               className="flex min-h-16 w-full flex-col items-start justify-center rounded-2xl border border-line bg-bg px-4 py-2 text-left shadow-[0_1px_2px_rgb(27_26_58/0.06)] active:border-action active:bg-lav"
               onClick={() => {
                 router.push(`/onboarding/${l}/voice`);
-                // Inside the tap, so the browser allows the audio.
+
                 speak(m(l, "tryVoice"), l);
               }}
             >
@@ -134,7 +130,6 @@ export function LanguageStep() {
   );
 }
 
-/** A block that springs in when it appears. */
 function Pop({
   className,
   children,
@@ -152,7 +147,6 @@ function Pop({
 
 type Check = "idle" | "ok" | "retry" | "denied" | "unsupported";
 
-/** /onboarding/[lang]/voice: hold the mic and say anything, so the user learns the gesture and we know the mic works. */
 export function VoiceCheck({ lang }: { lang: Lang }) {
   const router = useRouter();
   const onBack = () => router.push("/onboarding/language");
@@ -168,7 +162,6 @@ export function VoiceCheck({ lang }: { lang: Lang }) {
         setCheck("ok");
         speak(m(lang, "gotIt"), lang);
       } else if (r.type === "audio") {
-        // Recorded offline or without a speech service: the mic works, words come later.
         setHeard("");
         setCheck("ok");
         speak(m(lang, "gotIt"), lang);
@@ -304,7 +297,6 @@ const ARROW = (
   </svg>
 );
 
-/** /onboarding/[lang]/business: pick the business, then Continue to the setup step. */
 export function TradePicker({ lang }: { lang: Lang }) {
   const router = useRouter();
   const onBack = () => router.push(`/onboarding/${lang}/voice`);
@@ -433,11 +425,6 @@ export function TradePicker({ lang }: { lang: Lang }) {
   );
 }
 
-/**
- * /onboarding/[lang]/setup: the shop name (typed or said) and, optionally, the
- * owner's name. Always makes a new, empty business; "Try with sample data"
- * opens a seeded demo shop instead. Ends onboarding.
- */
 export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
   const router = useRouter();
   const t = strings(lang).labels;
@@ -460,20 +447,19 @@ export function SetupStep({ lang, trade }: { lang: Lang; trade: Trade }) {
       await ensureSeeded();
       const typed = useTyped ? name.trim() : "";
       const who = useTyped ? owner.trim() : "";
-      // Every trade starts an empty shop; the demo shops are only behind "Try with sample data".
+
       const { id } = await createVendor({
         name: typed || m(lang, trade.k),
         trade: trade.trade,
       });
       if (who) await db.vendors.update(id, { owner: who });
-      // Last: this ends onboarding (AppProvider then leaves /onboarding for Home).
+
       await setAppLanguage(lang);
     } finally {
       setBusy(false);
     }
   };
 
-  // Opens a seeded demo shop: the one for this trade, else the first one.
   const trySample = async () => {
     if (busy) return;
     setBusy(true);

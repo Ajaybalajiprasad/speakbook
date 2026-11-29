@@ -44,7 +44,6 @@ const UNITS: Record<string, [string, string]> = {
   pc: ["piece", "pieces"],
 };
 
-/** Small whole numbers as words (as in the brief's replies), others as digits. */
 function num(n: number) {
   return Number.isInteger(n) && n >= 0 && n <= 10 ? WORDS[n] : String(n);
 }
@@ -67,7 +66,6 @@ export function monthDay(iso: string) {
   return `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 }
 
-/** A weekday name within the next week, else "December 12". */
 function when(iso: string, today: string) {
   const d = daysBetween(today, iso);
   return d > 0 && d <= 7 ? DAYS[weekday(iso)] : monthDay(iso);
@@ -143,9 +141,10 @@ function render(m: Msg): string {
     case "no_records":
       return "No records found for that.";
     case "summary":
-      return ""; // same shape in every language: built in say()
+      return "";
+    case "people":
     case "unpaid_list": {
-      const all = m.rows.length <= 5;
+      const all = m.rows.length <= 3;
       const [first, ...rest] = all ? m.rows : m.rows.slice(0, 3);
       const parts = [`${people(m.count)}.`];
       if (!all) parts.push("Top 3:");

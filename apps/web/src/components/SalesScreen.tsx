@@ -11,12 +11,10 @@ import { EntryList, type RecentEntry } from "./EntryList";
 import { PageHeader } from "./PageHeader";
 import { Empty, LM, Money, shortDate, Skeleton } from "./ui";
 
-/** Entries: today's totals, then every entry newest first, one card per day. */
 export function SalesScreen() {
   const { t, lang, vendorId } = useApp();
   const today = todayIso();
   const data = useLiveQuery(async () => {
-    // shortcut: last 200 entries only; add paging when a shop has more history.
     const rows = await latestEntries(vendorId, 200);
     const names = new Map(
       (await db.customers.bulkGet(rows.map((r) => r.customerId))).map((c) => [
@@ -50,7 +48,7 @@ export function SalesScreen() {
         title={m(lang, "navEntries")}
         action={
           <Link
-            href="/entry"
+            href="/"
             className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-action px-4 text-[15px] font-bold text-white"
           >
             <svg

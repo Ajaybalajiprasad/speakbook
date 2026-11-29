@@ -1,4 +1,3 @@
-/** Local India date as YYYY-MM-DD. */
 export function todayIso(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
@@ -13,7 +12,6 @@ export function monthStart(iso: string): string {
   return `${iso.slice(0, 7)}-01`;
 }
 
-/** 0 = Sunday. */
 export function weekday(iso: string): number {
   return new Date(`${iso}T00:00:00Z`).getUTCDay();
 }

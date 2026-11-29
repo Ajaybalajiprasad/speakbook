@@ -43,7 +43,7 @@ No database, ORM, auth library, queue, cache or state library.
 
 ```
 apps/web/src/
-  app/                 routes: / (Home), /customers, /customers/[id], /ask, /settings, /bills; layout with bottom nav
+  app/                 routes: Home, customers, sales, business, settings, bills and onboarding; /ask and /entry redirect Home
   api/                 typed fetch modules: understand.ts, transcribe.ts, health.ts (unwrap envelope here)
   db/                  Dexie schema (db.ts), seed data for 3 demo vendors (seed/*.ts), queries (balances, sales, top fields)
   voice/               useHoldToTalk (recognition or recorder), speak(), vibrate(), locale map
@@ -106,35 +106,9 @@ apps/api/app/
 - `awaiting`: what the app just asked, so a short answer parses right: `{"kind":"field","field":"shoulder"}`, `{"kind":"yes_no"}`, `{"kind":"choice","options":["Selvi (Door 5)","Selvi (Door 18)"]}`, `{"kind":"number"}`, or `null`.
 - `context.customers`: names and aliases only (max 200); no balances or history leave the phone.
 
-`ParsedResult` (the brief's JSON, extended):
+The exact request, result, intent and filter fields are defined in the [Phase 1 API contract](../api/endpoints/phase-1-api.md). Keep that contract as the only source for wire shapes; backend schemas and web types implement it.
 
-```json
-{
-  "intent": "entry | payment | question | correction | undo | bills | yes | no | choice | unclear",
-  "customer": "Kumar", "item": "tea", "quantity": 2, "unit": "cup",
-  "amount": null, "paid": false, "date": "2026-11-28", "due_date": null,
-  "notes": null, "extra": {}, "unknown_terms": [], "choice_index": null,
-  "filter": null, "confidence": 0.9
-}
-```
-
-- Brief fields kept as-is; added `bills` (V8), `yes`/`no`/`choice`/`unclear` (answers to the one clarifying question), `paid` (cash now), `choice_index`, `filter`, `confidence`, `unknown_terms` (spoken items or fields the business has not defined, and numbers beyond the preset).
-- `unit` is a string: `L`, `kg`, `cup`, `pc` when spoken, else the item's own `unit` (any vendor unit, e.g. `muzham`).
-- `amount` is filled only if spoken; the web computes quantity × price. `quantity` may be decimal (1.5 L); `amount` is integer rupees.
-- Number words in any of the 8 languages (script or romanised, e.g. "rendu", "இரண்டு", "muppathi aaru") are digits in the output.
-- `correction` carries only the fields to change ("No, three litres" -> `quantity: 3`).
-- A field answer ("Shoulder 14" while awaiting `shoulder`) comes back as `intent: "entry"` with only `extra.shoulder = 14`; the web merges it.
-
-`Filter` (questions only):
-
-```json
-{ "target": "balances | entries", "customer": null, "item": null, "extra": {"vehicle_number": "TN22AB1234"},
-  "date_from": "2026-11-01", "date_to": "2026-11-28", "unpaid_only": true,
-  "sort": "amount_desc | date_desc", "limit": null,
-  "answer": "unpaid_list | latest | history | total | count" }
-```
-
-The web runs it on IndexedDB and fills the answer template ([0009](../decisions/0009-answers-composed-in-web.md)).
+The parser returns structured values and never reads ledger data. The web resolves customers, calculates prices, saves corrections, and runs questions against IndexedDB. It handles number words in all eight supported languages, uses vendor item data for units and fields, and merges an answer to an open field question into the pending entry.
 
 ### Response envelopes
 
@@ -213,7 +187,7 @@ Only the offline queue holds audio, as Blobs in IndexedDB; deleted when applied 
 - `GEMINI_API_KEY` lives only in the API's environment; never sent to or bundled in the web.
 - Logs: method, path, status, duration, `source`. Never transcripts, customer names or audio.
 - Size limits: text 500 chars, 200 customer names, audio 2 MB.
-- Microphone only while the button is held; recognition and recorder are stopped on release and on page hide.
+- The microphone listens while the button is held. After the app speaks a follow-up question, it may listen briefly for an answer; the screen shows when this is happening. Recognition and recording stop on release, timeout, or page hide.
 
 ## 9. Integrations
 
@@ -238,7 +212,7 @@ None on the server. In the web: on the `online` event (and on app open while onl
 ## 12. Web architecture
 
 - Rendering: every screen is a client component (`"use client"`); IndexedDB, speech and vibration exist only in the browser. The root layout is static; no server data fetching, no Server Actions, no route handlers.
-- Routing: `/` Home, `/customers`, `/customers/[id]`, `/ask`, `/settings`, `/bills` (bill list after "Send bills"), with a bottom nav. First open with no `appLanguage` shows the language picker on `/`.
+- Routing: `/` is the shared voice screen for entries and questions. Other screens are `/customers`, `/customers/[id]`, `/sales`, `/business`, `/settings`, and `/bills`; `/ask` and `/entry` redirect to Home. First open with no `appLanguage` shows the language picker on `/`.
 - Data layer: `dexie-react-hooks` `useLiveQuery` for reads, so cards, balances and lists update after every write. Writes go through `logic/apply.ts` only.
 - API modules in `src/api/` unwrap the envelope and return typed `data` or throw an `ApiError` with `code`.
 - Voice turn (`logic/apply.ts`), per PRD phase 2-5:
@@ -250,7 +224,7 @@ None on the server. In the web: on the `online` event (and on app open while onl
   6. Save in one Dexie transaction (entry + balance), speak the reply template, vibrate once, show SavedCard (heard text, saved rows) with ✓ OK (dismiss), Edit (hint to say the fix) and ✗ Remove (undo).
   7. After saving, ask for each missing field in `required_fields ?? fields`, in preset order; the answer merges into the same entry. `fields` remains the positional parsing order; [] requires none. Existing profiles keep all fields required until edited; fresh blouse demos require chest, waist and shoulder ([0019](../decisions/0019-required-fields.md)).
   - Ordinary entries always add (0017); no time-based overwrite. `correction` edits the last entry or the uniquely selected customer's entry; `undo` deletes it; both update the balance and speak. Unknown/ambiguous customer targets never fall back to another customer. Follow-up edits and corrections run unusual-value checks before writing.
-  - `question` -> run `filter` (including optional sale/payment kind) -> answer template + list; zero rows -> "No records found for that."
+  - `question` -> run the contract's filter against IndexedDB and render its answer. Empty totals return zero for a valid customer scope; other empty queries say "No records found for that."
   - `bills` -> build one bill per customer with a balance or entries this month, speak "Bills ready for N customers. Opening WhatsApp.", open `/bills` where each row's WhatsApp button opens its `wa.me` link (a tap is needed: browsers block opening many links from one gesture).
 - Home greeting: spoken in the app language on open; Chrome may block speech before the first tap, so if blocked it plays on the first touch.
 - Bills: each bill uses the customer's `language`, else Settings `billLanguage`; date-wise entries and total.

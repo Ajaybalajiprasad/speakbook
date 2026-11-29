@@ -41,7 +41,6 @@ import {
   optionText,
 } from "./match";
 
-/** An entry being built across one clarifying question. */
 export interface Draft {
   kind: "sale" | "payment";
   customerId: string | null;
@@ -60,9 +59,9 @@ export interface Draft {
   confirmed?: boolean;
   needsConfirmation?: boolean;
   unresolved?: string[];
-  /** Customer + amount only, and the vendor said paid or credit. */
+
   moneyOnly?: boolean;
-  /** The item is spoken words not in the business's items (`unknown_terms`). */
+
   newItem?: boolean;
 }
 
@@ -72,12 +71,6 @@ export interface ChoiceOption {
   text: string;
 }
 
-/**
- * The one open question, if any. Every kind resolves by voice, text or a tap
- * (`choose(index)`); an unusable answer asks once more (`retried`), then cancels.
- * Tap indexes: choice = option; unusual = 0 value, 1 alt (alt null: 0 yes, 1 no);
- * paid_or_credit = 0 paid, 1 credit; new_customer = 0 yes, 1 no.
- */
 export type Pending = (
   | { kind: "customer"; draft: Draft }
   | {
@@ -121,10 +114,9 @@ export type Pending = (
 ) & { retried?: boolean; vendorId?: string; queueId?: string };
 
 export interface Outcome {
-  /** Internal: this turn answered the existing question rather than starting another entry. */
   answeredPending?: boolean;
   msgs: Msg[];
-  /** true: saved (one vibration); false: error (two); null: neither. */
+
   ok: boolean | null;
   pending: Pending | null;
   entryId?: string;
@@ -133,9 +125,9 @@ export interface Outcome {
   parsed?: ParsedResult;
   source?: "ai" | "rules";
   serverDown?: boolean;
-  /** The transcript that was parsed (the chosen alternative), when one was sent. */
+
   heard?: string;
-  /** Saved under an item the business does not have yet ("rose flowers"). */
+
   newItem?: string;
 }
 
@@ -182,7 +174,6 @@ async function loadCtx(lang: Lang, vendorId?: string): Promise<Ctx> {
   };
 }
 
-/** The `context` sent with /understand and /transcribe. */
 export async function requestContext(vendorId?: string): Promise<Context> {
   const c = await loadCtx("en", vendorId);
   return contextOf(c);
@@ -209,11 +200,6 @@ const ask = (msg: Msg, pending: Pending): Outcome => ({
   pending,
 });
 
-/**
- * The item as stored: a known name or alias becomes the item's name; an item
- * the business does not have (the server returns it as heard and lists it in
- * `unknown_terms`) is kept as spoken and flagged new.
- */
 function itemFrom(p: ParsedResult, vendor: Vendor) {
   const known = findItem(vendor, p.item);
   if (known) return { item: known.name, newItem: false };
@@ -253,15 +239,10 @@ function draftFrom(p: ParsedResult, ctx: Ctx): Draft {
   };
 }
 
-/**
- * One voice turn: a transcript (sent to /understand) or an already parsed
- * result (offline queue, tap on a choice), plus the open question if any.
- */
 export async function runTurn(input: {
-  /** Queued audio belongs to its recorded business even if the active one changes. */
   vendorId?: string;
   text?: string;
-  /** Recognizer alternatives (best first); sent when there are 2 or more. */
+
   alternatives?: Alternative[];
   parsed?: ParsedResult;
   source?: "ai" | "rules";
@@ -365,7 +346,6 @@ async function handle(
       return answered(await runFilter(ctx.vendor.id, p.filter), ctx.lang);
     }
     case "calc": {
-      // "120 plus 60 plus 90", "5 litre milk evvalavu": worked out here, nothing saved.
       const v = p.expression ? calc(p.expression) : null;
       if (v == null || !p.expression) return didntCatch(null);
       return {
@@ -380,7 +360,7 @@ async function handle(
       let onlyName: string | undefined;
       if (p.customer) {
         const m = matchCustomers(p.customer, ctx.customers);
-        // Not found or ambiguous: say so rather than bill everyone.
+
         if (m.length !== 1)
           return { msgs: [{ k: "no_records" }], ok: null, pending: null };
         only = m[0].customer.id;
@@ -407,8 +387,6 @@ async function handle(
   }
 }
 
-// Answer words for open questions (en + ta, romanised and script). A word of 4+
-// letters also matches with a suffix ("illai", "கடனா").
 const YES = [
   "yes",
   "yeah",
@@ -489,7 +467,6 @@ function hasWord(text: string, words: string[]) {
   );
 }
 
-/** 0 or 1 from a tap, "first"/"second", or null. */
 function pickIndex(p: ParsedResult, text: string): number | null {
   if (p.intent === "choice" && p.choice_index != null) return p.choice_index;
   if (hasWord(text, FIRST)) return 0;
@@ -502,7 +479,6 @@ const saidYes = (p: ParsedResult, text: string) =>
 const saidNo = (p: ParsedResult, text: string) =>
   p.intent === "no" || (p.intent !== "correction" && hasWord(text, NO));
 
-/** A number from the parse, else the first digits in the text. */
 function numberIn(p: ParsedResult, text: string): number | null {
   const n = p.amount ?? p.quantity;
   if (n != null || p.customer) return n;
@@ -510,7 +486,6 @@ function numberIn(p: ParsedResult, text: string): number | null {
   return m ? Number(m[0]) : null;
 }
 
-/** The question for an open pending, to ask it again. */
 function questionOf(p: Pending): Msg {
   switch (p.kind) {
     case "customer":
@@ -544,11 +519,9 @@ function questionOf(p: Pending): Msg {
   }
 }
 
-/** Unusable answer: ask once more, then cancel so the vendor is never stuck. */
 function again(pending: Pending): Outcome {
   if (pending.retried)
     return {
-      // A field question follows a saved entry: it stays saved, only the question goes.
       msgs: [
         pending.kind === "field" ? { k: "didnt_catch" } : { k: "not_saved" },
       ],
@@ -562,7 +535,6 @@ function again(pending: Pending): Outcome {
   };
 }
 
-/** Answers the open question; null means "not an answer, treat as a new turn". */
 async function answerPending(
   p: ParsedResult,
   text: string,
@@ -592,7 +564,6 @@ async function answerPending(
       const e = await db.entries.get(pending.entryId);
       const extra = cleanExtra(p.extra, findItem(ctx.vendor, e?.item));
       if (!Object.keys(extra).length) {
-        // Bare numbers fill the missing preset fields in order: "14" -> shoulder.
         const nums = p.customer
           ? []
           : (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
@@ -670,7 +641,6 @@ async function answerPending(
       return again(pending);
     }
     case "customer": {
-      // A whole new sentence (customer and a number) is a new turn.
       if (isNew && number != null) return null;
       const name = p.customer ?? (p.intent === "unclear" ? text : null);
       if (!name) return again(pending);
@@ -829,7 +799,7 @@ async function answerPending(
       if (pending.alt == null && i === 1)
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       if (isNew && !sameCustomer(p.customer, pending.draft, ctx)) return null;
-      // A number for the same customer can answer the open value question.
+
       if (unresolvedTerms(p).length || (p.amount != null && p.quantity != null))
         return again(pending);
       if (
@@ -845,7 +815,6 @@ async function answerPending(
       if (n != null) return set(n);
       if (saidYes(p, text)) return set(pending.value);
       if (saidNo(p, text)) {
-        // "No" to "20 or 2?" names neither: ask again.
         if (pending.alt != null) return again(pending);
         return { msgs: [{ k: "not_saved" }], ok: null, pending: null };
       }
@@ -909,7 +878,6 @@ function describeDraft(d: Draft): string {
     .join(", ");
 }
 
-/** Check only the changed values against matching history before updating a record. */
 async function validateChange(
   entryId: string,
   patch: Partial<Entry>,
@@ -976,7 +944,6 @@ async function validateChange(
     : applyChange(target, patch, ctx, reprice);
 }
 
-/** Resolves the customer, fills amounts, runs checks, saves. */
 async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
   const { vendor } = ctx;
   if (!draft.customerId) {
@@ -1013,7 +980,6 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     (await db.customers.get(customerId));
   if (!customer) return didntCatch(null);
 
-  // Customer + a bare amount: money, but which way? Ask once.
   if (
     draft.kind === "sale" &&
     !draft.moneyOnly &&
@@ -1034,7 +1000,6 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
       },
     );
 
-  // Unknown fragments must be resolved; low-confidence parses need confirmation.
   if (draft.unresolved?.length)
     return ask(
       { k: "clarify_values", terms: draft.unresolved.join(", ") },
@@ -1082,7 +1047,6 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
     };
   }
 
-  // No item spoken: the business's default item, or its only one.
   const itemName =
     draft.item ??
     vendor.default_item ??
@@ -1166,7 +1130,6 @@ async function proceed(draft: Draft, ctx: Ctx): Promise<Outcome> {
   };
 }
 
-/** A credit sale of money only (item "", no quantity), after "paid or credit?". */
 async function saveMoneyOnly(
   draft: Draft,
   customer: Customer,
@@ -1229,11 +1192,6 @@ async function saveMoneyOnly(
   };
 }
 
-/**
- * The save reply follows the item's data: an item with preset fields is an
- * order ("Selvi's blouse saved"), an item with a unit a quantity ("Door 12,
- * 2 L"), anything else the amount and balance.
- */
 function savedMsg(
   vendor: Vendor,
   customer: string,
@@ -1254,7 +1212,6 @@ function savedMsg(
   };
 }
 
-/** Adds an entry and updates the balance in one transaction. */
 async function saveEntry(data: Omit<Entry, "id" | "createdAt">) {
   const entry: Entry = {
     ...data,
@@ -1271,7 +1228,6 @@ async function saveEntry(data: Omit<Entry, "id" | "createdAt">) {
   return { entry, balance };
 }
 
-/** Merges a field answer ("Shoulder 14") into the open entry. */
 async function mergeFields(
   entryId: string,
   spoken: Record<string, ExtraValue>,
@@ -1299,7 +1255,6 @@ async function mergeFields(
   };
 }
 
-/** Newest entry of one customer: today's newest first, else the latest by date. */
 async function latestOfCustomer(ctx: Ctx, customerId: string) {
   const rows = await entriesOfCustomer(ctx.vendor.id, customerId);
   const newest = (xs: Entry[]) =>
@@ -1310,10 +1265,6 @@ async function latestOfCustomer(ctx: Ctx, customerId: string) {
   return newest(rows.filter((e) => e.date === ctx.today)) ?? newest(rows);
 }
 
-/**
- * "No, three litres": changes only the spoken fields. A named customer picks
- * that customer's latest entry (today first); otherwise the vendor's last entry.
- */
 async function correctLast(
   p: ParsedResult,
   ctx: Ctx,
@@ -1388,7 +1339,6 @@ async function correctLast(
   return validateChange(target.id, ch, ctx, p.amount == null, "correction");
 }
 
-/** Updates one entry, re-prices it when asked, recomputes the balance, replies "Changed. …". */
 async function applyChange(
   target: Entry,
   ch: Partial<Entry>,
@@ -1419,7 +1369,6 @@ async function applyChange(
   return { msgs: [msg], ok: true, pending: null, entryId: target.id };
 }
 
-/** Deletes one entry (voice "Undo" on the last one, or ✗ on the card). */
 export async function undoEntry(entryId: string): Promise<Outcome> {
   const e = await db.entries.get(entryId);
   if (!e) return { msgs: [{ k: "nothing_to_undo" }], ok: null, pending: null };
@@ -1431,7 +1380,6 @@ export async function undoEntry(entryId: string): Promise<Outcome> {
   return { msgs: [{ k: "removed", customer: name }], ok: true, pending: null };
 }
 
-/** An answer as a turn; summary rows carry label keys, shown in the app language. */
 function answered(a: Answer, lang: Lang): Outcome {
   const rows =
     a.msg.k === "summary"

@@ -6,7 +6,6 @@ import { m } from "@/i18n/more";
 import { useApp } from "./AppProvider";
 import { IconGear, IconHome, IconList, IconUsers } from "./icons";
 
-/** Floating rounded bar: Home, Customers, Entries, Settings. Ask lives on Home's quick actions. */
 export function BottomNav() {
   const path = usePathname();
   const { t, lang } = useApp();
@@ -15,8 +14,7 @@ export function BottomNav() {
       href: "/",
       label: t.navHome,
       Icon: IconHome,
-      active:
-        path === "/" || path.startsWith("/bills") || path.startsWith("/ask"),
+      active: path === "/" || path.startsWith("/bills"),
     },
     {
       href: "/customers",
@@ -28,7 +26,7 @@ export function BottomNav() {
       href: "/sales",
       label: m(lang, "navEntries"),
       Icon: IconList,
-      active: path.startsWith("/sales") || path.startsWith("/entry"),
+      active: path.startsWith("/sales"),
     },
     {
       href: "/settings",

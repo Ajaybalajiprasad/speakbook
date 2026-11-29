@@ -12,8 +12,6 @@ import { AppProvider } from "@/components/AppProvider";
 import { RegisterServiceWorker } from "@/components/pwa";
 import "./globals.css";
 
-// One Noto Sans per Indic script so every language renders on any device.
-// Variable fonts (all weights), loaded only when a page uses that script.
 const ta = Noto_Sans_Tamil({
   display: "swap",
   preload: false,

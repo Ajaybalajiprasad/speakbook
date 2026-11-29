@@ -1,18 +1,10 @@
 "use client";
 
-/**
- * Whether the browser's speech-to-text service works in this tab session.
- * Down when SpeechRecognition is missing (Firefox) or when it fails with
- * `network` while the server answers (Chromium without Google's service).
- * Kept in sessionStorage so a reload does not fail once more.
- */
-
 const KEY = "sb.nospeech";
 
 interface State {
-  /** The recognizer cannot be used this session. */
   down: boolean;
-  /** No recognizer and no server transcription: the UI shows the typed box. */
+
   typedFallback: boolean;
 }
 
@@ -30,9 +22,7 @@ function init() {
   let stored = false;
   try {
     stored = sessionStorage.getItem(KEY) === "1";
-  } catch {
-    /* storage blocked */
-  }
+  } catch {}
   const missing = !w.SpeechRecognition && !w.webkitSpeechRecognition;
   state = { ...state, down: stored || missing };
 }
@@ -53,9 +43,7 @@ export function speechService(): State {
 export function markServiceDown() {
   try {
     sessionStorage.setItem(KEY, "1");
-  } catch {
-    /* storage blocked: this page load only */
-  }
+  } catch {}
   set({ down: true });
 }
 

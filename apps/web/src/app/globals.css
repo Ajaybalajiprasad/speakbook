@@ -1,10 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Voice-assistant look, still sunlight-legible: soft page, white cards, near-black ink,
- * flat colours only (no gradients): pastel surfaces, one solid violet for voice, red owed, green settled.
- * Full rules in docs/web/DESIGN.md.
- */
 :root {
   color-scheme: light;
   --bg: #ffffff;
@@ -77,7 +72,6 @@ button {
   outline-offset: 3px;
 }
 
-/* Buttons: one shape, 56px minimum height. */
 .btn {
   display: inline-flex;
   min-height: var(--tap);
@@ -119,7 +113,7 @@ button {
   border-color: var(--action);
   color: #fff;
 }
-/* Action row on a customer: icon over label, two columns, the first one wide when there are three. */
+
 .btn-grid:has(> :nth-child(3)) > :first-child {
   grid-column: span 2;
 }
@@ -154,7 +148,7 @@ button {
   padding: 0 2px;
   color: var(--muted);
 }
-/* Active: icon in a tinted pill (shape, not colour alone). */
+
 .nav-pill {
   display: flex;
   width: 3.5rem;
@@ -201,7 +195,6 @@ button {
   animation: spin 0.9s linear infinite;
 }
 
-/* The mic: one flat violet circle, press and hold. Listening: pink with one pastel ring. */
 .mic {
   position: relative;
   display: flex;
@@ -225,7 +218,7 @@ button {
 .mic[data-state="listening"] {
   background: #c0307a;
 }
-/* Pastel ring behind the mic (after it in the DOM); anime.js pulses it (src/motion). */
+
 .mic-ring {
   position: absolute;
   inset: -16px;
@@ -243,7 +236,7 @@ button {
   display: flex;
   isolation: isolate;
 }
-/* Level meter: a ring that grows with the voice (offline recording only). */
+
 .mic-level {
   position: absolute;
   inset: -6px;
@@ -260,12 +253,12 @@ button {
 .mic[data-state="asking"] {
   background: #d9730d;
 }
-/* Home and the voice check: the big mic. */
+
 .mic.mic-hero {
   width: 148px;
   height: 148px;
 }
-/* Voice bars beside the mic; they dance while listening. */
+
 .wave {
   display: flex;
   align-items: center;
@@ -281,7 +274,7 @@ button {
 .wave[data-on="1"] span {
   background: #7c6ae6;
 }
-/* Small orb in the nav on pages without the mic: goes Home to speak. */
+
 .mic-mini {
   display: flex;
   width: 56px;
@@ -293,7 +286,6 @@ button {
   color: #fff;
 }
 
-/* Three dots while the reply is being worked out. */
 .typing-dot {
   width: 8px;
   height: 8px;
@@ -336,7 +328,6 @@ button {
   }
 }
 
-/* Short screens: a smaller big mic so the page's button stays in view. */
 @media (max-height: 700px) {
   .mic.mic-hero {
     width: 112px;
@@ -344,7 +335,6 @@ button {
   }
 }
 
-/* Page action tile: icon over a short label, flat lavender (Call, Bill, Remind…). */
 .act {
   display: flex;
   min-height: 4rem;

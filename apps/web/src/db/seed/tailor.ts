@@ -1,11 +1,7 @@
 import type { SeedVendor } from "./types";
 
-// Brief step 3: the tailor's own measurement order per item; "Selvi blouse
-// 51 52 55" fills length, chest, waist in that order. Selvi has three past
-// chest and waist values (36, 30) so "waist 13" is flagged as unusual.
 const selvi = { chest: 36, waist: 30 };
 
-// Spoken words (romanised Tamil and script) for each measurement.
 const measureAliases = {
   neelam: "length",
   நீளம்: "length",
@@ -54,8 +50,7 @@ export const tailor: SeedVendor = {
         field_aliases: measureAliases,
       },
     ],
-    // Field ranges differ by item (a blouse length is not a pant length), so
-    // measurements are checked only against the customer's own past values.
+
     bounds: { quantity: [1, 10] },
   },
   customers: [

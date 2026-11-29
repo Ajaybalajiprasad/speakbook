@@ -1,12 +1,11 @@
 import type { SeedVendor } from "./types";
 
-// Brief steps 4 and 5: Kumar owes 150 (five credits of two teas), tea is 15.
 export const tea: SeedVendor = {
   vendor: {
     name: "Ganga Tea Stall",
     trade: "tea stall",
     default_item: null,
-    // No unit: a counted item replies with the amount and balance, not "2 cups".
+
     items: [
       {
         name: "tea",

@@ -1,5 +1,3 @@
-"""Shared shapes from docs/api/endpoints/phase-1-api.md."""
-
 import datetime as dt
 import re
 from typing import Annotated, Literal
@@ -32,7 +30,7 @@ ID_WORDS = {"number", "no", "id", "vehicle"}
 
 
 def is_id_field(name: str) -> bool:
-    """A field that takes an id token (a plate), never a bare number: vehicle_number, bill_no."""
+
     return bool(ID_WORDS & set(re.split(r"[\s_]+", name.lower())))
 
 
@@ -118,8 +116,6 @@ Awaiting = Annotated[
 
 
 class ParseMeta(BaseModel):
-    """The /understand request without `text` (also the /transcribe `meta` part)."""
-
     language: Language
     screen: Screen = "home"
     awaiting: Awaiting | None = None
@@ -171,7 +167,7 @@ class ParsedResult(BaseModel):
     unknown_terms: list[str] = Field(default_factory=list)
     choice_index: int | None = None
     filter: Filter | None = None
-    # Only for calc: digits and + - * / ( ) . (the web evaluates it).
+
     expression: (
         Annotated[str, StringConstraints(max_length=80, pattern=r"^[0-9+\-*/(). ]+$")] | None
     ) = None

@@ -1,6 +1,5 @@
 import type { SeedVendor } from "./types";
 
-// Brief step 7: TN 22 AB 1234 last serviced 12 Oct 2026, oil change and brake shoe, 650.
 export const mechanic: SeedVendor = {
   vendor: {
     name: "Speed Bike Works",

@@ -28,10 +28,6 @@ export function useApp() {
 
 const EN = strings("en").labels;
 
-/**
- * Seeds the demo data, sends a first open to /onboarding (until a language is
- * saved), then shows the app with its nav.
- */
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const path = usePathname();
@@ -68,7 +64,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [settings, lang],
   );
 
-  // Onboarding shows at once while the seed runs; steps that write vendors await ensureSeeded().
   if (onboarding && !lang) return children;
   if (!loaded || !value)
     return (

@@ -28,7 +28,7 @@ app.add_middleware(
 
 @app.middleware("http")
 async def access_log(request: Request, call_next):
-    """Method, path, status, duration and source only; never bodies, names or audio."""
+
     start = time.perf_counter()
     response = await call_next(request)
     ms = (time.perf_counter() - start) * 1000

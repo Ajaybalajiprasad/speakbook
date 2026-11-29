@@ -1,33 +1,5 @@
 "use client";
 
-/**
- * State for the UI (returned by useVoiceTurn):
- * - `phase`: idle | listening | parsing | asking | saved | error.
- * - `view`: the last turn (`heard` = transcript actually parsed, i.e. the
- *   alternative the server chose; `reply`, `parsed`, `source`, `entryId`,
- *   `rows`, `bills`, `serverDown`, `note`).
- * - `view.note`: "denied" (mic blocked), "unsupported" (no mic API),
- *   "no_service" (this browser has no speech-to-text and the server cannot
- *   transcribe: the typed box is shown, see useTypedBox), "recording_mode"
- *   (the first press found no speech service but the server can transcribe:
- *   press again, the voice is recorded and sent).
- * - `noService`: the browser's speech service is down this session (Firefox,
- *   Chromium without Google's service).
- * - `interim`: live words while the mic is held ("" otherwise). Online
- *   (SpeechRecognition) only; a recording offline has none.
- * - `level`: mic level 0..1 for a meter, about 10 updates a second. Only while
- *   recording offline (MediaRecorder); 0 otherwise.
- * - `noisy`: true once the background noise stayed high during an offline
- *   recording; after release the app also says "Too noisy, come closer".
- * - `earcons`: the Settings value (default true). Toggle with
- *   `setEarcons(on)` from "@/db/settings".
- * - `hold.start` / `hold.stop`: mic press and release (also cuts any reply
- *   being spoken). `hold.listening` as before.
- * - `submitText(text)`: the `?type=1` box; same turn as speech.
- * Side effects owned here: vibration and earcons per outcome, Screen Wake Lock
- * while visible, storage.persist() on the first save.
- */
-
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   useCallback,
@@ -108,18 +80,15 @@ const EMPTY: TurnView = {
   note: null,
 };
 
-/** Hands-free answer to a spoken follow-up question: longest listen, and stop after this much quiet. */
 const AUTO_MAX_MS = 6000;
 const AUTO_QUIET_MS = 1500;
 
-/** The voice turn for one screen: hold-to-talk or typed text in, reply out. */
 export function useVoiceTurn(lang: Lang, screen: Screen) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [view, setView] = useState<TurnView>(EMPTY);
   const [pending, setPendingState] = useState<Pending | null>(null);
   const [health, setHealth] = useState<HealthData | null | "down">(null);
   const pendingRef = useRef<Pending | null>(null);
-  // Hands-free follow-up: the mic opened by itself after a spoken question.
   const auto = useRef(false);
   const autoTimers = useRef<number[]>([]);
   const holdRef = useRef<ReturnType<typeof useHoldToTalk> | null>(null);
@@ -134,7 +103,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     serverServiceSnapshot,
   );
   const ai = health !== null && health !== "down" && health.ai;
-  // No recognizer and no server transcription: show the typed box.
+
   useEffect(() => {
     if (health === null) return;
     setTypedFallback(service.down && !ai);
@@ -174,8 +143,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
         speechLang(lang),
         queue,
       );
-      // A follow-up question: once it has been read out, listen for the answer
-      // for a few seconds without a press (owner, 2026-11-29; see spec-issues).
+
       if (o.pending && !queue)
         spoken.then((ok) => {
           const h = holdRef.current;
@@ -204,7 +172,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
         reply,
         parsed: o.parsed ?? null,
         source: o.source ?? null,
-        // A question about the open entry keeps its card on screen.
+
         entryId: o.entryId ?? (o.pending?.kind === "field" ? v.entryId : null),
         rows: o.rows ?? null,
         bills: o.bills ?? null,
@@ -236,7 +204,7 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
       const wasAuto = auto.current;
       auto.current = false;
       clearAuto();
-      // Nothing said during a hands-free listen: keep the question, no "didn't catch".
+
       if (
         wasAuto &&
         pendingRef.current &&
@@ -263,7 +231,6 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
           speak(noisyText(sl), sl);
         }
         if (r.live) {
-          // No speech service in this browser: the server transcribes now.
           setPhase("parsing");
           try {
             const t = await transcribe(r.blob, {
@@ -298,7 +265,6 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
                 },
                 "",
               );
-            // Lost the connection meanwhile: keep it for later like offline audio.
           }
         }
         await enqueue(r.blob, r.mimeType, lang, screen);
@@ -306,7 +272,6 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
         return;
       }
       if (r.error === "no_service") {
-        // Not "didn't catch": nothing was wrong with what was said.
         if (r.first) vibrateError();
         setPhase("error");
         setView((v) => ({
@@ -339,7 +304,6 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
   const hold = useHoldToTalk(lang, onHold, { bias, earcons, ai });
   holdRef.current = hold;
 
-  // Hands-free listen: stop a moment after the words stop coming.
   const interimNow = hold.interim;
   useEffect(() => {
     if (!auto.current || !interimNow) return;
@@ -348,7 +312,6 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     return () => clearTimeout(t);
   }, [interimNow]);
 
-  /** The mic pressed by hand: ends any hands-free listen first. */
   const manualStart = useCallback(() => {
     auto.current = false;
     clearAuto();
@@ -359,10 +322,8 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     if (hold.listening) setPhase("listening");
   }, [hold.listening]);
 
-  /** Tap on a choice sheet button: same as saying the option. */
   const choose = useCallback(
     async (index: number) => {
-      // A tap answers the question: drop the hands-free listen.
       if (auto.current) {
         auto.current = false;
         clearAuto();
@@ -396,21 +357,18 @@ export function useVoiceTurn(lang: Lang, screen: Screen) {
     [clearAuto, lang, screen, show],
   );
 
-  /** ✓ on the card. */
   const dismiss = useCallback(() => {
     setView((v) => ({ ...v, entryId: null }));
     setPending(null);
     setPhase("idle");
   }, [setPending]);
 
-  /** ✗ on the card. */
   const undoCard = useCallback(async () => {
     if (!view.entryId) return;
     const o = await undoEntry(view.entryId);
     show(o, "");
   }, [show, view.entryId]);
 
-  // Health on open (also wakes the API), queue on open and on reconnect.
   useEffect(() => {
     let alive = true;
     getHealth()

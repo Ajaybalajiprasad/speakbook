@@ -11,7 +11,6 @@ import { IconCheck, IconSend } from "./icons";
 import { SEND_BILLS } from "@/i18n/extra";
 import { Empty, L, Money, Skeleton } from "./ui";
 
-/** Customer list: avatar, name, the vendor's most-used field values on one line, balance. */
 export function CustomersScreen() {
   const { t, lang, vendorId } = useApp();
   const router = useRouter();

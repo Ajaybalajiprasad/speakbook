@@ -12,10 +12,8 @@ import type { Msg, Strings } from "./types";
 
 export const LANGS: Lang[] = ["ta", "te", "kn", "ml", "bn", "mr", "gu", "en"];
 
-/** A route or stored value that names one of the app languages. */
 export const isLang = (v: string): v is Lang => (LANGS as string[]).includes(v);
 
-/** Native names for the language picker. */
 export const LANG_NAMES: Record<Lang, string> = {
   ta: "தமிழ்",
   te: "తెలుగు",
@@ -41,7 +39,6 @@ export function say(lang: Lang, msgs: Msg[]) {
   const s = strings(lang);
   return msgs
     .map((x) =>
-      // One sentence shape for every language: "Sold, 900. Got, 650. Pending, 1550."
       x.k === "summary"
         ? [
             [MORE.soldWord[lang], x.sold],
