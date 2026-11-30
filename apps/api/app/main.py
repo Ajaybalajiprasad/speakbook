@@ -47,9 +47,7 @@ async def access_log(request: Request, call_next):
 @app.get("/api/v1/health")
 def health() -> dict:
     s = get_settings()
-    return ok(
-        {"status": "ok", "ai": s.ai_enabled, "model": s.gemini_model if s.ai_enabled else None}
-    )
+    return ok({"status": "ok", "ai": s.ai_enabled, "model": s.understand_model})
 
 
 app.include_router(understand_router, prefix="/api/v1")

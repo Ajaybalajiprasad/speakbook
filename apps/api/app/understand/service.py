@@ -1,6 +1,6 @@
 import logging
 
-from app.ai import gemini
+from app.ai import claude, gemini
 from app.core.config import get_settings
 from app.rules.parser import parse
 from app.understand.schemas import ParsedResult, UnderstandData, UnderstandRequest
@@ -43,12 +43,16 @@ def choose(req: UnderstandRequest) -> tuple[str, ParsedResult | None]:
 
 async def understand(req: UnderstandRequest) -> UnderstandData:
     text, rules_result = choose(req)
-    if get_settings().ai_enabled:
+    s = get_settings()
+    if s.understand_model is not None:
+        ai = claude if s.claude_enabled else gemini
         try:
-            result = await gemini.understand(text, req)
+            result = await ai.understand(text, req)
             return UnderstandData(source="ai", used_text=text, result=result)
         except Exception as exc:
-            logger.warning("gemini understand failed, using rules: %s", type(exc).__name__)
+            logger.warning(
+                "%s understand failed, using rules: %s", s.understand_model, type(exc).__name__
+            )
     if rules_result is None:
         rules_result = parse(req.model_copy(update={"text": text}))
     return UnderstandData(source="rules", used_text=text, result=rules_result)

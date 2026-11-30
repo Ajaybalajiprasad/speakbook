@@ -141,14 +141,14 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 ### Response: 200 OK
 
 ```json
-{ "success": true, "data": { "status": "ok", "ai": true, "model": "gemini-3.8-flash" } }
+{ "success": true, "data": { "status": "ok", "ai": true, "model": "claude-haiku-5-5" } }
 ```
 
 | Field | Type | Nullable | Notes |
 | --- | --- | --- | --- |
 | `status` | string | no | Always `"ok"` |
-| `ai` | boolean | no | `true` when `GEMINI_API_KEY` is set. Web shows queueing of offline audio only when `true` |
-| `model` | string | yes | `GEMINI_MODEL` when `ai`, else `null` |
+| `ai` | boolean | no | `true` when `GEMINI_API_KEY` is set (audio transcription needs Gemini). Web shows queueing of offline audio only when `true` |
+| `model` | string | yes | Model used by `/understand`: `ANTHROPIC_MODEL` when `ANTHROPIC_API_KEY` is set, else `GEMINI_MODEL` when `GEMINI_API_KEY` is set, else `null` |
 
 ### Errors
 
@@ -214,7 +214,7 @@ On `screen:"ask"` the parser prefers `question`. "No" followed by a new value is
 
 `used_text` (string, not nullable) is the text that was parsed: `text` when `alternatives` is absent, otherwise the chosen alternative.
 
-`source` is `"ai"` when Gemini returned valid output within about 3 s, else `"rules"`. A 503 "high demand" from Gemini gets one quick retry inside that budget. Gemini timeout, quota (429), 503, network error or schema mismatch is never an error: it falls back to rules. An unparseable text is `200` with `intent:"unclear"`.
+`source` is `"ai"` when the AI model returned valid output within about 3 s (5 s for Claude), else `"rules"`. The model is Claude (`ANTHROPIC_MODEL`, default `claude-haiku-5-5`) when `ANTHROPIC_API_KEY` is set, else Gemini. A 503 "high demand" from Gemini gets one quick retry inside that budget. Model timeout, quota (429), 503, network error or schema mismatch is never an error: it falls back to rules. An unparseable text is `200` with `intent:"unclear"`.
 
 ### Errors
 
@@ -233,7 +233,7 @@ When `alternatives` is sent, every candidate (the alternatives, plus `text` with
 2. `entry` / `payment` with no `awaiting`: one point each for a customer and for a number (`quantity`, `amount` or a numeric `extra`); both present is complete.
 3. Any other intent, or an `entry` that answers an open `awaiting` question, counts as complete.
 
-Ties go to the higher rules `confidence` (0.9 over 0.5), then the higher recognizer `confidence`, then the earlier candidate. The chosen text then goes through the normal path (Gemini, else rules) and is returned as `used_text`. Example:
+Ties go to the higher rules `confidence` (0.9 over 0.5), then the higher recognizer `confidence`, then the earlier candidate. The chosen text then goes through the normal path (AI model, else rules) and is returned as `used_text`. Example:
 
 ```json
 { "text": "door twelve to liter", "alternatives": [{"text":"door twelve to liter","confidence":0.82},{"text":"Door 12 two litre","confidence":0.61}], "language": "en", "context": {"today":"2026-11-28","customers":["Door 12"],"business":{"name":"Annam Milk","trade":"milk","default_item":"milk","items":[{"name":"milk","aliases":["paal"],"price":60,"unit":"L","fields":[],"field_aliases":{}}]}} }
@@ -243,7 +243,7 @@ returns `used_text:"Door 12 two litre"` with `customer:"Door 12"`, `quantity:2`.
 
 ### Notes
 
-- With a key, Gemini gets the whole `business` profile and the rules in [How the parser uses `business`](#how-the-parser-uses-business), with worked examples 1, 3, 18, 20-23 as few-shot examples.
+- With a key, the AI model gets the whole `business` profile and the rules in [How the parser uses `business`](#how-the-parser-uses-business), with worked examples 1, 3, 18, 20-23 as few-shot examples.
 - Without a key, parsing is by rules. Full coverage (all 10 voice-flow commands) is Tamil and English in native script and romanised; the other six languages get number words and intent keywords only ([0010](../../decisions/0010-rule-parser-coverage-ta-en.md)). With a key all 8 work fully.
 - Logs hold method, path, status, duration and `source`, never `text` or names.
 

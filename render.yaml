@@ -12,6 +12,10 @@ services:
         value: "8000"
       - key: GEMINI_API_KEY
         sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-5-5
       - key: GEMINI_MODEL
         value: gemini-3.8-flash
       - key: WEB_ORIGIN # the web service's public URL, no trailing slash
