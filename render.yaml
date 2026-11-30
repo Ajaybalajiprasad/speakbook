@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: speakbook-api
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: apps/api/Dockerfile
+    dockerContext: apps/api
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: WEB_ORIGIN # the web service's public URL, no trailing slash
+        sync: false
+
+  - type: web
+    name: speakbook-web
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: apps/web/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: NEXT_PUBLIC_API_URL # the API's public URL + /api/v1; baked in at build time
+        sync: false
